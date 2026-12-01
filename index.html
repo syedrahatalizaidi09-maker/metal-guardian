@@ -83,6 +83,25 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 @media(max-width:1060px){.grid-main,.grid-2{grid-template-columns:1fr}.side{position:fixed;left:-260px;transition:left .25s;box-shadow:10px 0 30px #0008}.side.open{left:0}.menu{display:block}.top{padding:0 14px;gap:10px}.content{padding:14px}.banner{margin:12px 14px 0}.top-mid small{display:none}}
 @media(max-width:700px){.stats{grid-template-columns:1fr 1fr}.grid-3{grid-template-columns:1fr}.top{height:auto;flex-wrap:wrap;padding:8px 12px}.top-right{width:100%;justify-content:space-between}.metal span small{display:none}.chart-box{height:400px}.form{grid-template-columns:1fr}.levels{grid-template-columns:1fr}.stat strong{font-size:20px}footer{flex-direction:column;align-items:center}}
 
+.pmexline{color:var(--gold)!important;font-weight:600}.pm{display:block;font-size:11px;color:var(--gold);font-weight:600}
+.pmexbox{margin-top:10px;border:1px solid var(--edge2);border-radius:10px;padding:10px 11px;background:#0b1727}.pmexbox b{font-size:12px;color:var(--gold2)}.pmexbox p{margin:2px 0 8px;font-size:11.5px;color:var(--muted)}
+.pmexrow{display:flex;gap:6px}.pmexrow input{flex:1;min-width:0}.pmexrow .btn{padding:8px 12px}
+
+.outlook{margin-bottom:14px;border-color:#3a4f6b}.outlook.buy{border-color:#1f5a46;box-shadow:0 0 0 1px #1f5a4688 inset}.outlook.sell{border-color:#6e2531;box-shadow:0 0 0 1px #6e253188 inset}
+.outlook h2{font-size:19px}.outlook.buy h2{color:var(--green)}.outlook.sell h2{color:var(--red)}
+.ol-grid{display:grid;grid-template-columns:1fr 1fr 2fr;gap:10px}
+.ol-side,.ol-where{background:#0b1727;border:1px solid var(--edge);border-radius:12px;padding:10px 12px;min-width:0}.ol-side span,.ol-where span{font-size:10.5px;letter-spacing:.1em;color:var(--muted);font-weight:600}
+.ol-side b{display:block;font-size:26px;margin:4px 0 2px;font-variant-numeric:tabular-nums}.ol-side small{display:block;color:#c6d4e3;font-size:12px;line-height:1.45}
+.ol-side.buy b{color:var(--green)}.ol-side.sell b{color:var(--red)}.ol-side.best{outline:2px solid var(--gold)}
+.ol-where ul{margin:6px 0 0;padding-left:16px;font-size:12.5px;color:#d6e2ee}.ol-where li{margin:3px 0}
+.ol-foot{margin-top:10px;font-size:12px;color:var(--muted)}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:200;padding:16px}.modal.show{display:flex;animation:fade .2s}
+.mbox{background:linear-gradient(180deg,#16294a,#0f1c2e);border:2px solid var(--gold);border-radius:16px;padding:18px;max-width:460px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 20px 60px #000}
+.mbox h2{font-size:22px;margin:6px 0 2px}.mbox.buy h2{color:var(--green)}.mbox.sell h2{color:var(--red)}
+@media(max-width:1060px){.ol-grid{grid-template-columns:1fr 1fr}.ol-where{grid-column:1/-1}}
+@media(max-width:700px){.stat small{white-space:normal}.ol-side b{font-size:22px}.legend{gap:8px}#chartInfo{margin-left:0}}
+.ol-side small b{display:inline;font-size:inherit;margin:0}
+
 </style>
 </head>
 <body>
@@ -118,8 +137,17 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 <div class="content">
 <!-- ============ OVERVIEW ============ -->
 <section class="page active" id="v-overview">
+  <section class="panel outlook" id="outlook">
+    <div class="phead"><div><small class="kick">MARKET OUTLOOK · RIGHT NOW</small><h2 id="olTitle">Analysing…</h2></div><span class="pill" id="olPill">—</span></div>
+    <div class="ol-grid">
+      <div class="ol-side buy" id="olBuy"><span>IF YOU BUY NOW</span><b>—</b><small>—</small></div>
+      <div class="ol-side sell" id="olSell"><span>IF YOU SELL NOW</span><b>—</b><small>—</small></div>
+      <div class="ol-where" id="olWhere"><span>WHERE IS MARKET GOING</span><ul></ul></div>
+    </div>
+    <div class="ol-foot" id="olFoot">—</div>
+  </section>
   <div class="stats">
-    <div class="stat"><span>LIVE PRICE <sup>USD/oz</sup></span><strong id="price">—</strong><small id="priceSub">—</small></div>
+    <div class="stat"><span>LIVE PRICE <sup>USD/oz</sup></span><strong id="price">—</strong><small id="priceSub">—</small><small id="pmexSub" class="pmexline"></small></div>
     <div class="stat"><span>COMPOSITE SIGNAL</span><div class="gauge"><div class="gtrack"><i id="gNeedle"></i></div><b id="compVal">—</b></div><small id="compLabel">—</small></div>
     <div class="stat"><span>CONFIDENCE</span><strong id="conf">—</strong><small id="confSub">timeframe alignment</small></div>
     <div class="stat"><span>REGIME</span><strong id="regime" class="mid">—</strong><small id="regimeSub">ADX · Choppiness · ER</small></div>
@@ -145,6 +173,8 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
         <div><span>Target 1</span><b id="pT1" class="good">—</b></div><div><span>Target 2</span><b id="pT2" class="good">—</b></div>
         <div><span>Reward : risk</span><b id="pRR">—</b></div><div><span>Stop distance</span><b id="pDist">—</b></div>
       </div>
+      <div class="pmexbox"><b>PMEX / MT5 calibration</b><p>Enter the current MT5 price of your PMEX contract (e.g. GO1OZ-FE27). All levels will also be shown in PMEX terms.</p>
+        <div class="pmexrow"><input type="number" id="pmexIn" step="any" inputmode="decimal" placeholder="MT5 price e.g. 3639.00"><button class="btn gold" id="pmexSet">Set</button><button class="btn ghost" id="pmexClr">Clear</button></div><small id="pmexInfo" class="muted">Not calibrated — levels shown in Binance/spot terms only.</small></div>
       <ul class="reasons" id="pReasons"></ul>
       <button class="btn ghost full" id="toRisk">Size this on PMEX risk calculator →</button>
       <div class="gate"><b>NOT A TRADE ORDER</b><p>Conditional scenario on international spot/perp prices. Confirm PMEX contract price, spread and news before acting.</p></div>
@@ -177,6 +207,19 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
       <div class="phead"><div><small class="kick">MACRO & HEADLINES</small><h2>News pulse</h2></div><span class="pill" id="newsPill">—</span></div>
       <div class="newsbias"><span>Bearish for metals</span><div class="gtrack"><i id="nNeedle"></i></div><span>Bullish for metals</span></div>
       <div id="newsMini" class="newslist"></div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="phead"><div><small class="kick">DOLLAR · YIELDS · FUTURES · FUNDS</small><h2>Macro drivers</h2></div><span class="pill" id="macroPill">—</span></div>
+      <div class="levels one" id="macroBox"><p class="hint">Loading macro data…</p></div>
+      <p class="hint" id="macroNote"></p>
+    </section>
+    <section class="panel">
+      <div class="phead"><div><small class="kick">EVERY SIGNAL, CHECKED AUTOMATICALLY</small><h2>Live track record</h2></div><span class="pill" id="trackPill">—</span></div>
+      <div class="levels" id="trackBox"></div>
+      <div id="trackList" class="jlist"></div>
     </section>
   </div>
 </section>
@@ -226,7 +269,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 <!-- ============ ALERTS ============ -->
 <section class="page" id="v-alerts">
   <div class="ph"><h1>Alert <em>log</em></h1><p>Everything the detector fired, newest first. Severity 3 = major shift.</p></div>
-  <section class="panel"><div class="form inline"><label>Minimum severity for sound/notify<select id="minSev"><option value="1">1 — all</option><option value="2" selected>2 — important</option><option value="3">3 — major only</option></select></label><label class="ck"><input type="checkbox" id="voiceOn"> Voice announcement (sev 3)</label><button class="btn ghost" id="clearLog">Clear log</button></div>
+  <section class="panel"><div class="form inline"><label>Minimum severity for sound/notify<select id="minSev"><option value="1">1 — all</option><option value="2" selected>2 — important</option><option value="3">3 — major only</option></select></label><label class="ck"><input type="checkbox" id="voiceOn"> Voice announcement (sev 3)</label><label>Opportunity popup when success chance ≥ (and edge &gt; +0.12R)<select id="oppMin"><option value="0.35">35%</option><option value="0.4" selected>40%</option><option value="0.45">45%</option><option value="0.5">50%</option><option value="0.55">55%</option></select></label><label class="ck"><input type="checkbox" id="scanBoth" checked> Scan Gold & Silver together</label><button class="btn gold" id="testAlert">🔔 Test alert</button><button class="btn ghost" id="clearLog">Clear log</button></div>
   <div id="log" class="feed tall"></div></section>
 </section>
 
@@ -293,6 +336,11 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="opp" role="dialog" aria-modal="true" aria-labelledby="oppTitle"><div class="mbox">
+  <small class="kick">⚡ NEW TRADE OPPORTUNITY</small><h2 id="oppTitle">—</h2><p id="oppSub" class="muted"></p>
+  <div class="levels" id="oppLv"></div><ul class="reasons" id="oppWhy"></ul>
+  <div class="gate"><b>CONFIRM BEFORE ACTING</b><p>Probabilities are model estimates, not guarantees. Check PMEX price, spread and news. Risk max 0.5–1% per trade.</p></div>
+  <div class="row"><button class="btn gold" id="oppGo">Open & size it</button><button class="btn ghost" id="oppX">Dismiss</button></div></div></div>
 <script>
 /* Metal Guardian Pro V5 — Indicator library.
    Every function returns full-length arrays aligned to the input (NaN where not yet defined),
@@ -763,6 +811,32 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     return Math.sqrt(v / 5);
   }
 
+  /* ---------- trade odds: probability that target is hit before stop (drifted Brownian two-barrier) ---------- */
+  function sideOdds(dir, entry, stop, target, mu, sig) {
+    if (![entry, stop, target].every(isNum) || entry <= 0) return null;
+    const up = dir > 0 ? target : stop, dn = dir > 0 ? stop : target;
+    const r = Math.log(up / entry), s = Math.log(entry / dn); if (!(r > 0 && s > 0)) return null;
+    const pUp = firstHitUp(r, s, mu, sig), pWin = dir > 0 ? pUp : 1 - pUp;
+    const rr = Math.abs(target - entry) / Math.abs(entry - stop);
+    return { dir, entry, stop, target, pWin, rr, ev: pWin * rr - (1 - pWin) };
+  }
+  function tradeOdds(price, zones, a, mu, sig) {
+    // Stop: just beyond the nearest opposing zone, kept between 1.0 and 2.0 ATR(15m) (else a 1.5 ATR volatility stop).
+    // Target: first zone giving at least 1.2 R, else 2 R.
+    const pick = dir => {
+      const near = dir > 0 ? zones.support[0] : zones.resistance[0], ahead = dir > 0 ? zones.resistance : zones.support;
+      let d = near ? Math.abs(price - (dir > 0 ? near.lo - 0.3 * a : near.hi + 0.3 * a)) : 1.5 * a;
+      if (d < a) d = a; if (d > 2 * a) d = 1.5 * a;
+      const z = ahead.find(z => Math.abs((dir > 0 ? z.lo : z.hi) - price) >= 1.2 * d);
+      const target = z ? (dir > 0 ? z.lo : z.hi) : price + dir * 2 * d;
+      return sideOdds(dir, price, price - dir * d, target, mu, sig);
+    };
+    const buy = pick(1), sell = pick(-1);
+    let verdict = 'NO EDGE';
+    if (buy && sell) { const best = buy.ev >= sell.ev ? buy : sell; if (best.ev >= 0.08 && best.pWin >= 0.38) verdict = best.dir > 0 ? 'BUY' : 'SELL'; }
+    return { buy, sell, verdict };
+  }
+
   /* ---------- self-backtest (15m component, walk-forward on loaded history) ---------- */
   function selfTest(S, fwdBars = 4) {
     const pairs = [], n = S.last; const start = Math.max(210, n - 450);
@@ -822,6 +896,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
         if (pc >= z.lo && c < z.lo - 0.1 * M.atr[i]) push('ZONE_BREAK', -1, z.stars >= 3 ? 3 : 2, '15m', `Closed BELOW ${z.stars}★ zone ${fx(z.lo, 2)}–${fx(z.hi, 2)} (breakdown)`, t);
       }
     }
+    if (ctx.macro && ctx.macro.dxy && Math.abs(ctx.macro.dxy.z1) >= 2.2 && !ctx.macro.dxy.stale) push('DOLLAR_MOVE', -Math.sign(ctx.macro.dxy.z1), 2, 'MACRO', `US Dollar ${ctx.macro.dxy.z1 > 0 ? 'SPIKING' : 'DROPPING'} (${ctx.macro.dxy.ch1Pct > 0 ? '+' : ''}${fx(ctx.macro.dxy.ch1Pct, 2)}% in 1h) → ${ctx.macro.dxy.z1 > 0 ? 'headwind' : 'tailwind'} for metals`, Math.floor(Date.now() / 900e3) * 900e3);
     if (ctx.flow && ctx.flow.cvdDiv) push('CVD_DIV', ctx.flow.cvdDiv === 'bullish' ? 1 : -1, 2, '5m', `Order-flow divergence: price vs CVD → ${ctx.flow.cvdDiv}`, Math.floor(Date.now() / 300e3) * 300e3);
     const old = prevSnaps.find(s => Date.now() - s.time >= 10 * 60e3 && Date.now() - s.time <= 25 * 60e3);
     if (old && Math.sign(old.composite) !== Math.sign(ctx.composite) && Math.abs(ctx.composite - old.composite) >= 0.3)
@@ -832,23 +907,25 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   const BT_CACHE = {};
   /* ---------- main analysis ---------- */
   function analyze(input, prevSnaps = []) {
-    const { sym, bars, price, book, oi, takerRatio, news, spotRef, marketOpen, source } = input;
+    const { sym, bars, price, book, oi, takerRatio, news, spotRef, marketOpen, source, macro } = input;
     const cfg = SYMBOL_CFG[sym], tfs = {}, quality = {};
     for (const tf of ['1m', '5m', '15m', '1h', '4h']) {
       const b = bars[tf]; quality[tf] = { count: b ? b.length : 0, ok: !!b && b.length >= (tf === '4h' ? 100 : 200) };
       if (b && b.length >= 60) tfs[tf] = computeTF(b, tf);
     }
-    const ctx = { sym, tfs, price, book, oi, takerRatio };
+    const ctx = { sym, tfs, price, book, oi, takerRatio, macro };
     const per = {}; let comp = 0, wsum = 0;
     for (const tf of Object.keys(TF_WEIGHT)) { const S = tfs[tf]; if (!S || !quality[tf].ok) continue; const s = scoreAt(S, S.last, true); if (!s) continue; per[tf] = s; comp += s.score * TF_WEIGHT[tf]; wsum += TF_WEIGHT[tf]; }
     const technical = wsum ? comp / wsum : 0;
     const micro = tfs['1m'] ? scoreAt(tfs['1m'], tfs['1m'].last) : null;
     const flow = flowRead(ctx); ctx.flow = flow;
     // fusion: technical 80%, order flow 10%, news 10% (news weight scales with its confidence)
-    let composite = technical * 0.8, fw = 0.8;
+    let composite = technical * 0.75, fw = 0.75;
     if (flow.score !== null) { composite += flow.score * 0.1; fw += 0.1; }
     const nb = news && isNum(news.bias) ? news.bias * (news.confidence || 0) : null;
     if (nb !== null) { composite += nb * 0.1; fw += 0.1; }
+    if (macro && isNum(macro.score)) { composite += macro.score * 0.1; fw += 0.1; }
+    if (macro && macro.cotScore) { composite += macro.cotScore * 0.05; fw += 0.05; }
     composite /= fw; ctx.composite = composite;
     const tfSigns = Object.values(per).map(s => Math.sign(s.score)); const alignment = tfSigns.length ? Math.abs(tfSigns.reduce((a, b) => a + b, 0)) / tfSigns.length : 0;
     const avgAgree = Object.values(per).reduce((s, x) => s + x.agree, 0) / Math.max(1, Object.keys(per).length);
@@ -876,8 +953,11 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
       proj = { sigmaMin: sig, mu, horizons, targetsUp, targetsDn, race, driftSource: calibrated ? 'self-calibrated' : 'conservative default' };
     }
     const events = detectEvents(ctx, prevSnaps);
-    const plan = buildPlan({ sym, price, composite, confidence, regime, zones, tfs, quality, news, marketOpen, proj, flow });
-    return { sym, name: cfg.name, dp: cfg.dp, price, source, time: Date.now(), quality, per, micro, technical, composite, confidence, alignment, regime, zones, proj, backtest: bt, flow, events, plan, spotRef, marketOpen, tfs, vp: ctx.vp || null };
+    const a15 = tfs['15m'] ? tfs['15m'].atr[tfs['15m'].last] : NaN;
+    const odds = proj && isNum(a15) ? tradeOdds(price, zones, a15, proj.mu, proj.sigmaMin) : null;
+    const plan = buildPlan({ sym, price, composite, confidence, regime, zones, tfs, quality, news, marketOpen, proj, flow, macro });
+    if (proj && plan.entry) { const o = sideOdds(plan.side === 'BUY' ? 1 : -1, plan.entry, plan.stop, plan.t1, proj.mu, proj.sigmaMin); if (o) { plan.pWin = o.pWin; plan.ev = o.ev; } }
+    return { sym, name: cfg.name, dp: cfg.dp, price, source, time: Date.now(), odds, macro, quality, per, micro, technical, composite, confidence, alignment, regime, zones, proj, backtest: bt, flow, events, plan, spotRef, marketOpen, tfs, vp: ctx.vp || null };
   }
 
   function buildPlan(x) {
@@ -909,12 +989,13 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     res.state = `WATCH ${side}`; res.headline = `WATCH ${side} — conditional setup`;
     if (soon !== null && soon > 30 && soon <= 120) reasons.push(`${news.next.title} in ${Math.round(soon)} min — consider smaller size or partial profits before it.`);
     reasons.push(`Composite ${fx(composite * 100, 0)}, confidence ${fx(confidence * 100, 0)}%, regime ${regime}.`);
+    if (x.macro && isNum(x.macro.score) && Math.sign(x.macro.score) === -dir && Math.abs(x.macro.score) > 0.25) reasons.push(`Caution: ${x.macro.read} — against this ${side}.`);
     if (proj) { const tp = (dir > 0 ? proj.targetsUp : proj.targetsDn)[0]; if (tp) reasons.push(`Model: ${fx(tp.p60 * 100, 0)}% chance to touch ${fx(dir > 0 ? tp.lo : tp.hi, dp)} within 1h${tp.eta ? `, median ETA ~${tp.eta} min` : ''}.`); }
     return res;
   }
   function fx(x, d = 2) { return isNum(x) ? x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—'; }
 
-  root.MGE = { analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
+  root.MGE = { sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1038,6 +1119,22 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 (function (root) {
   'use strict';
   const getJSON = (...a) => root.MGD.getJSON(...a);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const PROXIES = [u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u), u => 'https://corsproxy.io/?url=' + encodeURIComponent(u), u => 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u)];
+  async function getText(url, ms = 15000) {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms);
+    try { const r = await fetch(url, { cache: 'no-store', signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.text(); } finally { clearTimeout(tm); }
+  }
+  /* Try direct first (fastest); if the site blocks browser access (CORS) or rate-limits, retry through public read-only proxies. */
+  async function fetchAny(url, asJson = true, valid = () => true) {
+    const errs = [];
+    for (const mk of [u => u, ...PROXIES]) {
+      try { const t = await getText(mk(url)); const v = asJson ? JSON.parse(t) : t; if (!valid(v)) throw new Error('invalid/empty response'); return v; } catch (e) { errs.push(e.message); }
+    }
+    throw new Error(errs[0] || 'unreachable');
+  }
+  function cacheGet(k, maxAge) { try { const c = JSON.parse(localStorage.getItem('mg5_c_' + k) || 'null'); return c && Date.now() - c.t < maxAge ? c.v : null; } catch { return null; } }
+  function cacheSet(k, v) { try { localStorage.setItem('mg5_c_' + k, JSON.stringify({ t: Date.now(), v })); } catch { } }
 
   /* Lexicon: positive = typically bullish for gold/silver, negative = bearish. Weights reflect usual macro channel strength. */
   const LEX = [
@@ -1065,13 +1162,20 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 
   async function gdelt() {
     const q = encodeURIComponent('(gold OR silver OR bullion OR "federal reserve" OR fomc OR inflation OR "treasury yields" OR "us dollar" OR tariffs OR geopolitical) sourcelang:english');
-    const j = await getJSON(`https://api.gdeltproject.org/api/v2/doc/doc?query=${q}&mode=ArtList&maxrecords=75&sort=DateDesc&timespan=12h&format=json`, 15000);
+    const j = await fetchAny(`https://api.gdeltproject.org/api/v2/doc/doc?query=${q}&mode=ArtList&maxrecords=75&sort=DateDesc&timespan=12h&format=json`, true, j => Array.isArray(j.articles));
     return (j.articles || []).map(a => ({ title: a.title, url: a.url, source: a.domain, t: parseGdeltDate(a.seendate), via: 'GDELT' })).filter(a => a.title && Number.isFinite(a.t));
   }
   async function gdeltTone() {
     const q = encodeURIComponent('(gold OR bullion) sourcelang:english');
-    const j = await getJSON(`https://api.gdeltproject.org/api/v2/doc/doc?query=${q}&mode=TimelineTone&timespan=24h&format=json`, 15000);
+    const j = await fetchAny(`https://api.gdeltproject.org/api/v2/doc/doc?query=${q}&mode=TimelineTone&timespan=24h&format=json`, true, j => Array.isArray(j.timeline));
     const d = j.timeline && j.timeline[0] && j.timeline[0].data || []; return d.map(x => ({ t: parseGdeltDate(x.date), v: +x.value })).filter(x => Number.isFinite(x.t));
+  }
+  async function googleNews() {
+    const q = encodeURIComponent('(gold price OR silver price OR "federal reserve" OR "us dollar" OR inflation OR "treasury yields") when:1d');
+    const xml = await fetchAny(`https://news.google.com/rss/search?q=${q}&hl=en-US&gl=US&ceid=US:en`, false, t => /<item[\s>]/.test(t));
+    const doc = new DOMParser().parseFromString(xml, 'text/xml'); const items = [...doc.querySelectorAll('item')];
+    if (!items.length) throw new Error('no items');
+    return items.slice(0, 60).map(it => { const src = it.querySelector('source'); let title = (it.querySelector('title') || {}).textContent || ''; const s = src ? src.textContent : ''; if (s && title.endsWith(' - ' + s)) title = title.slice(0, -(s.length + 3)); return { title, url: (it.querySelector('link') || {}).textContent, source: s || 'Google News', t: Date.parse((it.querySelector('pubDate') || {}).textContent || ''), via: 'Google News' }; }).filter(a => a.title && Number.isFinite(a.t));
   }
   async function finnhub(key) {
     const [a, b] = await Promise.allSettled(['forex', 'general'].map(c => getJSON(`https://finnhub.io/api/v1/news?category=${c}&token=${encodeURIComponent(key)}`)));
@@ -1081,12 +1185,13 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   /* ---- economic calendar ---- */
   const normImpact = x => /high|3|red/i.test(String(x)) ? 'High' : /med|2|orange/i.test(String(x)) ? 'Medium' : /low|1|yellow/i.test(String(x)) ? 'Low' : 'Unknown';
   async function calFinanceCalendar() {
-    const j = await getJSON('https://www.financecalendar.com/wp-json/fc/v1/calendar?impact=high&country=US,EU,CN,GB,JP&limit=200', 12000);
+    const j = await getJSON('https://www.financecalendar.com/wp-json/fc/v1/calendar?impact=high&country=US,EU,CN,GB,JP&limit=200', 10000);
     const ev = j.events || j.data || (Array.isArray(j) ? j : []);
     return ev.map(e => ({ title: e.title || e.name || e.event || e.series_name || e.series_code, country: (e.country || '').toUpperCase(), t: Date.parse(e.release_at_utc || e.datetime || e.date), impact: normImpact(e.impact || 'high'), forecast: e.consensus ?? null, actual: e.actual ?? null, previous: e.prior ?? null, via: 'financecalendar.com' })).filter(e => e.title && Number.isFinite(e.t));
   }
   async function calForexFactory() {
-    const j = await getJSON('https://nfs.faireconomy.media/ff_calendar_thisweek.json', 12000);
+    let j = cacheGet('ff', 60 * 60e3);
+    if (!j) { j = await fetchAny('https://nfs.faireconomy.media/ff_calendar_thisweek.json', true, x => Array.isArray(x) && x.length > 0); cacheSet('ff', j); }
     return j.map(e => ({ title: e.title, country: e.country === 'USD' ? 'US' : e.country, t: Date.parse(e.date), impact: normImpact(e.impact), forecast: e.forecast || null, previous: e.previous || null, actual: e.actual || null, via: 'ForexFactory' })).filter(e => Number.isFinite(e.t));
   }
   async function calFinnhub(key) {
@@ -1094,21 +1199,46 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     const j = await getJSON(`https://finnhub.io/api/v1/calendar/economic?from=${f}&to=${t}&token=${encodeURIComponent(key)}`);
     return (j.economicCalendar || []).map(e => ({ title: e.event, country: e.country, t: Date.parse(e.time.replace(' ', 'T') + 'Z'), impact: normImpact(e.impact), forecast: e.estimate, actual: e.actual, previous: e.prev, via: 'Finnhub' })).filter(e => Number.isFinite(e.t));
   }
+  /* Economic data surprise → typical gold impact.
+     Stronger US growth/inflation/jobs than forecast → firmer USD & yields → bearish gold; weaker → bullish.
+     Unemployment rate and jobless claims work the other way round. */
+  const num = x => { if (x === null || x === undefined) return NaN; const m = String(x).replace(/,/g, '').match(/-?\d+(\.\d+)?/); if (!m) return NaN; let v = +m[0]; if (/k/i.test(x)) v *= 1e3; if (/m/i.test(x)) v *= 1e6; if (/b/i.test(x)) v *= 1e9; return v; };
+  function surprise(e) {
+    const a = num(e.actual), f = num(e.forecast); if (!Number.isFinite(a) || !Number.isFinite(f)) return null;
+    const t = e.title || ''; let k = 0, kind = '';
+    if (/unemployment rate|jobless|unemployment claims|claimant/i.test(t)) { k = 1; kind = 'labour weakness'; }
+    else if (/cpi|ppi|pce|inflation|price index/i.test(t)) { k = -1; kind = 'inflation'; }
+    else if (/payroll|nfp|employment change|jolts|adp/i.test(t)) { k = -1; kind = 'jobs'; }
+    else if (/gdp|retail sales|ism|pmi|durable|industrial|consumer confidence|sentiment/i.test(t)) { k = -1; kind = 'growth'; }
+    else if (/rate decision|interest rate|federal funds|fomc/i.test(t)) { k = -1; kind = 'policy rate'; }
+    if (!k || a === f) return a === f ? { dir: 0, text: `in line with forecast (${e.actual})`, s: 0 } : null;
+    const hotter = a > f, s = (hotter ? 1 : -1) * k;
+    const mag = Math.min(1, Math.abs(a - f) / Math.max(Math.abs(f) * 0.15, 0.1));
+    return { dir: Math.sign(s), s: Math.sign(s) * (0.5 + 0.5 * mag), text: `actual ${e.actual} vs forecast ${e.forecast} → ${hotter ? 'higher' : 'lower'} ${kind} → ${s > 0 ? 'BULLISH' : 'BEARISH'} for gold` };
+  }
   function manualEvents() { try { return JSON.parse(localStorage.getItem('mg5_manual_events') || '[]').map(e => ({ ...e, via: 'Manual' })); } catch { return []; } }
 
   const state = { headlines: [], tone: [], calendar: [], calendarSource: null, newsSource: null, lastFetch: 0, errors: [] };
 
   async function refresh(keys = {}) {
     state.errors = [];
-    const tasks = [gdelt().catch(e => { state.errors.push('GDELT: ' + e.message); return []; }), gdeltTone().catch(() => [])];
-    if (keys.finnhub) tasks.push(finnhub(keys.finnhub).catch(e => { state.errors.push('Finnhub news: ' + e.message); return []; }));
-    const [g, tone, fh = []] = await Promise.all(tasks);
-    const seen = new Set(), all = [];
-    for (const h of [...fh, ...g].sort((a, b) => b.t - a.t)) { const k = h.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').slice(0, 70); if (seen.has(k)) continue; seen.add(k); all.push({ ...h, ...scoreHeadline(h.title) }); }
-    state.headlines = all.filter(h => h.relevant).slice(0, 80); state.tone = tone;
-    state.newsSource = [g.length ? 'GDELT' : null, fh.length ? 'Finnhub' : null].filter(Boolean).join(' + ') || null;
+    // GDELT allows ~1 request per 5 s, so its two calls run one after the other; other sources run in parallel.
+    const gdeltSeq = (async () => { let g = []; try { g = await gdelt(); } catch (e) { state.errors.push('GDELT: ' + e.message); } await sleep(5500); let tone = []; try { tone = await gdeltTone(); } catch { } return [g, tone]; })();
+    const gnP = googleNews().catch(e => { state.errors.push('Google News: ' + e.message); return []; });
+    const fhP = keys.finnhub ? finnhub(keys.finnhub).catch(e => { state.errors.push('Finnhub news: ' + e.message); return []; }) : Promise.resolve([]);
+    const [gn, fh] = await Promise.all([gnP, fhP]);
+    // publish Google/Finnhub immediately, GDELT merges when it arrives
+    let g = [], tone = state.tone;
+    const merge = () => {
+      const seen = new Set(), all = [];
+      for (const h of [...fh, ...gn, ...g].sort((a, b) => b.t - a.t)) { const k = h.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').slice(0, 70); if (seen.has(k)) continue; seen.add(k); all.push({ ...h, ...scoreHeadline(h.title) }); }
+      state.headlines = all.filter(h => h.relevant && Date.now() - h.t < 24 * 3600e3).slice(0, 80); state.tone = tone;
+      state.newsSource = [fh.length ? 'Finnhub' : null, gn.length ? 'Google News' : null, g.length ? 'GDELT' : null].filter(Boolean).join(' + ') || null;
+    };
+    merge();
+    gdeltSeq.then(([gg, tt]) => { g = gg; tone = tt.length ? tt : tone; merge(); if (state.onUpdate) state.onUpdate(summarize()); });
     let cal = [], src = null;
-    for (const [name, fn] of [['financecalendar.com', calFinanceCalendar], ['ForexFactory', calForexFactory], ...(keys.finnhub ? [['Finnhub', () => calFinnhub(keys.finnhub)]] : [])]) {
+    for (const [name, fn] of [['ForexFactory', calForexFactory], ['financecalendar.com', calFinanceCalendar], ...(keys.finnhub ? [['Finnhub', () => calFinnhub(keys.finnhub)]] : [])]) {
       try { const r = await fn(); if (r.length) { cal = r; src = name; break; } } catch (e) { state.errors.push(`${name} calendar: ${e.message}`); }
     }
     state.calendar = cal.concat(manualEvents()).sort((a, b) => a.t - b.t); state.calendarSource = src ? src : (manualEvents().length ? 'Manual only' : null);
@@ -1119,6 +1249,8 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   function summarize(now = Date.now()) {
     const H = 3 * 3600e3; let ws = 0, ss = 0, pos = 0, neg = 0;
     for (const h of state.headlines) { const age = now - h.t; if (age < 0 || age > 12 * 3600e3 || h.s === 0) continue; const w = Math.pow(0.5, age / H); ws += w; ss += w * h.s; if (h.s > 0) pos += w; else neg += w; }
+    const surprises = [];
+    for (const e of state.calendar) { const age = now - e.t; if (age < 0 || age > 4 * 3600e3 || !/High|Medium/.test(e.impact)) continue; const sp = surprise(e); if (!sp || !sp.dir) continue; surprises.push({ ...e, sp }); const w = (e.impact === 'High' ? 4 : 2) * Math.pow(0.5, age / (1.5 * 3600e3)); ws += w; ss += w * sp.s; if (sp.s > 0) pos += w; else neg += w; }
     const bias = ws ? ss / ws : 0, agreement = ws ? Math.abs(pos - neg) / (pos + neg) : 0;
     const confidence = Math.min(1, ws / 4) * (0.4 + 0.6 * agreement);
     const relevantCal = state.calendar.filter(e => e.impact === 'High' && /US|USD|^$/.test(e.country || 'US') || e.via === 'Manual');
@@ -1128,10 +1260,143 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     const next = relevantCal.find(e => e.t > now) || null;
     const breaking = state.headlines.filter(h => h.breaking && now - h.t < 30 * 60e3);
     const toneNow = state.tone.length ? state.tone.slice(-4).reduce((s, x) => s + x.v, 0) / Math.min(4, state.tone.length) : null;
-    return { bias, confidence, agreement, lock, next, upcoming, breaking, headlines: state.headlines.slice(0, 30), tone: state.tone, toneNow, calendarSource: state.calendarSource, newsSource: state.newsSource, errors: state.errors, lastFetch: state.lastFetch, verified: !!state.newsSource };
+    return { bias, confidence, agreement, surprises, lock, next, upcoming, breaking, headlines: state.headlines.slice(0, 30), tone: state.tone, toneNow, calendarSource: state.calendarSource, newsSource: state.newsSource, errors: state.errors, lastFetch: state.lastFetch, verified: !!state.newsSource };
   }
 
-  root.MGN = { refresh, summarize, scoreHeadline, state, manualEvents };
+  root.MGN = { surprise, refresh, summarize, scoreHeadline, state, manualEvents };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Metal Guardian Pro V5 — Macro drivers for gold/silver.
+   US Dollar Index (DXY), US 10-year Treasury yield, COMEX gold & silver futures (Yahoo Finance chart data),
+   and CFTC Commitments of Traders managed-money positioning (CFTC public reporting API).
+   Dollar and yields up = headwind for metals; down = tailwind. */
+(function (root) {
+  'use strict';
+  const PROXIES = [u => u, u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u), u => 'https://corsproxy.io/?url=' + encodeURIComponent(u), u => 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u)];
+  const clamp = (x, a = -1, b = 1) => Math.max(a, Math.min(b, x)), isNum = x => typeof x === 'number' && Number.isFinite(x);
+  async function getJ(url, valid) {
+    let err;
+    for (const mk of PROXIES) {
+      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 14000);
+      try { const r = await fetch(mk(url), { cache: 'no-store', signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); const j = JSON.parse(await r.text()); if (!valid(j)) throw new Error('invalid response'); return j; }
+      catch (e) { err = e; } finally { clearTimeout(tm); }
+    }
+    throw err || new Error('unreachable');
+  }
+  const SERIES = { dxy: { sym: 'DX-Y.NYB', name: 'US Dollar Index' }, tnx: { sym: '%5ETNX', name: 'US 10Y yield' }, gc: { sym: 'GC%3DF', name: 'COMEX gold futures' }, si: { sym: 'SI%3DF', name: 'COMEX silver futures' } };
+  async function yahoo(key) {
+    const j = await getJ(`https://query1.finance.yahoo.com/v8/finance/chart/${SERIES[key].sym}?interval=5m&range=5d&includePrePost=true`, j => j && j.chart && j.chart.result && j.chart.result[0] && j.chart.result[0].timestamp);
+    const r = j.chart.result[0], q = r.indicators.quote[0], out = [];
+    r.timestamp.forEach((t, i) => { const c = q.close[i]; if (isNum(c)) out.push({ t: t * 1000, c }); });
+    if (out.length < 30) throw new Error('too few bars'); return out;
+  }
+  const COT_CODE = { XAU: '088691', XAG: '084691' };
+  async function cot(sym) {
+    const url = `https://publicreporting.cftc.gov/resource/72hh-3qpy.json?$where=cftc_contract_market_code='${COT_CODE[sym]}'&$order=report_date_as_yyyy_mm_dd%20DESC&$limit=160`;
+    const j = await getJ(url, j => Array.isArray(j) && j.length > 10 && 'm_money_positions_long_all' in j[0]);
+    const rows = j.map(x => ({ date: x.report_date_as_yyyy_mm_dd.slice(0, 10), long: +x.m_money_positions_long_all, short: +x.m_money_positions_short_all, oi: +x.open_interest_all })).filter(x => x.oi > 0).reverse();
+    const nets = rows.map(r => (r.long - r.short) / r.oi), last = rows[rows.length - 1], prev = rows[rows.length - 2], cur = nets[nets.length - 1];
+    const pct = nets.filter(v => v <= cur).length / nets.length;
+    return { date: last.date, net: last.long - last.short, netPct: cur * 100, change: (last.long - last.short) - (prev.long - prev.short), percentile: pct, weeks: rows.length };
+  }
+
+  const state = { series: {}, cot: {}, errors: [], t: 0 };
+  async function refresh(sym) {
+    state.errors = [];
+    // sequential: be gentle on free proxies
+    for (const k of Object.keys(SERIES)) { try { state.series[k] = await yahoo(k); } catch (e) { state.errors.push(`${SERIES[k].name}: ${e.message}`); } }
+    for (const s of ['XAU', 'XAG']) { if (state.cot[s] && Date.now() - state.cot[s].fetched < 6 * 3600e3) continue; try { state.cot[s] = { ...(await cot(s)), fetched: Date.now() }; } catch (e) { state.errors.push(`COT ${s}: ${e.message}`); } }
+    state.t = Date.now(); return state;
+  }
+  function stats(arr) {
+    if (!arr || arr.length < 50) return null;
+    const last = arr[arr.length - 1], age = Date.now() - last.t;
+    const back = n => { const i = Math.max(0, arr.length - 1 - n); return arr[i].c; };
+    const ch1 = last.c - back(12), ch4 = last.c - back(48);
+    const rets = []; for (let i = arr.length - 288; i < arr.length; i++) if (i > 12) rets.push(arr[i].c - arr[i - 12].c);
+    const sd = Math.sqrt(rets.reduce((s, x) => s + x * x, 0) / Math.max(1, rets.length));
+    return { last: last.c, t: last.t, stale: age > 30 * 60e3, ch1, ch4, ch1Pct: ch1 / back(12) * 100, ch4Pct: ch4 / back(48) * 100, z1: sd ? ch1 / sd : 0 };
+  }
+  function correlation(a, goldBars) { // 5m returns, aligned by timestamp, last ~2 days
+    if (!a || !goldBars || goldBars.length < 60) return null;
+    const m = new Map(a.map(x => [Math.floor(x.t / 300e3), x.c])), pairs = [];
+    for (let i = 1; i < goldBars.length; i++) { const k = Math.floor(goldBars[i].t / 300e3), k0 = Math.floor(goldBars[i - 1].t / 300e3); if (m.has(k) && m.has(k0)) pairs.push([Math.log(goldBars[i].c / goldBars[i - 1].c), Math.log(m.get(k) / m.get(k0))]); }
+    const P = pairs.slice(-576); if (P.length < 40) return null;
+    const mx = P.reduce((s, p) => s + p[0], 0) / P.length, my = P.reduce((s, p) => s + p[1], 0) / P.length; let c = 0, vx = 0, vy = 0;
+    for (const [x, y] of P) { c += (x - mx) * (y - my); vx += (x - mx) ** 2; vy += (y - my) ** 2; }
+    return vx && vy ? c / Math.sqrt(vx * vy) : null;
+  }
+  function summarize(sym, goldBars5m) {
+    const S = state.series, dxy = stats(S.dxy), tnx = stats(S.tnx), fut = stats(sym === 'XAG' ? S.si : S.gc), c = state.cot[sym] || null;
+    let score = null, parts = [];
+    if (dxy && !dxy.stale) { const s = -clamp(dxy.ch4Pct / 0.3) * 0.6 - clamp(dxy.ch1Pct / 0.12) * 0.4; parts.push(['dxy', s, 0.6]); }
+    if (tnx && !tnx.stale) { const bp4 = tnx.ch4 * 100, bp1 = tnx.ch1 * 100; const s = -clamp(bp4 / 6) * 0.6 - clamp(bp1 / 2.5) * 0.4; parts.push(['tnx', s, 0.4]); }
+    if (parts.length) { const w = parts.reduce((s, p) => s + p[2], 0); score = parts.reduce((s, p) => s + p[1] * p[2], 0) / w; }
+    let cotScore = 0, cotRead = null;
+    if (c) {
+      if (c.percentile >= 0.85) { cotScore = -0.5; cotRead = 'Funds very crowded LONG (top 15% of 3 yrs) — rallies may stall, sharp drops possible'; }
+      else if (c.percentile <= 0.15) { cotScore = 0.5; cotRead = 'Funds very SHORT (bottom 15% of 3 yrs) — short-squeeze risk upward'; }
+      else cotRead = `Fund positioning normal (${Math.round(c.percentile * 100)}th percentile of 3 yrs)`;
+    }
+    const corr = correlation(S.dxy, goldBars5m);
+    const read = score === null ? 'Macro data unavailable' : score > 0.25 ? 'Dollar/yields falling → TAILWIND for metals' : score < -0.25 ? 'Dollar/yields rising → HEADWIND for metals' : 'Dollar/yields steady → neutral';
+    return { score, read, dxy, tnx, fut, futName: sym === 'XAG' ? 'COMEX silver (SI)' : 'COMEX gold (GC)', cot: c, cotScore, cotRead, corr, errors: state.errors, t: state.t, verified: score !== null };
+  }
+  root.MGM = { refresh, summarize, state };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Metal Guardian Pro V5 — Live signal track record.
+   Every qualified plan (WATCH BUY/SELL) is recorded with its predicted success %, then judged on later 5m candles:
+   triggered? → target 1 or stop first? (same candle touching both counts as a LOSS, conservatively).
+   Stored only on this device. */
+(function (root) {
+  'use strict';
+  const KEY = 'mg5_track';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
+  const save = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-500))); } catch { } };
+
+  function record(an, source) {
+    const p = an && an.plan; if (!p || !p.entry || !/^WATCH (BUY|SELL)$/.test(p.state) || !Number.isFinite(p.pWin)) return null;
+    const S = an.tfs['15m'], a = S ? S.atr[S.last] : 0, list = load();
+    const dup = list.find(x => x.sym === an.sym && x.side === p.side && Date.now() - x.t < 60 * 60e3 && Math.abs(x.entry - p.entry) < a);
+    if (dup) return null;
+    const rec = { id: Date.now() + Math.random().toString(36).slice(2, 6), sym: an.sym, side: p.side, t: Date.now(), price: an.price, entry: p.entry, stop: p.stop, t1: p.t1, rr: p.rr, pWin: p.pWin, comp: an.composite, conf: an.confidence, source, immediate: Math.abs(p.entry - an.price) < 0.15 * a, status: 'pending' };
+    list.push(rec); save(list); return rec;
+  }
+  /* Judge open records of one symbol using its 5m bars (must cover the time since the signal). */
+  function evaluate(sym, bars5) {
+    if (!bars5 || bars5.length < 10) return 0; const list = load(); let changed = 0;
+    for (const r of list) {
+      if (r.sym !== sym || !(r.status === 'pending' || r.status === 'triggered')) continue;
+      const after = bars5.filter(b => b.t + 300e3 > r.t && b.closed !== false); if (!after.length) continue;
+      if (after[0].t > r.t + 600e3) continue; // data gap — cannot judge fairly yet
+      const buy = r.side === 'BUY';
+      for (const b of after) {
+        if (r.status === 'pending') {
+          const hit = r.immediate || (buy ? b.h >= r.entry : b.l <= r.entry);
+          if (hit) { r.status = 'triggered'; r.trigT = b.t; } else if (b.t - r.t > 4 * 3600e3) { r.status = 'expired'; r.endT = b.t; changed++; break; } else continue;
+        }
+        const sl = buy ? b.l <= r.stop : b.h >= r.stop, tp = buy ? b.h >= r.t1 : b.l <= r.t1;
+        if (sl) { r.status = 'loss'; r.endT = b.t; r.R = -1; changed++; break; }
+        if (tp) { r.status = 'win'; r.endT = b.t; r.R = r.rr; changed++; break; }
+        if (b.t - (r.trigT || r.t) > 24 * 3600e3) { r.status = 'open-timeout'; r.endT = b.t; changed++; break; }
+      }
+    }
+    if (changed) save(list); else save(list);
+    return changed;
+  }
+  function stats() {
+    const list = load(), done = list.filter(r => r.status === 'win' || r.status === 'loss');
+    const wins = done.filter(r => r.status === 'win').length, netR = done.reduce((s, r) => s + (r.R || 0), 0);
+    const pred = done.length ? done.reduce((s, r) => s + r.pWin, 0) / done.length : null;
+    return { total: list.length, pending: list.filter(r => r.status === 'pending' || r.status === 'triggered').length, expired: list.filter(r => r.status === 'expired').length, done: done.length, wins, losses: done.length - wins, winRate: done.length ? wins / done.length : null, predicted: pred, netR, avgR: done.length ? netR / done.length : null, list };
+  }
+  function clear() { save([]); }
+  root.MGT = { record, evaluate, stats, clear };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1147,6 +1412,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     this.cv = canvas; this.tip = tip; this.view = null; this.sub = 'rsi'; this.count = 110;
     canvas.addEventListener('mousemove', e => this.hover(e)); canvas.addEventListener('mouseleave', () => { this.mouse = null; this.draw(); tip.style.display = 'none'; });
     canvas.addEventListener('touchmove', e => { const t = e.touches[0]; this.hover({ clientX: t.clientX, clientY: t.clientY }); }, { passive: true });
+    canvas.addEventListener('touchend', () => { setTimeout(() => { this.mouse = null; this.draw(); tip.style.display = 'none'; }, 1500); });
   }
   Chart.prototype.set = function (S, a, opts = {}) { this.S = S; this.a = a; this.opts = opts; this.draw(); };
   Chart.prototype.draw = function () {
@@ -1237,10 +1503,12 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 /* Metal Guardian Pro V5 — application controller. No orders are ever placed. */
 (() => {
   'use strict';
-  const $ = id => document.getElementById(id), E = window.MGE, D = window.MGD, N = window.MGN, fx = E.fx, isNum = window.MGI.isNum;
+  const $ = id => document.getElementById(id), E = window.MGE, D = window.MGD, N = window.MGN, M = window.MGM, T = window.MGT, fx = E.fx, isNum = window.MGI.isNum;
   const LS = { get(k, d) { try { const v = localStorage.getItem('mg5_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('mg5_' + k, JSON.stringify(v)); } catch { } } };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pkt = (t, o = {}) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true, ...o }).format(new Date(t));
+  const pmOff = () => { const o = st.pmex[st.sym]; return o && isNum(o.off) ? o : null; };
+  const pmTag = (v, dp) => { const o = pmOff(); return o && isNum(v) ? `<span class="pm">PMEX ≈ ${fx(v + o.off, dp)}</span>` : ''; };
   const ago = t => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? Math.round(s) + 's' : s < 3600 ? Math.round(s / 60) + 'm' : (s / 3600).toFixed(1) + 'h'; };
   const TF_MS = { '1m': 60e3, '5m': 300e3, '15m': 900e3, '1h': 3600e3, '4h': 14400e3 };
 
@@ -1248,8 +1516,8 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     sym: 'XAU', tf: '15m', itf: '15m', sub: 'rsi', cone: true, planOn: true,
     prov: LS.get('prov', 'auto'), keys: { td: LS.get('tdKey', ''), fh: LS.get('fhKey', '') },
     data: null, an: null, news: null, snaps: { XAU: [], XAG: [] }, seen: new Set(LS.get('seen', [])), log: LS.get('log', []),
-    sound: false, notify: false, voice: LS.get('voice', false), minSev: +LS.get('minSev', 2), stream: null, wsStatus: 'off',
-    trades: [], bookHist: [], spot: null, loadId: 0, loading: false, errors: [], firstRun: {}, quoteHist: [], lastAnalysis: 0, dirty: false
+    sound: LS.get('sound', true), notify: false, oppMin: +LS.get('oppMin2', 0.4), scanBoth: LS.get('scanBoth', true), lastOpp: {}, voice: LS.get('voice', false), minSev: +LS.get('minSev', 2), stream: null, wsStatus: 'off',
+    pmex: LS.get('pmex', {}), trades: [], bookHist: [], spot: null, loadId: 0, loading: false, errors: [], firstRun: {}, quoteHist: [], lastAnalysis: 0, dirty: false
   };
   let audio = null;
 
@@ -1334,17 +1602,21 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     if (d.provider === 'spot') { st.an = null; renderAll(); return; }
     let an;
     try {
-      an = E.analyze({ sym: st.sym, bars: d.bars, price: d.price, book: d.book, oi: d.oi, takerRatio: d.takerRatio, news: st.news, spotRef: st.spot, marketOpen: D.spotMarketOpen(), source: d.source }, st.snaps[st.sym]);
+      st.macro = M.summarize(st.sym, d.bars['5m']);
+      an = E.analyze({ sym: st.sym, bars: d.bars, price: d.price, book: d.book, oi: d.oi, takerRatio: d.takerRatio, news: st.news, macro: st.macro, spotRef: st.spot, marketOpen: D.spotMarketOpen(), source: d.source }, st.snaps[st.sym]);
     } catch (e) { console.error(e); banner('bad', 'Analysis error: ' + esc(e.message)); return; }
     st.an = an; const snaps = st.snaps[st.sym]; snaps.push({ time: Date.now(), composite: an.composite }); while (snaps.length && Date.now() - snaps[0].time > 40 * 60e3) snaps.shift();
     const silent = !st.firstRun[st.sym]; st.firstRun[st.sym] = true;
     const fresh = an.events.filter(e => Date.now() - e.t < 2.2 * (TF_MS[e.tf] || 15 * 60e3));
     handleEvents(fresh.concat(newsEvents()), silent);
+    try { T.record(an, 'live'); T.evaluate(st.sym, d.bars['5m']); } catch (e) { console.warn(e); }
     renderAll();
+    if (!silent) checkOpportunity(an, st.sym);
   }
   function newsEvents() {
     const n = st.news, out = [], now = Date.now(); if (!n) return out;
     for (const h of n.breaking.slice(0, 5)) out.push({ key: 'NEWS:' + h.title.slice(0, 80), type: 'NEWS', dir: Math.sign(h.s), sev: Math.abs(h.s) >= 0.6 ? 3 : 2, tf: 'NEWS', t: h.t, text: `BREAKING: ${h.title} (${h.source}) → ${h.s > 0.15 ? 'bullish' : h.s < -0.15 ? 'bearish' : 'unclear'} for metals` });
+    for (const sp of (n.surprises || [])) out.push({ key: `SURP:${sp.title}:${sp.t}`, type: 'DATA_SURPRISE', dir: sp.sp.dir, sev: 3, tf: 'NEWS', t: now, text: `${sp.title}: ${sp.sp.text}` });
     for (const e of n.upcoming.filter(e => e.impact === 'High')) {
       const dt = e.t - now;
       if (dt > 0 && dt <= 30 * 60e3) out.push({ key: `EV30:${e.title}:${e.t}`, type: 'EVENT_SOON', dir: 0, sev: 2, tf: 'NEWS', t: now, text: `${e.title} (${e.country || 'US'}) in ${Math.ceil(dt / 60e3)} min — volatility & spread risk` });
@@ -1367,7 +1639,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   function fire(e) {
     toast(`<b>${esc(e.sym)} · ${esc(e.type.replace(/_/g, ' '))}</b><br>${esc(e.text)}`);
     if (e.sev < st.minSev) return;
-    if (st.sound) tone(e.dir, e.sev); if (navigator.vibrate && e.sev >= 3) navigator.vibrate([120, 60, 120]);
+    if (st.sound) tone(e.dir, e.sev); if (navigator.vibrate && e.sev >= 3 && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([120, 60, 120]);
     if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(`${e.sym === 'XAU' ? 'Gold' : 'Silver'}: ${e.type.replace(/_/g, ' ')}`, { body: e.text, icon: 'icon-192.png', tag: e.key }); } catch { } }
     if (st.voice && e.sev >= 3 && 'speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(`${e.sym === 'XAU' ? 'Gold' : 'Silver'}. ${e.text.split('—')[0]}`); u.rate = 1; speechSynthesis.speak(u); }
   }
@@ -1379,7 +1651,92 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   /* ---------------- rendering ---------------- */
   const chart = new window.MGChart($('chart'), $('tip'));
   function banner(cls, html) { const b = $('banner'); b.className = 'banner ' + (cls || ''); b.innerHTML = html; }
-  function renderAll() { renderTop(); renderChart(); renderPlan(); renderProjection(); renderMTF(); renderNewsMini(); renderFeed(); renderPages(); }
+  function renderAll() { renderMacro(); renderTrack(); renderOutlook(); renderTop(); renderChart(); renderPlan(); renderProjection(); renderMTF(); renderNewsMini(); renderFeed(); renderPages(); }
+  function renderMacro() {
+    const m = st.macro; if (!m) return; const row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
+    const ch = (x, unit, d) => `${x >= 0 ? '+' : ''}${fx(x, d)}${unit}`, col = (v, invert) => { const g = invert ? v < 0 : v > 0; return Math.abs(v) < 1e-9 ? '' : g ? 'good' : 'bad'; };
+    let h = '';
+    if (m.dxy) h += row(`US Dollar Index${m.dxy.stale ? ' <span class="warn">(market closed)</span>' : ''}`, `${fx(m.dxy.last, 2)} · <span class="${col(m.dxy.ch1Pct, true)}">1h ${ch(m.dxy.ch1Pct, '%', 2)}</span> · <span class="${col(m.dxy.ch4Pct, true)}">4h ${ch(m.dxy.ch4Pct, '%', 2)}</span>`);
+    if (m.tnx) h += row(`US 10Y yield${m.tnx.stale ? ' <span class="warn">(closed)</span>' : ''}`, `${fx(m.tnx.last, 3)}% · <span class="${col(m.tnx.ch1, true)}">1h ${ch(m.tnx.ch1 * 100, ' bp', 1)}</span> · <span class="${col(m.tnx.ch4, true)}">4h ${ch(m.tnx.ch4 * 100, ' bp', 1)}</span>`);
+    if (m.fut) { const basis = st.data ? m.fut.last - st.data.price : NaN; h += row(m.futName, `${fx(m.fut.last, st.sym === 'XAG' ? 3 : 2)} · vs Binance ${isNum(basis) ? (basis >= 0 ? '+' : '') + fx(basis, 2) : '—'}`); }
+    if (isNum(m.corr)) h += row('Gold vs Dollar (2-day correlation)', `${fx(m.corr, 2)} ${m.corr < -0.3 ? '· moving opposite (normal)' : m.corr > 0.2 ? '· <span class="warn">moving together (unusual)</span>' : '· weak link now'}`);
+    if (m.cot) h += row(`Funds positioning (CFTC, ${m.cot.date})`, `net ${m.cot.net > 0 ? 'LONG' : 'SHORT'} ${fx(Math.abs(m.cot.net), 0)} · ${fx(m.cot.netPct, 1)}% of OI · wk ${m.cot.change >= 0 ? '+' : ''}${fx(m.cot.change, 0)}`);
+    $('macroBox').innerHTML = h || `<p class="hint">Macro data unavailable right now. ${esc(m.errors.join(' · '))}</p>`;
+    $('macroPill').textContent = m.verified ? (m.score > 0.25 ? 'TAILWIND' : m.score < -0.25 ? 'HEADWIND' : 'NEUTRAL') : 'UNAVAILABLE'; $('macroPill').className = 'pill ' + (m.score > 0.25 ? 'g' : m.score < -0.25 ? 'r' : 'a');
+    $('macroNote').innerHTML = `${esc(m.read)}${m.cotRead ? ' · ' + esc(m.cotRead) : ''}. COMEX futures are usually closer to the PMEX price than Binance. Yahoo data may lag ~10–15 min.`;
+  }
+  function renderTrack() {
+    const t = T.stats(), row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
+    $('trackPill').textContent = t.done ? `${fx(t.winRate * 100, 0)}% HIT · ${t.done} closed` : `${t.total} recorded`;
+    $('trackBox').innerHTML = row('Signals recorded', t.total) + row('Open / waiting', t.pending) + row('Wins / losses', `<span class="good">${t.wins}</span> / <span class="bad">${t.losses}</span>`) + row('Actual hit rate', t.winRate === null ? 'needs closed trades' : fx(t.winRate * 100, 0) + '%') + row('Predicted (avg)', t.predicted === null ? '—' : fx(t.predicted * 100, 0) + '%') + row('Net result', t.done ? `<span class="${t.netR >= 0 ? 'good' : 'bad'}">${t.netR >= 0 ? '+' : ''}${fx(t.netR, 2)} R</span>` : '—');
+    const dpOf = s => s === 'XAG' ? 3 : 2, lab = { win: '✅ WIN', loss: '❌ LOSS', pending: '⏳ waiting trigger', triggered: '▶ in trade', expired: '⌛ not triggered', 'open-timeout': '⌛ timeout' };
+    $('trackList').innerHTML = t.list.slice().reverse().slice(0, 12).map(r => `<div><b class="${r.side === 'BUY' ? 'good' : 'bad'}">${r.sym} ${r.side}</b> · ${lab[r.status] || r.status} <small>${pkt(r.t, { day: '2-digit', month: 'short' })} · predicted ${fx(r.pWin * 100, 0)}%</small><br><small>entry ${fx(r.entry, dpOf(r.sym))} · SL ${fx(r.stop, dpOf(r.sym))} · T1 ${fx(r.t1, dpOf(r.sym))} · R:R ${fx(r.rr, 2)}</small></div>`).join('') || '<p class="hint">No signals yet. Each WATCH BUY/SELL plan is recorded and judged automatically on later candles (only while the app is open).</p>';
+  }
+  function renderOutlook() {
+    const an = st.an, el = $('outlook'); if (!an || !an.odds || !an.proj) { $('olTitle').textContent = st.data && st.data.provider === 'spot' ? 'Candles unavailable — no outlook' : 'Analysing…'; return; }
+    const dp = an.dp, o = an.odds, pj = an.proj, n = st.news, p = an.plan, pf = v => fx(v, dp), pmx = v => pmOff() ? ` (PMEX ${fx(v + pmOff().off, dp)})` : '';
+    let title, cls = '';
+    if (p.state === 'NEWS LOCK' || p.state === 'NEWS SOON') title = '⚠ ' + p.headline + ' — stay out';
+    else if (/^WATCH (BUY|SELL)$/.test(p.state) && isNum(p.pWin)) { const b = p.side === 'BUY'; title = `${b ? 'BUY' : 'SELL'} setup forming · ${fx(p.pWin * 100, 0)}% success if triggered (edge ${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R)`; cls = b ? 'buy' : 'sell'; }
+    else if (o.verdict === 'BUY') { title = `BUY favoured now · ${fx(o.buy.pWin * 100, 0)}% success chance`; cls = 'buy'; }
+    else if (o.verdict === 'SELL') { title = `SELL favoured now · ${fx(o.sell.pWin * 100, 0)}% success chance`; cls = 'sell'; }
+    else title = 'No clear edge — WAIT for a better level';
+    el.className = 'panel outlook ' + cls; $('olTitle').textContent = title;
+    $('olPill').textContent = p.state; $('olPill').className = 'pill ' + (p.state === 'WATCH BUY' ? 'g' : p.state === 'WATCH SELL' ? 'r' : 'a');
+    const side = (id, x, lab) => { const b = $(id); if (!x) { b.innerHTML = `<span>${lab}</span><b>—</b><small>no levels</small>`; return; } b.className = 'ol-side ' + (x.dir > 0 ? 'buy' : 'sell') + (o.verdict === (x.dir > 0 ? 'BUY' : 'SELL') ? ' best' : '');
+      b.innerHTML = `<span>${lab}</span><b>${fx(x.pWin * 100, 0)}%</b><small>success chance (target before stop)<br>Target <b class="good">${pf(x.target)}</b>${pmx(x.target)}<br>Stop <b class="bad">${pf(x.stop)}</b>${pmx(x.stop)}<br>Reward:risk ${fx(x.rr, 2)} · break-even ${fx(100 / (1 + x.rr), 0)}%<br>Edge: <b class="${x.ev > 0.05 ? 'good' : x.ev < -0.05 ? 'bad' : ''}">${x.ev >= 0 ? '+' : ''}${fx(x.ev, 2)}R per trade</b></small>`; };
+    side('olBuy', o.buy, 'IF YOU BUY NOW'); side('olSell', o.sell, 'IF YOU SELL NOW');
+    const L = [], lab = T => T < 60 ? T + ' min' : T / 60 + ' hour' + (T > 60 ? 's' : '');
+    for (const h of pj.horizons.filter(h => h.T !== 30)) L.push(`Next <b>${lab(h.T)}</b>: likely between <b>${pf(h.lo68)}</b> and <b>${pf(h.hi68)}</b> · ${fx(h.pUp * 100, 0)}% chance higher`);
+    if (pj.race) { const up = pj.race.pUpFirst >= 0.5, z = up ? pj.race.up : pj.race.dn; L.push(`Most likely next test: <b class="${up ? 'good' : 'bad'}">${up ? '▲ resistance' : '▼ support'} ${pf(up ? z.lo : z.hi)}</b>${pmx(up ? z.lo : z.hi)} first (${fx((up ? pj.race.pUpFirst : 1 - pj.race.pUpFirst) * 100, 0)}%)${z.eta ? `, ETA ~${z.eta < 60 ? z.eta + ' min' : (z.eta / 60).toFixed(1) + ' h'}` : ''}`); }
+    const u = pj.targetsUp[0], d = pj.targetsDn[0];
+    if (u) L.push(`Upside levels: ${pj.targetsUp.slice(0, 3).map(z => `${pf(z.lo)} (${fx(z.p60 * 100, 0)}% in 1h)`).join(' → ')}`);
+    if (d) L.push(`Downside levels: ${pj.targetsDn.slice(0, 3).map(z => `${pf(z.hi)} (${fx(z.p60 * 100, 0)}% in 1h)`).join(' → ')}`);
+    const old = st.snaps[st.sym].find(x => Date.now() - x.time >= 14 * 60e3); if (old) { const dlt = an.composite - old.composite; L.push(`Momentum (15 min): ${Math.abs(dlt) < 0.08 ? 'steady' : dlt > 0 ? '<b class="good">strengthening upward</b>' : '<b class="bad">shifting downward</b>'} (${fx(old.composite * 100, 0)} → ${fx(an.composite * 100, 0)})`); }
+    $('olWhere').innerHTML = `<span>WHERE IS MARKET GOING</span><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul>`;
+    const bt = an.backtest, ft = [];
+    if (n) { ft.push(n.verified ? `News effect: <b class="${n.bias > 0.15 ? 'good' : n.bias < -0.15 ? 'bad' : ''}">${n.bias > 0.15 ? 'bullish' : n.bias < -0.15 ? 'bearish' : 'neutral'} (${n.bias > 0 ? '+' : ''}${fx(n.bias * 100, 0)})</b>` : 'News feed not connected'); if (n.surprises && n.surprises.length) ft.push(`Latest report: ${esc(n.surprises[n.surprises.length - 1].title)} — ${esc(n.surprises[n.surprises.length - 1].sp.text)}`); if (n.next) ft.push(`Next event: ${esc(n.next.title)} in ${Math.max(1, Math.round((n.next.t - Date.now()) / 60e3))} min`); }
+    if (st.macro && st.macro.verified) ft.push(`Macro: <b class="${st.macro.score > 0.25 ? 'good' : st.macro.score < -0.25 ? 'bad' : ''}">${esc(st.macro.read)}</b>`);
+    { const tr = T.stats(); if (tr.done) ft.push(`Live track record: ${fx(tr.winRate * 100, 0)}% hit on ${tr.done} signals (${tr.netR >= 0 ? '+' : ''}${fx(tr.netR, 1)}R)`); }
+    if (bt && bt.ok) ft.push(`Engine accuracy on recent data: ${fx(bt.hitRate * 100, 0)}% (${bt.signals} signals)`);
+    ft.push('Success % = model odds of hitting target before stop at current volatility. A trade is worth taking only when success % is above its break-even % (positive edge) — not a guarantee');
+    $('olFoot').innerHTML = ft.join(' · ');
+  }
+  function checkOpportunity(an, sym) {
+    const p = an && an.plan; if (!p || !p.entry || !/^WATCH (BUY|SELL)$/.test(p.state) || !isNum(p.pWin)) return;
+    if (p.pWin < st.oppMin || p.ev < 0.12) return;
+    const S = an.tfs['15m'], a = S ? S.atr[S.last] : 0, k = sym + p.side, last = st.lastOpp[k];
+    if (last && Date.now() - last.t < 30 * 60e3 && Math.abs(last.entry - p.entry) < a) return;
+    st.lastOpp[k] = { t: Date.now(), entry: p.entry };
+    showOpp(an, sym);
+  }
+  function testOpp() {
+    const an = st.an; if (!an || !an.odds || !an.odds.buy) return toast('Wait for data to load, then try again');
+    const b = an.odds.buy; showOpp({ dp: an.dp, price: an.price, plan: { side: 'BUY', entry: b.entry, stop: b.stop, t1: b.target, t2: b.target + (b.target - b.entry), pWin: b.pWin, ev: b.ev, rr: b.rr, trigger: 'TEST ALERT — this is NOT a trade signal', reasons: ['Testing popup, sound, vibration and notification on this device.'] } }, st.sym, true);
+  }
+  function showOpp(an, sym, isTest) {
+    const p = an.plan, dp = an.dp, nm = sym === 'XAU' ? 'Gold' : 'Silver', o = st.pmex[sym], pm = v => o ? `<span class="pm">PMEX ≈ ${fx(v + o.off, dp)}</span>` : '';
+    $('opp').querySelector('.mbox').className = 'mbox ' + (p.side === 'BUY' ? 'buy' : 'sell');
+    $('oppTitle').textContent = `${p.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${fx(p.pWin * 100, 0)}% success chance`;
+    $('oppSub').textContent = `${p.trigger} · R:R ${fx(p.rr, 2)} · expectancy ${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R · ${pkt(Date.now())} PKT`;
+    $('oppLv').innerHTML = `<div><span>Entry / trigger</span><b>${fx(p.entry, dp)}${pm(p.entry)}</b></div><div><span>Stop-loss</span><b class="bad">${fx(p.stop, dp)}${pm(p.stop)}</b></div><div><span>Target 1</span><b class="good">${fx(p.t1, dp)}${pm(p.t1)}</b></div><div><span>Target 2</span><b class="good">${fx(p.t2, dp)}${pm(p.t2)}</b></div>`;
+    $('oppWhy').innerHTML = p.reasons.map(r => `<li>${esc(r)}</li>`).join('');
+    $('opp').dataset.sym = sym; $('opp').classList.add('show');
+    const item = { key: `OPP:${sym}:${p.side}:${Date.now()}`, type: 'OPPORTUNITY', dir: p.side === 'BUY' ? 1 : -1, sev: 3, tf: 'PLAN', t: Date.now(), text: `${p.side} ${nm} ${fx(p.pWin * 100, 0)}% success · entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · T1 ${fx(p.t1, dp)}`, sym, at: Date.now(), price: an.price };
+    if (!isTest) { st.log.unshift(item); LS.set('log', st.log.slice(0, 300)); renderFeed(); }
+    if (st.sound) { tone(item.dir, 3); setTimeout(() => tone(item.dir, 3), 700); }
+    if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([200, 80, 200, 80, 200]);
+    if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(`⚡ ${p.side} ${nm} — ${fx(p.pWin * 100, 0)}% success`, { body: item.text, icon: 'icon-192.png', tag: 'opp-' + sym, requireInteraction: true }); } catch { } }
+    if (st.voice && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(`${nm} ${p.side} opportunity. ${fx(p.pWin * 100, 0)} percent success chance.`));
+  }
+  async function scanOther() {
+    if (!st.scanBoth || document.hidden || !st.data || st.data.provider !== 'binance') return;
+    const other = st.sym === 'XAU' ? 'XAG' : 'XAU';
+    try { const d = await D.binance.load(other); const an = E.analyze({ sym: other, bars: d.bars, price: d.price, book: d.book, oi: d.oi, takerRatio: d.takerRatio, news: st.news, macro: M.summarize(other, d.bars['5m']), marketOpen: D.spotMarketOpen(), source: d.source }, st.snaps[other]);
+      try { T.record(an, 'scan'); T.evaluate(other, d.bars['5m']); } catch { }
+      st.snaps[other].push({ time: Date.now(), composite: an.composite }); while (st.snaps[other].length && Date.now() - st.snaps[other][0].time > 40 * 60e3) st.snaps[other].shift();
+      checkOpportunity(an, other); } catch (e) { }
+  }
   function renderTop() {
     const d = st.data, an = st.an, n = st.news, dp = st.sym === 'XAG' ? 3 : 2; if (!d) return;
     const age = (Date.now() - d.priceTime) / 1000, stale = age > 120;
@@ -1388,6 +1745,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     const h1 = d.bars['1h']; if (h1 && h1.length > 25) { const ch = d.price - h1[h1.length - 25].c; sub += ` · 24h ${ch >= 0 ? '+' : ''}${fx(ch, dp)} (${fx(ch / h1[h1.length - 25].c * 100, 2)}%)`; }
     if (st.spot && d.provider === 'binance') sub += ` · spot ${fx(st.spot.price, dp)} (basis ${fx(d.price - st.spot.price, dp)})`;
     $('priceSub').textContent = sub;
+    const po = pmOff(); $('pmexSub').textContent = po ? `PMEX ≈ ${fx(d.price + po.off, dp)} (offset ${po.off >= 0 ? '+' : ''}${fx(po.off, dp)}, set ${ago(po.t)} ago)` : '';
     const live = d.provider === 'binance' && st.wsStatus === 'live';
     setStatus(stale ? 'bad' : 'ok', stale ? 'STALE DATA' : live ? 'LIVE STREAM' : d.provider === 'spot' ? 'SPOT ONLY' : 'LIVE (POLLING)', `${Math.round(age)}s · ${st.wsStatus === 'live' ? 'WebSocket' : 'REST'}`);
     if (an) {
@@ -1429,7 +1787,8 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     $('planIco').textContent = p.state === 'WATCH BUY' ? '↗' : p.state === 'WATCH SELL' ? '↘' : p.state === 'NEWS LOCK' || p.state === 'NEWS SOON' ? '⚠' : '⏸';
     $('planHead').textContent = p.headline; $('planTrig').textContent = p.trigger || 'No trigger until conditions qualify';
     $('planPill').textContent = p.state; $('planPill').className = 'pill ' + (p.state === 'WATCH BUY' ? 'g' : p.state === 'WATCH SELL' ? 'r' : 'a');
-    $('pEntry').textContent = fx(p.entry, dp); $('pStop').textContent = fx(p.stop, dp); $('pT1').textContent = fx(p.t1, dp); $('pT2').textContent = fx(p.t2, dp);
+    $('pEntry').innerHTML = fx(p.entry, dp) + pmTag(p.entry, dp); $('pStop').innerHTML = fx(p.stop, dp) + pmTag(p.stop, dp); $('pT1').innerHTML = fx(p.t1, dp) + pmTag(p.t1, dp); $('pT2').innerHTML = fx(p.t2, dp) + pmTag(p.t2, dp);
+    const po = pmOff(); $('pmexInfo').textContent = po ? `Offset ${po.off >= 0 ? '+' : ''}${fx(po.off, dp)} (PMEX − Binance), set ${ago(po.t)} ago${Date.now() - po.t > 24 * 3600e3 ? ' — OLD, re-calibrate today' : ''}.` : 'Not calibrated — levels shown in Binance/spot terms only.';
     $('pRR').textContent = p.rr ? fx(p.rr, 2) + ' : 1' : '—'; $('pDist').textContent = p.entry ? fx(Math.abs(p.entry - p.stop), dp) + ' USD' : '—';
     $('pReasons').innerHTML = p.reasons.map(r => `<li>${esc(r)}</li>`).join('');
   }
@@ -1440,7 +1799,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     const lab = T => T < 60 ? T + ' min' : T / 60 + ' h';
     $('projTbl').querySelector('tbody').innerHTML = pj.horizons.map(h => `<tr><td>${lab(h.T)}</td><td>${fx(h.lo68, dp)} – ${fx(h.hi68, dp)}</td><td>${fx(h.center, dp)}</td><td class="${h.pUp > 0.55 ? 'good' : h.pUp < 0.45 ? 'bad' : ''}">${fx(h.pUp * 100, 0)}%</td></tr>`).join('');
     const r = pj.race; $('race').innerHTML = r ? `Which level breaks first? <b class="good">${fx(r.up.lo, dp)}</b> ${fx(r.pUpFirst * 100, 0)}% vs <b class="bad">${fx(r.dn.hi, dp)}</b> ${fx(100 - r.pUpFirst * 100, 0)}%<div class="bar"><i style="width:${fx(r.pUpFirst * 100, 1)}%"></i></div><small class="muted">Nearest resistance vs nearest support, using current volatility and drift.</small>` : 'Not enough levels on both sides.';
-    const row = (z, dir) => `<div><span class="lv ${dir > 0 ? 'good' : 'bad'}">${dir > 0 ? '▲' : '▼'} ${fx(dir > 0 ? z.lo : z.hi, dp)}</span><span class="pb"><span>15m <b>${fx(z.p15 * 100, 0)}%</b></span><span>1h <b>${fx(z.p60 * 100, 0)}%</b></span><span>4h <b>${fx(z.p240 * 100, 0)}%</b></span></span><span class="muted">${z.eta ? 'ETA ~' + (z.eta < 60 ? z.eta + 'm' : (z.eta / 60).toFixed(1) + 'h') : '> 10h'}</span><small>${'★'.repeat(z.stars)} ${esc(z.sources.slice(0, 4).join(' · '))} · ${fx(Math.abs((dir > 0 ? z.lo : z.hi) - an.price), dp)} away</small></div>`;
+    const row = (z, dir) => `<div><span class="lv ${dir > 0 ? 'good' : 'bad'}">${dir > 0 ? '▲' : '▼'} ${fx(dir > 0 ? z.lo : z.hi, dp)}</span><span class="pb"><span>15m <b>${fx(z.p15 * 100, 0)}%</b></span><span>1h <b>${fx(z.p60 * 100, 0)}%</b></span><span>4h <b>${fx(z.p240 * 100, 0)}%</b></span></span><span class="muted">${z.eta ? 'ETA ~' + (z.eta < 60 ? z.eta + 'm' : (z.eta / 60).toFixed(1) + 'h') : '> 10h'}</span><small>${'★'.repeat(z.stars)} ${esc(z.sources.slice(0, 4).join(' · '))} · ${fx(Math.abs((dir > 0 ? z.lo : z.hi) - an.price), dp)} away${pmOff() ? ` · <b class="warn">PMEX ≈ ${fx((dir > 0 ? z.lo : z.hi) + pmOff().off, dp)}</b>` : ''}</small></div>`;
     $('targets').innerHTML = pj.targetsUp.slice(0, 3).map(z => row(z, 1)).reverse().join('') + `<div><span class="lv">● ${fx(an.price, dp)}</span><span class="muted">current price</span><span></span></div>` + pj.targetsDn.slice(0, 3).map(z => row(z, -1)).join('');
   }
   const heat = v => { if (v === null || !isNum(v)) return '<td class="c muted">—</td>'; const a = Math.min(1, Math.abs(v)); const col = v >= 0 ? `rgba(63,207,155,${0.12 + a * 0.5})` : `rgba(239,111,130,${0.12 + a * 0.5})`; return `<td class="c" style="background:${col}">${v > 0 ? '+' : ''}${fx(v * 100, 0)}</td>`; };
@@ -1528,10 +1887,19 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   segs('tfSeg', 'tf', v => { st.tf = v; renderChart(); }); segs('subSeg', 'sub', v => { st.sub = v; renderChart(); }); segs('indTf', 'itf', v => { st.itf = v; renderPages(); });
   document.querySelectorAll('#optSeg button').forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); st[b.dataset.opt === 'cone' ? 'cone' : 'planOn'] = b.classList.contains('on'); renderChart(); }));
   $('refreshBtn').addEventListener('click', () => { st.loading = false; load(); refreshNews(); });
-  $('soundBtn').addEventListener('click', () => { st.sound = !st.sound; if (st.sound && !audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (audio && audio.state === 'suspended') audio.resume(); $('soundBtn').textContent = st.sound ? '🔊 Sound on' : '🔈 Sound off'; $('soundBtn').classList.toggle('on', st.sound); if (st.sound) tone(1, 2); });
+  const unlockAudio = () => { if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (audio && audio.state === 'suspended') audio.resume(); };
+  document.addEventListener('pointerdown', unlockAudio, { passive: true });
+  const soundLabel = () => { $('soundBtn').textContent = st.sound ? '🔊 Sound on' : '🔈 Sound off'; $('soundBtn').classList.toggle('on', st.sound); }; soundLabel();
+  $('soundBtn').addEventListener('click', () => { st.sound = !st.sound; LS.set('sound', st.sound); soundLabel(); if (st.sound && !audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (audio && audio.state === 'suspended') audio.resume(); $('soundBtn').textContent = st.sound ? '🔊 Sound on' : '🔈 Sound off'; $('soundBtn').classList.toggle('on', st.sound); if (st.sound) tone(1, 2); });
   $('notifBtn').addEventListener('click', async () => { if (!('Notification' in window)) return toast('Notifications not supported in this browser'); const p = await Notification.requestPermission(); st.notify = p === 'granted'; $('notifBtn').classList.toggle('on', st.notify); toast(st.notify ? 'Notifications enabled (work while this tab stays open)' : 'Notification permission denied'); });
   $('minSev').value = st.minSev; $('minSev').addEventListener('change', e => { st.minSev = +e.target.value; LS.set('minSev', st.minSev); });
   $('voiceOn').checked = st.voice; $('voiceOn').addEventListener('change', e => { st.voice = e.target.checked; LS.set('voice', st.voice); });
+  $('oppMin').value = String(st.oppMin); $('oppMin').addEventListener('change', e => { st.oppMin = +e.target.value; LS.set('oppMin2', st.oppMin); });
+  $('scanBoth').checked = st.scanBoth; $('scanBoth').addEventListener('change', e => { st.scanBoth = e.target.checked; LS.set('scanBoth', st.scanBoth); });
+  $('testAlert').addEventListener('click', testOpp);
+  $('oppX').addEventListener('click', () => $('opp').classList.remove('show'));
+  $('opp').addEventListener('click', e => { if (e.target.id === 'opp') $('opp').classList.remove('show'); });
+  $('oppGo').addEventListener('click', () => { const sym = $('opp').dataset.sym; $('opp').classList.remove('show'); if (sym && sym !== st.sym) { document.querySelector(`[data-sym=${sym}]`).click(); nav('overview'); } else { fillFromPlan(); nav('risk'); } });
   $('clearLog').addEventListener('click', () => { st.log = []; LS.set('log', []); renderFeed(); });
   window.addEventListener('resize', () => { renderChart(); });
   $('toRisk').addEventListener('click', () => { fillFromPlan(); nav('risk'); });
@@ -1550,12 +1918,15 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   });
 
   /* news */
+  N.state.onUpdate = sum => { st.news = sum; handleEvents(newsEvents(), false); renderNewsMini(); renderTop(); renderPages(); };
   async function refreshNews() { try { st.news = await N.refresh({ finnhub: st.keys.fh }); handleEvents(newsEvents(), !st.firstRun.news); st.firstRun.news = true; renderNewsMini(); renderTop(); renderPages(); } catch (e) { console.warn(e); } }
   $('mAdd').addEventListener('click', () => { const title = $('mTitle').value.trim(), v = $('mTime').value; if (!title || !v) return toast('Enter event name and time'); const t = Date.parse(v + ':00+05:00'); const list = N.manualEvents().map(({ via, ...e }) => e); list.push({ title, t, impact: $('mImpact').value, country: 'US' }); localStorage.setItem('mg5_manual_events', JSON.stringify(list.filter(e => e.t > Date.now() - 864e5))); $('mTitle').value = ''; refreshNews(); toast('Event added — NEWS LOCK will apply around it'); });
 
   /* ---------------- risk calculator ---------------- */
-  function fillFromPlan() { const p = st.an && st.an.plan; if (!p || !p.entry) return toast('No active plan levels to copy'); $('side').value = p.side; $('entry').value = p.entry.toFixed(st.an.dp); $('stop').value = p.stop.toFixed(st.an.dp); $('target').value = p.t1.toFixed(st.an.dp); risk(); toast('Copied spot/perp levels — adjust to the PMEX contract price before use'); }
+  function fillFromPlan() { const p = st.an && st.an.plan; if (!p || !p.entry) return toast('No active plan levels to copy'); const o = pmOff(), off = o ? o.off : 0; $('side').value = p.side; $('entry').value = (p.entry + off).toFixed(st.an.dp); $('stop').value = (p.stop + off).toFixed(st.an.dp); $('target').value = (p.t1 + off).toFixed(st.an.dp); risk(); toast(o ? 'Copied levels converted to PMEX prices (calibrated offset)' : 'Copied Binance/spot levels — set PMEX calibration for contract prices'); }
   $('fillPlan').addEventListener('click', fillFromPlan);
+  $('pmexSet').addEventListener('click', () => { const v = +$('pmexIn').value; if (!(v > 0) || !st.data) return toast('Enter the current MT5/PMEX price first'); const off = v - st.data.price; if (Math.abs(off) / st.data.price > 0.05) return toast('That is more than 5% away from the live price — check the symbol (Gold vs Silver)'); st.pmex[st.sym] = { off, t: Date.now() }; LS.set('pmex', st.pmex); $('pmexIn').value = ''; toast(`Calibrated: PMEX = Binance ${off >= 0 ? '+' : ''}${fx(off, st.sym === 'XAG' ? 3 : 2)}`); renderAll(); });
+  $('pmexClr').addEventListener('click', () => { delete st.pmex[st.sym]; LS.set('pmex', st.pmex); renderAll(); });
   function risk() {
     const v = id => +$(id).value, eq = v('equity'), pct = v('riskPct'), en = v('entry'), sl = v('stop'), tg = v('target'), ts = v('tickSize'), tv = v('tickValue'), lots = v('lots'), fees = v('fees'), slip = v('slip'), side = $('side').value;
     const max = eq * pct / 100; $('rMax').textContent = 'Rs. ' + fx(max);
@@ -1600,6 +1971,9 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     setInterval(() => { if (!document.hidden) pollSpot(); }, 15000);
     setInterval(() => { const p = st.data && st.data.provider; if (document.hidden) return; if (p === 'binance' ? true : Date.now() - (st.lastFull || 0) > 120e3) { st.lastFull = Date.now(); load(); } }, 60000);
     setInterval(() => { refreshNews(); }, 5 * 60e3);
+    setInterval(scanOther, 150e3); setTimeout(scanOther, 25e3);
+    const refreshMacro = async () => { if (document.hidden) return; try { await M.refresh(); st.macro = M.summarize(st.sym, st.data && st.data.bars['5m']); renderMacro(); } catch { } };
+    setTimeout(refreshMacro, 3000); setInterval(refreshMacro, 4 * 60e3);
     setInterval(() => { st.news = N.summarize(); handleEvents(newsEvents(), false); }, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); pollSpot(); } });
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
