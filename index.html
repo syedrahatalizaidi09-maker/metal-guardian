@@ -101,6 +101,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 @media(max-width:1060px){.ol-grid{grid-template-columns:1fr 1fr}.ol-where{grid-column:1/-1}}
 @media(max-width:700px){.stat small{white-space:normal}.ol-side b{font-size:22px}.legend{gap:8px}#chartInfo{margin-left:0}}
 .ol-side small b{display:inline;font-size:inherit;margin:0}
+.pmck{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text);margin:6px 0 2px}
 
 </style>
 </head>
@@ -147,7 +148,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     <div class="ol-foot" id="olFoot">—</div>
   </section>
   <div class="stats">
-    <div class="stat"><span>LIVE PRICE <sup>USD/oz</sup></span><strong id="price">—</strong><small id="priceSub">—</small><small id="pmexSub" class="pmexline"></small></div>
+    <div class="stat"><span><span id="priceLbl">LIVE PRICE</span> <sup>USD/oz</sup></span><strong id="price">—</strong><small id="priceSub">—</small><small id="pmexSub" class="pmexline"></small></div>
     <div class="stat"><span>COMPOSITE SIGNAL</span><div class="gauge"><div class="gtrack"><i id="gNeedle"></i></div><b id="compVal">—</b></div><small id="compLabel">—</small></div>
     <div class="stat"><span>CONFIDENCE</span><strong id="conf">—</strong><small id="confSub">timeframe alignment</small></div>
     <div class="stat"><span>REGIME</span><strong id="regime" class="mid">—</strong><small id="regimeSub">ADX · Choppiness · ER</small></div>
@@ -173,7 +174,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
         <div><span>Target 1</span><b id="pT1" class="good">—</b></div><div><span>Target 2</span><b id="pT2" class="good">—</b></div>
         <div><span>Reward : risk</span><b id="pRR">—</b></div><div><span>Stop distance</span><b id="pDist">—</b></div>
       </div>
-      <div class="pmexbox"><b>PMEX / MT5 calibration</b><p>Enter the current MT5 price of your PMEX contract (e.g. GO1OZ-FE27). All levels will also be shown in PMEX terms.</p>
+      <div class="pmexbox"><b>PMEX price mode</b><label class="ck pmck"><input type="checkbox" id="pmMode"> Show everything in PMEX prices (auto offset from COMEX futures)</label><p>For exact match, enter your current MT5 price (e.g. GO1OZ-FE27) — manual calibration overrides auto for 36 h.</p>
         <div class="pmexrow"><input type="number" id="pmexIn" step="any" inputmode="decimal" placeholder="MT5 price e.g. 3639.00"><button class="btn gold" id="pmexSet">Set</button><button class="btn ghost" id="pmexClr">Clear</button></div><small id="pmexInfo" class="muted">Not calibrated — levels shown in Binance/spot terms only.</small></div>
       <ul class="reasons" id="pReasons"></ul>
       <button class="btn ghost full" id="toRisk">Size this on PMEX risk calculator →</button>
@@ -1507,7 +1508,24 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   const LS = { get(k, d) { try { const v = localStorage.getItem('mg5_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('mg5_' + k, JSON.stringify(v)); } catch { } } };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pkt = (t, o = {}) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true, ...o }).format(new Date(t));
-  const pmOff = () => { const o = st.pmex[st.sym]; return o && isNum(o.off) ? o : null; };
+  /* PMEX price mode: all analysis runs on Binance data shifted by (PMEX − Binance).
+     Offset source: manual MT5 calibration (< 36 h old) → automatic COMEX-futures basis → none. */
+  const activeOffset = sym => { const m = st.pmex[sym]; if (m && isNum(m.off) && Date.now() - m.t < 36 * 3600e3) return { off: m.off, src: 'manual MT5 calibration', t: m.t }; const a = st.autoOff[sym]; if (a && isNum(a.off)) return { off: a.off, src: `auto · COMEX ${sym === 'XAG' ? 'SI' : 'GC'} futures`, t: a.t }; return null; };
+  function computeAutoOffset(sym, raw5) {
+    const ser = M.state.series[sym === 'XAG' ? 'si' : 'gc']; if (!ser || !raw5 || raw5.length < 20) return;
+    const m = new Map(raw5.map(b => [b.t, b.c])), diffs = [];
+    for (let i = ser.length - 1; i >= 0 && diffs.length < 6; i--) { const k = Math.floor(ser[i].t / 300e3) * 300e3; if (m.has(k)) diffs.push({ d: ser[i].c - m.get(k), t: k }); }
+    if (diffs.length < 3) return; const sorted = diffs.map(x => x.d).sort((a, b) => a - b), med = sorted[Math.floor(sorted.length / 2)];
+    if (Math.abs(med) / raw5[raw5.length - 1].c > 0.04) return; // sanity: >4% means wrong contract/symbol
+    st.autoOff[sym] = { off: med, t: diffs[0].t };
+  }
+  function shifted(d, off) {
+    if (!off) return d; const sb = b => ({ ...b, o: b.o + off, h: b.h + off, l: b.l + off, c: b.c + off }), bars = {};
+    for (const tf in d.bars) bars[tf] = d.bars[tf].map(sb);
+    const book = d.book ? { ...d.book, mid: d.book.mid + off, walls: d.book.walls.map(w => ({ ...w, price: w.price + off })) } : d.book;
+    return { ...d, bars, book, price: d.price + off };
+  }
+  const pmOff = () => { if (st.pmMode) return null; const o = st.pmex[st.sym]; return o && isNum(o.off) ? o : null; };
   const pmTag = (v, dp) => { const o = pmOff(); return o && isNum(v) ? `<span class="pm">PMEX ≈ ${fx(v + o.off, dp)}</span>` : ''; };
   const ago = t => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? Math.round(s) + 's' : s < 3600 ? Math.round(s / 60) + 'm' : (s / 3600).toFixed(1) + 'h'; };
   const TF_MS = { '1m': 60e3, '5m': 300e3, '15m': 900e3, '1h': 3600e3, '4h': 14400e3 };
@@ -1517,7 +1535,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     prov: LS.get('prov', 'auto'), keys: { td: LS.get('tdKey', ''), fh: LS.get('fhKey', '') },
     data: null, an: null, news: null, snaps: { XAU: [], XAG: [] }, seen: new Set(LS.get('seen', [])), log: LS.get('log', []),
     sound: LS.get('sound', true), notify: false, oppMin: +LS.get('oppMin2', 0.4), scanBoth: LS.get('scanBoth', true), lastOpp: {}, voice: LS.get('voice', false), minSev: +LS.get('minSev', 2), stream: null, wsStatus: 'off',
-    pmex: LS.get('pmex', {}), trades: [], bookHist: [], spot: null, loadId: 0, loading: false, errors: [], firstRun: {}, quoteHist: [], lastAnalysis: 0, dirty: false
+    pmex: LS.get('pmex', {}), pmMode: LS.get('pmMode', true), autoOff: {}, offNow: null, trades: [], bookHist: [], spot: null, loadId: 0, loading: false, errors: [], firstRun: {}, quoteHist: [], lastAnalysis: 0, dirty: false
   };
   let audio = null;
 
@@ -1603,13 +1621,16 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     let an;
     try {
       st.macro = M.summarize(st.sym, d.bars['5m']);
-      an = E.analyze({ sym: st.sym, bars: d.bars, price: d.price, book: d.book, oi: d.oi, takerRatio: d.takerRatio, news: st.news, macro: st.macro, spotRef: st.spot, marketOpen: D.spotMarketOpen(), source: d.source }, st.snaps[st.sym]);
+      computeAutoOffset(st.sym, d.bars['5m']);
+      st.offNow = st.pmMode ? activeOffset(st.sym) : null;
+      var sd = shifted(d, st.offNow ? st.offNow.off : 0);
+      an = E.analyze({ sym: st.sym, bars: sd.bars, price: sd.price, book: sd.book, oi: d.oi, takerRatio: d.takerRatio, news: st.news, macro: st.macro, spotRef: st.spot, marketOpen: D.spotMarketOpen(), source: d.source }, st.snaps[st.sym]);
     } catch (e) { console.error(e); banner('bad', 'Analysis error: ' + esc(e.message)); return; }
     st.an = an; const snaps = st.snaps[st.sym]; snaps.push({ time: Date.now(), composite: an.composite }); while (snaps.length && Date.now() - snaps[0].time > 40 * 60e3) snaps.shift();
     const silent = !st.firstRun[st.sym]; st.firstRun[st.sym] = true;
     const fresh = an.events.filter(e => Date.now() - e.t < 2.2 * (TF_MS[e.tf] || 15 * 60e3));
     handleEvents(fresh.concat(newsEvents()), silent);
-    try { T.record(an, 'live'); T.evaluate(st.sym, d.bars['5m']); } catch (e) { console.warn(e); }
+    try { T.record(an, 'live'); T.evaluate(st.sym, sd.bars['5m']); } catch (e) { console.warn(e); }
     renderAll();
     if (!silent) checkOpportunity(an, st.sym);
   }
@@ -1631,7 +1652,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     let added = 0;
     for (const e of list) {
       if (st.seen.has(e.key)) continue; st.seen.add(e.key); added++;
-      const item = { ...e, sym: st.sym, at: Date.now(), price: st.data ? st.data.price : null }; st.log.unshift(item);
+      const item = { ...e, sym: st.sym, at: Date.now(), price: st.data ? st.data.price + (st.offNow ? st.offNow.off : 0) : null }; st.log.unshift(item);
       if (!silent) fire(item);
     }
     if (added) { st.log = st.log.slice(0, 300); LS.set('log', st.log); LS.set('seen', [...st.seen].slice(-800)); renderFeed(); if (st.view !== 'alerts') { const c = $('alertCount'); c.textContent = '•'; c.classList.add('on'); } }
@@ -1732,7 +1753,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   async function scanOther() {
     if (!st.scanBoth || document.hidden || !st.data || st.data.provider !== 'binance') return;
     const other = st.sym === 'XAU' ? 'XAG' : 'XAU';
-    try { const d = await D.binance.load(other); const an = E.analyze({ sym: other, bars: d.bars, price: d.price, book: d.book, oi: d.oi, takerRatio: d.takerRatio, news: st.news, macro: M.summarize(other, d.bars['5m']), marketOpen: D.spotMarketOpen(), source: d.source }, st.snaps[other]);
+    try { const d0 = await D.binance.load(other); computeAutoOffset(other, d0.bars['5m']); const oo = st.pmMode ? activeOffset(other) : null, d = shifted(d0, oo ? oo.off : 0); const an = E.analyze({ sym: other, bars: d.bars, price: d.price, book: d.book, oi: d.oi, takerRatio: d.takerRatio, news: st.news, macro: M.summarize(other, d0.bars['5m']), marketOpen: D.spotMarketOpen(), source: d.source }, st.snaps[other]);
       try { T.record(an, 'scan'); T.evaluate(other, d.bars['5m']); } catch { }
       st.snaps[other].push({ time: Date.now(), composite: an.composite }); while (st.snaps[other].length && Date.now() - st.snaps[other][0].time > 40 * 60e3) st.snaps[other].shift();
       checkOpportunity(an, other); } catch (e) { }
@@ -1740,12 +1761,13 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   function renderTop() {
     const d = st.data, an = st.an, n = st.news, dp = st.sym === 'XAG' ? 3 : 2; if (!d) return;
     const age = (Date.now() - d.priceTime) / 1000, stale = age > 120;
-    $('price').textContent = fx(d.price, dp);
-    let sub = d.provider === 'binance' ? 'Binance perp' : d.provider === 'twelve' ? 'Twelve Data spot' : 'Spot quote only';
+    const on = st.offNow, shownPrice = d.price + (on ? on.off : 0);
+    $('price').textContent = fx(shownPrice, dp); $('priceLbl').textContent = on ? 'PMEX PRICE (est.)' : 'LIVE PRICE';
+    let sub = (on ? `Binance ${fx(d.price, dp)} · ` : '') + (d.provider === 'binance' ? 'Binance perp' : d.provider === 'twelve' ? 'Twelve Data spot' : 'Spot quote only');
     const h1 = d.bars['1h']; if (h1 && h1.length > 25) { const ch = d.price - h1[h1.length - 25].c; sub += ` · 24h ${ch >= 0 ? '+' : ''}${fx(ch, dp)} (${fx(ch / h1[h1.length - 25].c * 100, 2)}%)`; }
     if (st.spot && d.provider === 'binance') sub += ` · spot ${fx(st.spot.price, dp)} (basis ${fx(d.price - st.spot.price, dp)})`;
     $('priceSub').textContent = sub;
-    const po = pmOff(); $('pmexSub').textContent = po ? `PMEX ≈ ${fx(d.price + po.off, dp)} (offset ${po.off >= 0 ? '+' : ''}${fx(po.off, dp)}, set ${ago(po.t)} ago)` : '';
+    const po = pmOff(); $('pmexSub').textContent = on ? `Offset ${on.off >= 0 ? '+' : ''}${fx(on.off, dp)} · ${on.src}` : po ? `PMEX ≈ ${fx(d.price + po.off, dp)} (offset ${po.off >= 0 ? '+' : ''}${fx(po.off, dp)}, set ${ago(po.t)} ago)` : st.pmMode ? 'PMEX offset: waiting for COMEX data or MT5 calibration' : '';
     const live = d.provider === 'binance' && st.wsStatus === 'live';
     setStatus(stale ? 'bad' : 'ok', stale ? 'STALE DATA' : live ? 'LIVE STREAM' : d.provider === 'spot' ? 'SPOT ONLY' : 'LIVE (POLLING)', `${Math.round(age)}s · ${st.wsStatus === 'live' ? 'WebSocket' : 'REST'}`);
     if (an) {
@@ -1788,7 +1810,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     $('planHead').textContent = p.headline; $('planTrig').textContent = p.trigger || 'No trigger until conditions qualify';
     $('planPill').textContent = p.state; $('planPill').className = 'pill ' + (p.state === 'WATCH BUY' ? 'g' : p.state === 'WATCH SELL' ? 'r' : 'a');
     $('pEntry').innerHTML = fx(p.entry, dp) + pmTag(p.entry, dp); $('pStop').innerHTML = fx(p.stop, dp) + pmTag(p.stop, dp); $('pT1').innerHTML = fx(p.t1, dp) + pmTag(p.t1, dp); $('pT2').innerHTML = fx(p.t2, dp) + pmTag(p.t2, dp);
-    const po = pmOff(); $('pmexInfo').textContent = po ? `Offset ${po.off >= 0 ? '+' : ''}${fx(po.off, dp)} (PMEX − Binance), set ${ago(po.t)} ago${Date.now() - po.t > 24 * 3600e3 ? ' — OLD, re-calibrate today' : ''}.` : 'Not calibrated — levels shown in Binance/spot terms only.';
+    const on2 = st.offNow; if (st.pmMode) { $('pmexInfo').textContent = on2 ? `All prices shown in PMEX terms. Offset ${on2.off >= 0 ? '+' : ''}${fx(on2.off, dp)} (${on2.src}, ${ago(on2.t)} ago). For best accuracy enter your MT5 price once a day.` : 'PMEX mode ON — waiting for COMEX data. Enter MT5 price to calibrate now.'; } else { const po = pmOff(); $('pmexInfo').textContent = po ? `Offset ${po.off >= 0 ? '+' : ''}${fx(po.off, dp)} (PMEX − Binance), set ${ago(po.t)} ago${Date.now() - po.t > 24 * 3600e3 ? ' — OLD, re-calibrate today' : ''}.` : 'Not calibrated — levels shown in Binance/spot terms only.'; }
     $('pRR').textContent = p.rr ? fx(p.rr, 2) + ' : 1' : '—'; $('pDist').textContent = p.entry ? fx(Math.abs(p.entry - p.stop), dp) + ' USD' : '—';
     $('pReasons').innerHTML = p.reasons.map(r => `<li>${esc(r)}</li>`).join('');
   }
@@ -1848,8 +1870,8 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     $('flowStats').innerHTML = f.available ? card('AGGRESSIVE BUYERS (2h)', fx(f.buyPct, 1) + '%', 'taker buy share of volume', f.buyPct > 52 ? 'good' : f.buyPct < 48 ? 'bad' : '') + card('CONTROL', f.control, f.cvdDiv ? 'CVD divergence: ' + f.cvdDiv : 'no CVD divergence') + card('RELATIVE VOLUME', isNum(f.rvol) ? fx(f.rvol, 2) + '×' : '—', 'last 5m vs 20-bar avg', f.rvol > 2 ? 'warn' : '') + card('BOOK IMBALANCE', isNum(f.bookImb) ? (f.bookImb > 0 ? '+' : '') + fx(f.bookImb * 100, 0) + '%' : '—', 'bids vs asks within ±0.3%', f.bookImb > 0.15 ? 'good' : f.bookImb < -0.15 ? 'bad' : '') + card('OPEN INTEREST (30m)', isNum(f.oiChangePct) ? (f.oiChangePct > 0 ? '+' : '') + fx(f.oiChangePct, 2) + '%' : '—', f.oiRead || 'not available') + card('TAKER BUY/SELL RATIO', isNum(f.takerRatio) ? fx(f.takerRatio, 2) : '—', d && d.premium ? `funding ${fx(d.premium.funding * 100, 4)}%` : '—')
       : '<div class="stat" style="grid-column:1/-1"><span>ORDER FLOW</span><strong class="mid">Not available from this source</strong><small>Switch provider to Binance (Data & settings) for taker flow, depth and open interest.</small></div>';
     const bk = d && d.book;
-    $('bookBox').innerHTML = bk ? `<div class="bs" style="height:14px"><i style="width:${fx(50 + bk.imbalance * 50, 1)}%"></i></div><div class="levels one"><div><span>Bid volume</span><b class="good">${fx(bk.bidVol, 2)}</b></div><div><span>Ask volume</span><b class="bad">${fx(bk.askVol, 2)}</b></div><div><span>Spread</span><b>${fx(bk.spread, dp)}</b></div>${bk.walls.map(w => `<div><span>${w.side === 'bid' ? '🟢 Bid' : '🔴 Ask'} wall</span><b>${fx(w.price, dp)} · ${fx(w.qty, 1)} (${fx(w.mult, 1)}× median)</b></div>`).join('')}</div><p class="hint">Updated ${ago(bk.time)} ago. Walls can be pulled (spoofing) — treat as context, not as guaranteed support.</p>` : '<p class="hint">Order book not available.</p>';
-    if (st.trades.length) { const qs = st.trades.slice(-1500).map(x => x.q).sort((a, b) => a - b), p90 = qs[Math.floor(qs.length * 0.9)] || 0; $('tape').innerHTML = st.trades.slice(-1500).filter(x => x.q >= p90).slice(-60).reverse().map(x => `<div><span class="${x.buy ? 'good' : 'bad'}">${x.buy ? 'BUY ' : 'SELL'} ${fx(x.q, 3)}</span><span>${fx(x.p, dp)}</span><span class="muted">${pkt(x.t, { second: '2-digit' })}</span></div>`).join(''); }
+    $('bookBox').innerHTML = bk ? `<div class="bs" style="height:14px"><i style="width:${fx(50 + bk.imbalance * 50, 1)}%"></i></div><div class="levels one"><div><span>Bid volume</span><b class="good">${fx(bk.bidVol, 2)}</b></div><div><span>Ask volume</span><b class="bad">${fx(bk.askVol, 2)}</b></div><div><span>Spread</span><b>${fx(bk.spread, dp)}</b></div>${bk.walls.map(w => `<div><span>${w.side === 'bid' ? '🟢 Bid' : '🔴 Ask'} wall</span><b>${fx(w.price + (st.offNow ? st.offNow.off : 0), dp)} · ${fx(w.qty, 1)} (${fx(w.mult, 1)}× median)</b></div>`).join('')}</div><p class="hint">Updated ${ago(bk.time)} ago. Walls can be pulled (spoofing) — treat as context, not as guaranteed support.</p>` : '<p class="hint">Order book not available.</p>';
+    if (st.trades.length) { const qs = st.trades.slice(-1500).map(x => x.q).sort((a, b) => a - b), p90 = qs[Math.floor(qs.length * 0.9)] || 0; $('tape').innerHTML = st.trades.slice(-1500).filter(x => x.q >= p90).slice(-60).reverse().map(x => `<div><span class="${x.buy ? 'good' : 'bad'}">${x.buy ? 'BUY ' : 'SELL'} ${fx(x.q, 3)}</span><span>${fx(x.p + (st.offNow ? st.offNow.off : 0), dp)}</span><span class="muted">${pkt(x.t, { second: '2-digit' })}</span></div>`).join(''); }
   }
   function renderNewsPage() {
     const n = st.news; if (!n) return; const now = Date.now();
@@ -1914,7 +1936,9 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     await t('Binance order book', async () => 'imbalance ' + fx((await D.binance.depth(st.sym)).imbalance * 100, 0) + '%');
     await t('gold-api spot', async () => fx((await D.spotQuote(st.sym)).price, 2));
     if ($('tdKey').value.trim()) await t('Twelve Data', async () => (await D.twelve.load(st.sym, $('tdKey').value.trim())).bars['5m'].length + ' 5m bars');
-    await t('News + calendar', async () => { const s = await N.refresh({ finnhub: $('fhKey').value.trim() }); return `${s.headlines.length} headlines (${s.newsSource || 'none'}), calendar: ${s.calendarSource || 'none'}`; });
+    await t('News + calendar', async () => { const s = await N.refresh({ finnhub: $('fhKey').value.trim() }); return `${s.headlines.length} headlines (${s.newsSource || 'none'}), calendar: ${s.calendarSource || 'none'}${s.errors.length ? '\n     errors: ' + s.errors.join(' | ') : ''}`; });
+    await t('Macro (Yahoo DXY/US10Y/COMEX) + CFTC', async () => { const m = await M.refresh(); const k = Object.keys(m.series).filter(x => m.series[x]); return `series: ${k.join(', ') || 'none'} · COT: ${Object.keys(m.cot).join(', ') || 'none'}${m.errors.length ? '\n     errors: ' + m.errors.join(' | ') : ''}`; });
+    lines.push(`PMEX offset now: ${st.offNow ? fx(st.offNow.off, 2) + ' (' + st.offNow.src + ')' : 'none'}`); out.textContent = lines.join('\n');
   });
 
   /* news */
@@ -1923,10 +1947,11 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   $('mAdd').addEventListener('click', () => { const title = $('mTitle').value.trim(), v = $('mTime').value; if (!title || !v) return toast('Enter event name and time'); const t = Date.parse(v + ':00+05:00'); const list = N.manualEvents().map(({ via, ...e }) => e); list.push({ title, t, impact: $('mImpact').value, country: 'US' }); localStorage.setItem('mg5_manual_events', JSON.stringify(list.filter(e => e.t > Date.now() - 864e5))); $('mTitle').value = ''; refreshNews(); toast('Event added — NEWS LOCK will apply around it'); });
 
   /* ---------------- risk calculator ---------------- */
-  function fillFromPlan() { const p = st.an && st.an.plan; if (!p || !p.entry) return toast('No active plan levels to copy'); const o = pmOff(), off = o ? o.off : 0; $('side').value = p.side; $('entry').value = (p.entry + off).toFixed(st.an.dp); $('stop').value = (p.stop + off).toFixed(st.an.dp); $('target').value = (p.t1 + off).toFixed(st.an.dp); risk(); toast(o ? 'Copied levels converted to PMEX prices (calibrated offset)' : 'Copied Binance/spot levels — set PMEX calibration for contract prices'); }
+  function fillFromPlan() { const p = st.an && st.an.plan; if (!p || !p.entry) return toast('No active plan levels to copy'); const o = pmOff(), off = o ? o.off : 0; $('side').value = p.side; $('entry').value = (p.entry + off).toFixed(st.an.dp); $('stop').value = (p.stop + off).toFixed(st.an.dp); $('target').value = (p.t1 + off).toFixed(st.an.dp); risk(); toast(st.offNow ? 'Copied PMEX-price levels' : o ? 'Copied levels converted to PMEX prices (calibrated offset)' : 'Copied Binance/spot levels — set PMEX calibration for contract prices'); }
   $('fillPlan').addEventListener('click', fillFromPlan);
-  $('pmexSet').addEventListener('click', () => { const v = +$('pmexIn').value; if (!(v > 0) || !st.data) return toast('Enter the current MT5/PMEX price first'); const off = v - st.data.price; if (Math.abs(off) / st.data.price > 0.05) return toast('That is more than 5% away from the live price — check the symbol (Gold vs Silver)'); st.pmex[st.sym] = { off, t: Date.now() }; LS.set('pmex', st.pmex); $('pmexIn').value = ''; toast(`Calibrated: PMEX = Binance ${off >= 0 ? '+' : ''}${fx(off, st.sym === 'XAG' ? 3 : 2)}`); renderAll(); });
-  $('pmexClr').addEventListener('click', () => { delete st.pmex[st.sym]; LS.set('pmex', st.pmex); renderAll(); });
+  $('pmexSet').addEventListener('click', () => { const v = +$('pmexIn').value; if (!(v > 0) || !st.data) return toast('Enter the current MT5/PMEX price first'); const off = v - st.data.price; if (Math.abs(off) / st.data.price > 0.05) return toast('That is more than 5% away from the live price — check the symbol (Gold vs Silver)'); st.pmex[st.sym] = { off, t: Date.now() }; LS.set('pmex', st.pmex); $('pmexIn').value = ''; toast(`Calibrated: PMEX = Binance ${off >= 0 ? '+' : ''}${fx(off, st.sym === 'XAG' ? 3 : 2)}`); analyzeNow(); });
+  $('pmexClr').addEventListener('click', () => { delete st.pmex[st.sym]; LS.set('pmex', st.pmex); analyzeNow(); });
+  $('pmMode').checked = st.pmMode; $('pmMode').addEventListener('change', e => { st.pmMode = e.target.checked; LS.set('pmMode', st.pmMode); analyzeNow(); });
   function risk() {
     const v = id => +$(id).value, eq = v('equity'), pct = v('riskPct'), en = v('entry'), sl = v('stop'), tg = v('target'), ts = v('tickSize'), tv = v('tickValue'), lots = v('lots'), fees = v('fees'), slip = v('slip'), side = $('side').value;
     const max = eq * pct / 100; $('rMax').textContent = 'Rs. ' + fx(max);
@@ -1972,7 +1997,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     setInterval(() => { const p = st.data && st.data.provider; if (document.hidden) return; if (p === 'binance' ? true : Date.now() - (st.lastFull || 0) > 120e3) { st.lastFull = Date.now(); load(); } }, 60000);
     setInterval(() => { refreshNews(); }, 5 * 60e3);
     setInterval(scanOther, 150e3); setTimeout(scanOther, 25e3);
-    const refreshMacro = async () => { if (document.hidden) return; try { await M.refresh(); st.macro = M.summarize(st.sym, st.data && st.data.bars['5m']); renderMacro(); } catch { } };
+    const refreshMacro = async () => { if (document.hidden) return; try { await M.refresh(); st.macro = M.summarize(st.sym, st.data && st.data.bars['5m']); renderMacro(); if (st.data && st.data.provider !== 'spot') analyzeNow(); } catch { } };
     setTimeout(refreshMacro, 3000); setInterval(refreshMacro, 4 * 60e3);
     setInterval(() => { st.news = N.summarize(); handleEvents(newsEvents(), false); }, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); pollSpot(); } });
