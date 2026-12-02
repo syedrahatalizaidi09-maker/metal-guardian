@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-02T18:08:46.218Z",
+ "ranAt": "2026-12-02T18:17:32.463Z",
  "sources": {
   "yahoo GC=F 1m 7d (query1)": "HTTP 429 Too Many Requests\r\n",
   "yahoo GC=F 1m 7d (query2)": "HTTP 429 Too Many Requests\r\n",
