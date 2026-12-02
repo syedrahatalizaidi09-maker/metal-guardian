@@ -1,0 +1,74 @@
+name: Get data for review
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Download market data
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          cat > /tmp/getdata.js <<'JSEOF'
+          const fs = require('fs');
+          const SITE = (process.env.SITE_URL || '').replace(/\/?$/, '/');
+          const UA = { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36', Accept: 'application/json,text/plain,*/*' };
+          const sleep = ms => new Promise(r => setTimeout(r, ms));
+          const report = { ranAt: new Date().toISOString(), sources: {} };
+          fs.mkdirSync('review', { recursive: true });
+          async function raw(url, tries = 3) {
+            let last; for (let k = 0; k < tries; k++) {
+              try { const r = await fetch(url, { headers: UA }); const text = await r.text(); last = { status: r.status, ok: r.ok, type: r.headers.get('content-type'), text }; if (r.ok) return last; }
+              catch (e) { last = { status: 0, ok: false, error: e.message, text: '' }; }
+              await sleep(2000 * (k + 1));
+            } return last;
+          }
+          async function yahoo(sym, interval, range) {
+            for (const host of ['query1', 'query2']) {
+              const r = await raw(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=${interval}&range=${range}&includePrePost=true`);
+              report.sources[`yahoo ${sym} ${interval} ${range} (${host})`] = r.ok ? 'ok' : `HTTP ${r.status} ${r.error || r.text.slice(0, 120)}`;
+              if (!r.ok) continue;
+              try { const res = JSON.parse(r.text).chart.result[0], q = res.indicators.quote[0];
+                return res.timestamp.map((t, i) => [t * 1000, q.open[i], q.high[i], q.low[i], q.close[i], q.volume[i] || 0]).filter(b => b.slice(1, 5).every(Number.isFinite)); } catch (e) { report.sources[`yahoo ${sym} ${interval} parse`] = e.message; }
+            } return null;
+          }
+          (async () => {
+            for (const [sym, key] of [['GC=F', 'XAU'], ['SI=F', 'XAG'], ['DX-Y.NYB', 'DXY'], ['^TNX', 'TNX']]) {
+              const out = {};
+              for (const [iv, rg] of [['1m', '7d'], ['5m', '60d'], ['15m', '60d'], ['1h', '6mo']]) { if ((key === 'DXY' || key === 'TNX') && iv === '1m') continue; out[iv] = await yahoo(sym, iv, rg); await sleep(800); }
+              fs.writeFileSync(`review/${key}.json`, JSON.stringify(out)); report[key] = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v ? `${v.length} bars, last ${new Date(v[v.length - 1][0]).toISOString()}` : 'FAILED']));
+            }
+            for (const s of ['XAUUSDT', 'XAGUSDT']) {
+              const r = await raw(`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=1m&limit=1500`, 1);
+              report.sources['binance ' + s] = r.ok ? 'ok' : `HTTP ${r.status} ${r.error || r.text.slice(0, 100)}`;
+              if (r.ok) fs.writeFileSync(`review/BIN_${s}_1m.json`, r.text);
+            }
+            for (const w of ['thisweek', 'nextweek']) {
+              const r = await raw(`https://nfs.faireconomy.media/ff_calendar_${w}.json`, 2);
+              report.sources['forexfactory ' + w] = { status: r.status, type: r.type, error: r.error, start: (r.text || '').slice(0, 300) };
+              if (r.ok) fs.writeFileSync(`review/ff_${w}.json`, r.text);
+              await sleep(3000);
+            }
+            if (SITE) for (const f of ['data/market.json', 'data/state.json']) {
+              const r = await raw(SITE + f + '?t=' + Date.now(), 1);
+              report.sources['site ' + f] = r.ok ? 'ok' : `HTTP ${r.status}`;
+              if (r.ok) fs.writeFileSync('review/site_' + f.split('/')[1], r.text);
+            }
+            fs.writeFileSync('review/report.json', JSON.stringify(report, null, 1));
+            console.log(JSON.stringify(report, null, 1));
+          })();
+          JSEOF
+          node /tmp/getdata.js
+      - name: Save to repository
+        run: |
+          git config user.name "review-bot"
+          git config user.email "review-bot@users.noreply.github.com"
+          git add review
+          git commit -m "Market data for signal review" || echo "nothing to commit"
+          git push
