@@ -103,6 +103,14 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 .ol-side small b{display:inline;font-size:inherit;margin:0}
 .pmck{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text);margin:6px 0 2px}
 
+.sess{font-size:11.5px;border:1px solid var(--edge2);border-radius:9px;padding:5px 10px;color:var(--muted);white-space:nowrap;max-width:330px;overflow:hidden;text-overflow:ellipsis}.sess.l3{border-color:#1f5a46;color:var(--green)}.sess.l2{border-color:#3b5d86;color:var(--blue)}.sess.l1,.sess.l0{border-color:#6b4b1d;color:var(--amber)}
+.chip.scalp-on{border-color:var(--gold);color:var(--gold2);background:#2a2110}
+.sumfab{position:fixed;left:16px;bottom:16px;z-index:150;border:0;border-radius:24px;padding:11px 16px;font-weight:700;font-size:14px;background:linear-gradient(180deg,#f0cd89,#d6a650);color:#231705;box-shadow:0 8px 24px #000a;cursor:pointer}
+.sumbody{font-size:14px;line-height:1.55;margin-top:8px}.sumbody p{margin:6px 0}.sumbody b.good{color:var(--green)}.sumbody b.bad{color:var(--red)}
+.modal.alarm .mbox{animation:pulsebox 1s infinite}@keyframes pulsebox{50%{box-shadow:0 0 0 6px rgba(233,194,122,.55),0 20px 60px #000}}
+@media(max-width:1060px){.sess{display:none}}
+@media(max-width:700px){.sumfab{left:auto;right:12px;bottom:12px;padding:10px 14px}}
+
 </style>
 </head>
 <body>
@@ -111,6 +119,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M8 30V12l14 15 14-15v18" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M13 36h18" stroke="currentColor" stroke-width="3"/></svg><div><b>METAL<span>GUARDIAN</span></b><small>PRO TERMINAL · V5</small></div></div>
   <nav id="nav">
     <button data-view="overview" class="active">◫ <span>Command center</span></button>
+    <button data-view="scalp">⚡ <span>Scalp mode</span><i id="scalpDot"></i></button>
     <button data-view="forecast">➚ <span>Projection & levels</span></button>
     <button data-view="indicators">≋ <span>Indicator matrix</span></button>
     <button data-view="flow">⇅ <span>Order flow</span></button>
@@ -130,7 +139,8 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   <button class="menu" id="menuBtn" aria-label="Menu">☰</button>
   <div class="metals"><button class="metal active" data-sym="XAU"><em class="au">Au</em><span><b>Gold</b><small>XAU/USD</small></span></button><button class="metal" data-sym="XAG"><em class="ag">Ag</em><span><b>Silver</b><small>XAG/USD</small></span></button></div>
   <div class="top-mid"><span class="pulse" id="pulse"></span><span id="feedStatus">CONNECTING</span><small id="feedAge"></small></div>
-  <div class="top-right"><button class="chip" id="soundBtn" title="Sound alerts">🔈 Sound off</button><button class="chip" id="notifBtn" title="Browser notifications">🔔 Notify</button><button class="chip gold" id="refreshBtn">↻ Refresh</button><span class="clock" id="clock">--:-- PKT</span></div>
+  <div class="sess" id="sessBadge" title="Trading sessions">—</div>
+  <div class="top-right"><button class="chip" id="scalpBtn" title="Scalp mode: 2–30 minute trade signals">⚡ Scalp off</button><button class="chip" id="wakeBtn" title="Keep the screen on so the app keeps running">☀ Screen on</button><button class="chip" id="soundBtn" title="Sound alerts">🔈 Sound off</button><button class="chip" id="notifBtn" title="Browser notifications">🔔 Notify</button><button class="chip gold" id="refreshBtn">↻ Refresh</button><span class="clock" id="clock">--:-- PKT</span></div>
 </header>
 
 <div class="banner" id="banner">Loading market data…</div>
@@ -174,8 +184,8 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
         <div><span>Target 1</span><b id="pT1" class="good">—</b></div><div><span>Target 2</span><b id="pT2" class="good">—</b></div>
         <div><span>Reward : risk</span><b id="pRR">—</b></div><div><span>Stop distance</span><b id="pDist">—</b></div>
       </div>
-      <div class="pmexbox"><b>PMEX price mode</b><label class="ck pmck"><input type="checkbox" id="pmMode"> Show everything in PMEX prices (auto offset from COMEX futures)</label><p>For exact match, enter your current MT5 price (e.g. GO1OZ-FE27) — manual calibration overrides auto for 36 h.</p>
-        <div class="pmexrow"><input type="number" id="pmexIn" step="any" inputmode="decimal" placeholder="MT5 price e.g. 3639.00"><button class="btn gold" id="pmexSet">Set</button><button class="btn ghost" id="pmexClr">Clear</button></div><small id="pmexInfo" class="muted">Not calibrated — levels shown in Binance/spot terms only.</small></div>
+      <div class="pmexbox"><b>PMEX price mode</b><label class="ck pmck"><input type="checkbox" id="pmMode"> Show everything in PMEX prices (auto offset from COMEX futures)</label><p>Enter the MT5 <b>SELL (red / Bid)</b> price of GO1OZ — MT5 charts use this price. Adding the BUY price lets the app know the spread. Manual calibration overrides auto for 36 h.</p>
+        <div class="pmexrow"><input type="number" id="pmexIn" step="any" inputmode="decimal" placeholder="SELL (red) e.g. 3633.50"><input type="number" id="pmexAsk" step="any" inputmode="decimal" placeholder="BUY (optional)"></div><div class="pmexrow" style="margin-top:6px"><button class="btn gold" id="pmexSet">Set</button><button class="btn ghost" id="pmexClr">Clear</button></div><small id="pmexInfo" class="muted">Not calibrated — levels shown in Binance/spot terms only.</small></div>
       <ul class="reasons" id="pReasons"></ul>
       <button class="btn ghost full" id="toRisk">Size this on PMEX risk calculator →</button>
       <div class="gate"><b>NOT A TRADE ORDER</b><p>Conditional scenario on international spot/perp prices. Confirm PMEX contract price, spread and news before acting.</p></div>
@@ -222,6 +232,28 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
       <div class="levels" id="trackBox"></div>
       <div id="trackList" class="jlist"></div>
     </section>
+  </div>
+</section>
+
+<!-- ============ SCALP ============ -->
+<section class="page" id="v-scalp">
+  <div class="ph"><h1>Scalp <em>mode</em></h1><p>Short trades of 2–30 minutes from 1m / 3m / 5m candles, live order flow and micro levels. Switch <b>⚡ Scalp</b> on (top bar) to get scalp popups and alarms even while you are on another page.</p></div>
+  <section class="panel outlook" id="scOutlook">
+    <div class="phead"><div><small class="kick">SCALP SIGNAL · RIGHT NOW</small><h2 id="scTitle">Analysing…</h2></div><span class="pill" id="scPill">—</span></div>
+    <div class="ol-grid">
+      <div class="ol-side" id="scPlan"><span>SCALP PLAN</span><b>—</b><small>—</small></div>
+      <div class="ol-side" id="scTime"><span>TIMING</span><b>—</b><small>—</small></div>
+      <div class="ol-where" id="scWhy"><span>WHY</span><ul></ul></div>
+    </div>
+  </section>
+  <div class="grid-3">
+    <section class="panel"><div class="phead"><div><small class="kick">1m · 3m · 5m</small><h2>Micro trend</h2></div><span class="pill" id="scAlign">—</span></div><table class="tbl heat" id="scTf"><thead><tr><th>TF</th><th>Trend</th><th>Momentum</th><th>Volume</th><th>Structure</th><th>Score</th></tr></thead><tbody></tbody></table></section>
+    <section class="panel"><div class="phead"><div><small class="kick">LAST 5 / 15 MINUTES</small><h2>Buyers vs sellers</h2></div></div><div class="levels one" id="scFlow"></div></section>
+    <section class="panel"><div class="phead"><div><small class="kick">WITHIN ~1%</small><h2>Micro levels</h2></div></div><div id="scLevels" class="targets"></div></section>
+  </div>
+  <div class="grid-2">
+    <section class="panel"><div class="phead"><div><small class="kick">WHEN TO SCALP</small><h2>Sessions (PKT)</h2></div><span class="pill" id="scSessPill">—</span></div><div class="levels one" id="scSess"></div></section>
+    <section class="panel"><div class="phead"><div><small class="kick">EVERY SCALP, CHECKED ON 1m CANDLES</small><h2>Scalp track record</h2></div><span class="pill" id="scTrackPill">—</span></div><div class="levels" id="scTrack"></div><div id="scTrackList" class="jlist"></div></section>
   </div>
 </section>
 
@@ -281,7 +313,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     <section class="panel"><div class="form">
       <label>Account equity (PKR)<input type="number" id="equity" value="50000" min="1"></label>
       <label>Risk per trade (%)<input type="number" id="riskPct" value="0.5" step="0.1" min="0.1" max="10"></label>
-      <label>Direction<select id="side"><option>BUY</option><option>SELL</option></select></label>
+      <label>Direction<select id="rSide"><option>BUY</option><option>SELL</option></select></label>
       <label>Entry (contract price)<input type="number" id="entry" step="any"></label>
       <label>Stop-loss<input type="number" id="stop" step="any"></label>
       <label>Target<input type="number" id="target" step="any"></label>
@@ -337,11 +369,13 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<button class="sumfab" id="sumBtn" title="Short summary">📋 Summary</button>
+<div class="modal" id="sum" role="dialog" aria-modal="true"><div class="mbox"><small class="kick">QUICK SUMMARY</small><h2 id="sumTitle">—</h2><div id="sumBody" class="sumbody"></div><div class="row"><button class="btn gold" id="sumCopy">Copy</button><button class="btn ghost" id="sumX">Close</button></div></div></div>
 <div class="modal" id="opp" role="dialog" aria-modal="true" aria-labelledby="oppTitle"><div class="mbox">
   <small class="kick">⚡ NEW TRADE OPPORTUNITY</small><h2 id="oppTitle">—</h2><p id="oppSub" class="muted"></p>
   <div class="levels" id="oppLv"></div><ul class="reasons" id="oppWhy"></ul>
   <div class="gate"><b>CONFIRM BEFORE ACTING</b><p>Probabilities are model estimates, not guarantees. Check PMEX price, spread and news. Risk max 0.5–1% per trade.</p></div>
-  <div class="row"><button class="btn gold" id="oppGo">Open & size it</button><button class="btn ghost" id="oppX">Dismiss</button></div></div></div>
+  <div class="row"><button class="btn gold" id="oppGo">Open & size it</button><button class="btn ghost" id="oppX">Dismiss (stop alarm)</button></div></div></div>
 <script>
 /* Metal Guardian Pro V5 — Indicator library.
    Every function returns full-length arrays aligned to the input (NaN where not yet defined),
@@ -996,7 +1030,102 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   }
   function fx(x, d = 2) { return isNum(x) ? x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—'; }
 
-  root.MGE = { sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
+
+  /* ---------- trading sessions (local market hours, DST-aware) ---------- */
+  const SESSIONS = [
+    { key: 'syd', name: 'Sydney', tz: 'Australia/Sydney', open: 7, close: 16 },
+    { key: 'asia', name: 'Tokyo (Asian)', tz: 'Asia/Tokyo', open: 9, close: 18 },
+    { key: 'ldn', name: 'London', tz: 'Europe/London', open: 8, close: 17 },
+    { key: 'ny', name: 'New York', tz: 'America/New_York', open: 8, close: 17 }];
+  function localClock(tz, now) {
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: 'numeric', weekday: 'short', hour12: false }).formatToParts(new Date(now));
+    return { h: (+p.find(x => x.type === 'hour').value % 24) + (+p.find(x => x.type === 'minute').value) / 60, wd: p.find(x => x.type === 'weekday').value };
+  }
+  function sessions(now = Date.now()) {
+    const pk = localClock('Asia/Karachi', now).h;
+    const list = SESSIONS.map(s => {
+      const t = localClock(s.tz, now), off = ((t.h - pk) % 24 + 36) % 24 - 12;
+      const weekend = t.wd === 'Sat' || t.wd === 'Sun', open = !weekend && t.h >= s.open && t.h < s.close;
+      const pkOpen = ((s.open - off) % 24 + 24) % 24, pkClose = ((s.close - off) % 24 + 24) % 24;
+      const minsToClose = open ? Math.round((s.close - t.h) * 60) : null;
+      let minsToOpen = null; if (!open) { let d = s.open - t.h; if (d <= 0) d += 24; minsToOpen = Math.round(d * 60); }
+      return { ...s, open, pkOpen, pkClose, minsToClose, minsToOpen };
+    });
+    const on = list.filter(x => x.open), ldn = on.some(x => x.key === 'ldn'), ny = on.some(x => x.key === 'ny');
+    let activity, level;
+    if (ldn && ny) { activity = 'London + New York overlap — highest volume & volatility'; level = 3; }
+    else if (ny) { activity = 'New York session — high activity'; level = 2; }
+    else if (ldn) { activity = 'London session — high activity'; level = 2; }
+    else if (on.length) { activity = 'Asian / Pacific session — quieter, smaller moves'; level = 1; }
+    else { activity = 'Between sessions — thin market'; level = 0; }
+    const next = list.filter(x => !x.open).sort((a, b) => a.minsToOpen - b.minsToOpen)[0] || null;
+    return { list, on: on.map(x => x.name), activity, level, next };
+  }
+
+  /* ---------- SCALP analyzer: 1m / 3m / 5m, micro levels, 2–30 minute trades ---------- */
+  const SCALP_W = { '1m': 0.3, '3m': 0.35, '5m': 0.35 }, SCALP_ROUND = { XAU: 5, XAG: 0.05 };
+  function vol1m(S) { const c = S.c, n = c.length; let v = NaN; for (let i = Math.max(1, n - 240); i < n; i++) { const r = Math.log(c[i] / c[i - 1]); if (!isNum(r)) continue; v = isNum(v) ? 0.94 * v + 0.06 * r * r : r * r; } return Math.sqrt(v); }
+  function scalpZones(tfs, price, sym, a, book) {
+    const tol = 0.25 * a, cand = [], add = (p, w, src) => { if (isNum(p) && Math.abs(p - price) / price < 0.012) cand.push({ p, w, src }); };
+    for (const [tf, w] of [['1m', 1], ['3m', 1.5], ['5m', 2]]) { const S = tfs[tf]; if (!S) continue; for (const x of S.sw.slice(-30)) add(x.price, w, `${tf} swing ${x.type === 'H' ? 'high' : 'low'}`); }
+    const M = tfs['1m'], i = M.last; add(M.vwap.vwap[i], 2, 'VWAP'); add(M.vwap.up1[i], 1, 'VWAP +1σ'); add(M.vwap.lo1[i], 1, 'VWAP −1σ');
+    const F = tfs['5m']; if (F) { const b = F.bars.slice(-13, -1); if (b.length) { add(Math.max(...b.map(x => x.h)), 1.5, '1h high'); add(Math.min(...b.map(x => x.l)), 1.5, '1h low'); } const day = Math.floor(Date.now() / 864e5) * 864e5, td = F.bars.filter(x => x.t >= day); if (td.length > 3) { add(Math.max(...td.map(x => x.h)), 1.8, "Today's high"); add(Math.min(...td.map(x => x.l)), 1.8, "Today's low"); } }
+    const st = SCALP_ROUND[sym], base = Math.floor(price / st) * st; for (let k = -4; k <= 5; k++) add(base + k * st, 0.8, 'Round number');
+    if (book && book.walls) for (const w of book.walls) add(w.price, 1.5 + Math.min(2, w.mult / 3), `Order-book ${w.side} wall`);
+    cand.sort((x, y) => x.p - y.p); const zs = [];
+    for (const c of cand) { const z = zs[zs.length - 1]; if (z && c.p - z.hi <= tol) { z.items.push(c); z.hi = Math.max(z.hi, c.p); } else zs.push({ lo: c.p, hi: c.p, items: [c] }); }
+    const out = zs.map(z => { const w = z.items.reduce((s, x) => s + x.w, 0), mid = z.items.reduce((s, x) => s + x.p * x.w, 0) / w; return { mid, lo: z.lo, hi: z.hi, strength: w, stars: w < 2.5 ? 1 : w < 4 ? 2 : w < 6 ? 3 : w < 8 ? 4 : 5, sources: [...new Set(z.items.map(x => x.src))] }; }).filter(z => z.strength >= 1.8);
+    return { support: out.filter(z => z.hi < price).sort((a, b) => b.mid - a.mid).slice(0, 4), resistance: out.filter(z => z.lo > price).sort((a, b) => a.mid - b.mid).slice(0, 4) };
+  }
+  function analyzeScalp(input) {
+    const { sym, bars, price, book, news, marketOpen } = input, cfg = SYMBOL_CFG[sym], tfs = {};
+    for (const tf of ['1m', '3m', '5m']) if (bars[tf] && bars[tf].length >= 120) tfs[tf] = computeTF(bars[tf], tf);
+    if (!tfs['1m'] || !tfs['5m']) return { ok: false, reason: 'Scalp mode needs 1m and 5m candles from Binance (not available from this data source).' };
+    const per = {}; let tot = 0, ws = 0;
+    for (const tf in SCALP_W) { const S = tfs[tf]; if (!S) continue; const sc = scoreAt(S, S.last, true); if (!sc) continue; per[tf] = sc; tot += sc.score * SCALP_W[tf]; ws += SCALP_W[tf]; }
+    const tech = ws ? tot / ws : 0, M = tfs['1m'];
+    const flowWin = k => { let d = 0, v = 0; for (let i = M.last - k + 1; i <= M.last; i++) { d += M.delta[i]; v += M.v[i]; } return v ? d / v : 0; };
+    const f5 = M.hasFlow ? flowWin(5) : 0, f15 = M.hasFlow ? flowWin(15) : 0;
+    const flow = { available: M.hasFlow, buy5: 50 * (1 + f5), buy15: 50 * (1 + f15), book: book ? book.imbalance : null, rvol: M.v[M.last] / M.volSma[M.last] };
+    const flowScore = M.hasFlow ? clamp(f15 * 4) * 0.6 + clamp(f5 * 4) * 0.4 : 0;
+    const composite = M.hasFlow ? tech * 0.75 + flowScore * 0.2 + (book ? clamp(book.imbalance * 2) * 0.05 : 0) : tech;
+    const signs = Object.values(per).map(x => Math.sign(x.score)), alignment = signs.length ? Math.abs(signs.reduce((a, b) => a + b, 0)) / signs.length : 0;
+    const agree = Object.values(per).reduce((s, x) => s + x.agree, 0) / Math.max(1, Object.keys(per).length);
+    const session = sessions();
+    let confidence = clamp(0.5 * alignment + 0.3 * agree + 0.2 * Math.min(1, Math.abs(composite) * 2.5), 0, 1);
+    if (session.level <= 1) confidence *= 0.8; if (marketOpen === false) confidence *= 0.6;
+    const a = tfs['3m'] ? tfs['3m'].atr[tfs['3m'].last] : tfs['5m'].atr[tfs['5m'].last] * 0.75;
+    const zones = scalpZones(tfs, price, sym, a, book), sig = vol1m(M);
+    const mu = clamp(0.25 * composite * sig * Math.sqrt(15), -0.5 * sig * Math.sqrt(15), 0.5 * sig * Math.sqrt(15)) / 15;
+    const reasons = [], plan = { state: 'WAIT', side: null, reasons, headline: 'WAIT — no scalp setup' };
+    const res = { ok: true, sym, dp: cfg.dp, price, composite, confidence, alignment, per, flow, zones, session, atr: a, sigma: sig, plan, tfs, time: Date.now() };
+    const soon = news && news.next ? (news.next.t - Date.now()) / 60e3 : null;
+    if (news && news.lock && news.lock.active) { plan.state = 'NEWS LOCK'; plan.headline = `NEWS LOCK — ${news.lock.title}`; reasons.push('No scalps around high-impact news: spreads widen and stops slip.'); return res; }
+    if (soon !== null && soon > 0 && soon <= 20) { plan.state = 'NEWS SOON'; plan.headline = `${news.next.title} in ${Math.ceil(soon)} min — no new scalps`; reasons.push('Wait for the release and the first 5–10 minutes.'); return res; }
+    const side = composite >= 0.25 ? 'BUY' : composite <= -0.25 ? 'SELL' : null;
+    if (!side) { reasons.push(`Scalp score ${fx(composite * 100, 0)} is inside the neutral band (±25): 1m/3m/5m disagree.`); return res; }
+    const dir = side === 'BUY' ? 1 : -1, near = dir > 0 ? zones.support[0] : zones.resistance[0], opp = dir > 0 ? zones.resistance : zones.support;
+    let entry, stop, trigger;
+    if (near && Math.abs(price - (dir > 0 ? near.hi : near.lo)) <= 0.5 * a) { entry = price; stop = dir > 0 ? near.lo - 0.3 * a : near.hi + 0.3 * a; trigger = `Now — price at ${dir > 0 ? 'support' : 'resistance'} ${fx(near.lo, cfg.dp)}–${fx(near.hi, cfg.dp)}; confirm with a ${dir > 0 ? 'green' : 'red'} 1m candle`; }
+    else if (opp[0] && Math.abs((dir > 0 ? opp[0].hi : opp[0].lo) - price) <= 1.2 * a) { entry = dir > 0 ? opp[0].hi + 0.1 * a : opp[0].lo - 0.1 * a; stop = entry - dir * 1.2 * a; trigger = `1m close ${dir > 0 ? 'above' : 'below'} ${fx(entry, cfg.dp)} (micro breakout)`; }
+    else { entry = price; stop = price - dir * 1.2 * a; trigger = 'Momentum entry now — no nearby micro level'; }
+    let d = Math.abs(entry - stop); if (d < 0.8 * a) d = 0.8 * a; if (d > 1.8 * a) d = 1.8 * a; stop = entry - dir * d;
+    const tz = opp.filter(z => (dir > 0 ? z.lo - entry : entry - z.hi) >= 1.3 * d);
+    const t1 = tz[0] ? (dir > 0 ? tz[0].lo : tz[0].hi) : entry + dir * 1.8 * d, t2 = tz[1] ? (dir > 0 ? tz[1].lo : tz[1].hi) : t1 + dir * d;
+    const o = sideOdds(dir, entry, stop, t1, mu, sig); if (!o) { reasons.push('Could not price this scalp.'); return res; }
+    const eta = etaMinutes(Math.abs(Math.log(t1 / entry)), dir * mu, sig), timeStop = Math.max(5, Math.min(45, Math.round((eta || 30) * 1.5)));
+    const flowAgree = !M.hasFlow || (dir > 0 ? flow.buy15 >= 51 : flow.buy15 <= 49);
+    Object.assign(plan, { side, entry, stop, t1, t2, rr: o.rr, pWin: o.pWin, ev: o.ev, eta, timeStop, trigger });
+    reasons.push(`Scalp score ${fx(composite * 100, 0)}, confidence ${fx(confidence * 100, 0)}%, ${fx(o.pWin * 100, 0)}% target-before-stop (break-even ${fx(100 / (1 + o.rr), 0)}%).`);
+    reasons.push(`Expected to reach T1 in ~${eta || '30+'} min. Time-stop: exit if not at target within ${timeStop} min.`);
+    if (!flowAgree) reasons.push(`Order flow disagrees: only ${fx(flow.buy15, 0)}% buyers in last 15 min.`);
+    if (session.level <= 1) reasons.push(`${session.activity}: scalps are less reliable now.`);
+    if (confidence < 0.45 || o.ev < 0.1 || !flowAgree) { plan.state = 'WAIT'; plan.headline = `${side} lean — scalp not qualified${o.ev < 0.1 ? ` (edge ${fx(o.ev, 2)}R)` : ''}`; return res; }
+    plan.state = `SCALP ${side}`; plan.headline = `SCALP ${side} — ${fx(o.pWin * 100, 0)}% success, edge +${fx(o.ev, 2)}R`;
+    return res;
+  }
+
+  root.MGE = { sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1010,7 +1139,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   'use strict';
   const FAPI = 'https://fapi.binance.com', FWS_MARKET = 'wss://fstream.binance.com/market/stream?streams=', FWS_PUBLIC = 'wss://fstream.binance.com/public/stream?streams=';
   const BN = { XAU: 'XAUUSDT', XAG: 'XAGUSDT' }, TD = { XAU: 'XAU/USD', XAG: 'XAG/USD' };
-  const BN_TF = { '1m': '1m', '5m': '5m', '15m': '15m', '1h': '1h', '4h': '4h' };
+  const BN_TF = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '1h': '1h', '4h': '4h' };
 
   async function getJSON(url, ms = 12000) {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms);
@@ -1049,7 +1178,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
       return out;
     },
     async load(sym) {
-      const tfs = ['1m', '5m', '15m', '1h', '4h'], res = await Promise.all(tfs.map(tf => this.klines(sym, tf, tf === '1m' ? 500 : 800)));
+      const tfs = ['1m', '3m', '5m', '15m', '1h', '4h'], res = await Promise.all(tfs.map(tf => this.klines(sym, tf, tf === '1m' || tf === '3m' ? 500 : 800)));
       const bars = {}; tfs.forEach((tf, i) => bars[tf] = res[i]);
       let book = null, extra = {};
       try { book = await this.depth(sym); } catch (e) { }
@@ -1374,38 +1503,40 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
   const save = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-500))); } catch { } };
 
-  function record(an, source) {
-    const p = an && an.plan; if (!p || !p.entry || !/^WATCH (BUY|SELL)$/.test(p.state) || !Number.isFinite(p.pWin)) return null;
-    const S = an.tfs['15m'], a = S ? S.atr[S.last] : 0, list = load();
-    const dup = list.find(x => x.sym === an.sym && x.side === p.side && Date.now() - x.t < 60 * 60e3 && Math.abs(x.entry - p.entry) < a);
+  function record(an, source, kind = 'swing') {
+    const p = an && an.plan; if (!p || !p.entry || !/^(WATCH|SCALP) (BUY|SELL)$/.test(p.state) || !Number.isFinite(p.pWin)) return null;
+    const S = an.tfs && an.tfs['15m'], a = kind === 'scalp' ? an.atr : (S ? S.atr[S.last] : 0), list = load();
+    const win = kind === 'scalp' ? 20 * 60e3 : 60 * 60e3;
+    const dup = list.find(x => (x.kind || 'swing') === kind && x.sym === an.sym && x.side === p.side && Date.now() - x.t < win && Math.abs(x.entry - p.entry) < a);
     if (dup) return null;
-    const rec = { id: Date.now() + Math.random().toString(36).slice(2, 6), sym: an.sym, side: p.side, t: Date.now(), price: an.price, entry: p.entry, stop: p.stop, t1: p.t1, rr: p.rr, pWin: p.pWin, comp: an.composite, conf: an.confidence, source, immediate: Math.abs(p.entry - an.price) < 0.15 * a, status: 'pending' };
+    const rec = { id: Date.now() + Math.random().toString(36).slice(2, 6), sym: an.sym, side: p.side, t: Date.now(), price: an.price, entry: p.entry, stop: p.stop, t1: p.t1, rr: p.rr, pWin: p.pWin, comp: an.composite, conf: an.confidence, source, kind, timeStop: p.timeStop || null, immediate: Math.abs(p.entry - an.price) < 0.15 * a, status: 'pending' };
     list.push(rec); save(list); return rec;
   }
   /* Judge open records of one symbol using its 5m bars (must cover the time since the signal). */
-  function evaluate(sym, bars5) {
+  function evaluate(sym, bars5, kind = 'swing') {
     if (!bars5 || bars5.length < 10) return 0; const list = load(); let changed = 0;
+    const bms = bars5[bars5.length - 1].t - bars5[bars5.length - 2].t, trigMax = kind === 'scalp' ? 30 * 60e3 : 4 * 3600e3, openMax = kind === 'scalp' ? 2 * 3600e3 : 24 * 3600e3;
     for (const r of list) {
-      if (r.sym !== sym || !(r.status === 'pending' || r.status === 'triggered')) continue;
-      const after = bars5.filter(b => b.t + 300e3 > r.t && b.closed !== false); if (!after.length) continue;
-      if (after[0].t > r.t + 600e3) continue; // data gap — cannot judge fairly yet
+      if ((r.kind || 'swing') !== kind || r.sym !== sym || !(r.status === 'pending' || r.status === 'triggered')) continue;
+      const after = bars5.filter(b => b.t + bms > r.t && b.closed !== false); if (!after.length) continue;
+      if (after[0].t > r.t + 2 * bms) continue; // data gap — cannot judge fairly yet
       const buy = r.side === 'BUY';
       for (const b of after) {
         if (r.status === 'pending') {
           const hit = r.immediate || (buy ? b.h >= r.entry : b.l <= r.entry);
-          if (hit) { r.status = 'triggered'; r.trigT = b.t; } else if (b.t - r.t > 4 * 3600e3) { r.status = 'expired'; r.endT = b.t; changed++; break; } else continue;
+          if (hit) { r.status = 'triggered'; r.trigT = b.t; } else if (b.t - r.t > trigMax) { r.status = 'expired'; r.endT = b.t; changed++; break; } else continue;
         }
         const sl = buy ? b.l <= r.stop : b.h >= r.stop, tp = buy ? b.h >= r.t1 : b.l <= r.t1;
         if (sl) { r.status = 'loss'; r.endT = b.t; r.R = -1; changed++; break; }
         if (tp) { r.status = 'win'; r.endT = b.t; r.R = r.rr; changed++; break; }
-        if (b.t - (r.trigT || r.t) > 24 * 3600e3) { r.status = 'open-timeout'; r.endT = b.t; changed++; break; }
+        if (b.t - (r.trigT || r.t) > openMax) { r.status = 'open-timeout'; r.endT = b.t; changed++; break; }
       }
     }
     if (changed) save(list); else save(list);
     return changed;
   }
-  function stats() {
-    const list = load(), done = list.filter(r => r.status === 'win' || r.status === 'loss');
+  function stats(kind) {
+    const list = load().filter(r => !kind || (r.kind || 'swing') === kind), done = list.filter(r => r.status === 'win' || r.status === 'loss');
     const wins = done.filter(r => r.status === 'win').length, netR = done.reduce((s, r) => s + (r.R || 0), 0);
     const pred = done.length ? done.reduce((s, r) => s + r.pWin, 0) / done.length : null;
     return { total: list.length, pending: list.filter(r => r.status === 'pending' || r.status === 'triggered').length, expired: list.filter(r => r.status === 'expired').length, done: done.length, wins, losses: done.length - wins, winRate: done.length ? wins / done.length : null, predicted: pred, netR, avgR: done.length ? netR / done.length : null, list };
@@ -1542,14 +1673,14 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   const pmOff = () => { if (st.pmMode) return null; const o = st.pmex[st.sym]; return o && isNum(o.off) ? o : null; };
   const pmTag = (v, dp) => { const o = pmOff(); return o && isNum(v) ? `<span class="pm">PMEX ≈ ${fx(v + o.off, dp)}</span>` : ''; };
   const ago = t => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? Math.round(s) + 's' : s < 3600 ? Math.round(s / 60) + 'm' : (s / 3600).toFixed(1) + 'h'; };
-  const TF_MS = { '1m': 60e3, '5m': 300e3, '15m': 900e3, '1h': 3600e3, '4h': 14400e3 };
+  const TF_MS = { '1m': 60e3, '3m': 180e3, '5m': 300e3, '15m': 900e3, '1h': 3600e3, '4h': 14400e3 };
 
   const st = {
     sym: 'XAU', tf: '15m', itf: '15m', sub: 'rsi', cone: true, planOn: true,
     prov: LS.get('prov', 'auto'), keys: { td: LS.get('tdKey', ''), fh: LS.get('fhKey', '') },
     data: null, an: null, news: null, snaps: { XAU: [], XAG: [] }, seen: new Set(LS.get('seen', [])), log: LS.get('log', []),
     sound: LS.get('sound', true), notify: false, oppMin: +LS.get('oppMin2', 0.4), scanBoth: LS.get('scanBoth', true), lastOpp: {}, voice: LS.get('voice', false), minSev: +LS.get('minSev', 2), stream: null, wsStatus: 'off',
-    pmex: LS.get('pmex', {}), pmMode: LS.get('pmMode', true), autoOff: {}, offNow: null, trades: [], bookHist: [], spot: null, loadId: 0, loading: false, errors: [], firstRun: {}, quoteHist: [], lastAnalysis: 0, dirty: false
+    scalp: LS.get('scalp', false), sc: null, alarmT: null, wake: null, pmex: LS.get('pmex', {}), pmMode: LS.get('pmMode', true), autoOff: {}, offNow: null, trades: [], bookHist: [], spot: null, loadId: 0, loading: false, errors: [], firstRun: {}, quoteHist: [], lastAnalysis: 0, dirty: false
   };
   let audio = null;
 
@@ -1559,6 +1690,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
     $('side').classList.remove('open'); window.scrollTo({ top: 0 }); st.view = v; renderPages();
     if (v === 'alerts') { $('alertCount').classList.remove('on'); }
+    if (v === 'scalp' && st.data) { st.lastAnalysis = 0; st.dirty = true; }
   }
   document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => nav(b.dataset.view)));
   document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); nav(g.dataset.go); } });
@@ -1646,6 +1778,10 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     const fresh = an.events.filter(e => Date.now() - e.t < 2.2 * (TF_MS[e.tf] || 15 * 60e3));
     handleEvents(fresh.concat(newsEvents()), silent);
     try { T.record(an, 'live'); T.evaluate(st.sym, sd.bars['5m']); } catch (e) { console.warn(e); }
+    if (st.scalp || st.view === 'scalp') {
+      try { st.sc = E.analyzeScalp({ sym: st.sym, bars: sd.bars, price: sd.price, book: sd.book, news: st.news, marketOpen: D.spotMarketOpen() });
+        if (st.sc.ok) { st.sc.dp = an.dp; T.record(st.sc, 'live', 'scalp'); T.evaluate(st.sym, sd.bars['1m'], 'scalp'); if (!silent && st.scalp) checkScalpOpp(st.sc); } } catch (e) { console.warn(e); }
+    }
     renderAll();
     if (!silent) checkOpportunity(an, st.sym);
   }
@@ -1679,15 +1815,22 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(`${e.sym === 'XAU' ? 'Gold' : 'Silver'}: ${e.type.replace(/_/g, ' ')}`, { body: e.text, icon: 'icon-192.png', tag: e.key }); } catch { } }
     if (st.voice && e.sev >= 3 && 'speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(`${e.sym === 'XAU' ? 'Gold' : 'Silver'}. ${e.text.split('—')[0]}`); u.rate = 1; speechSynthesis.speak(u); }
   }
+  /* Opportunity alarm: its own loud melody (BUY rising, SELL falling), repeating until the popup is dismissed (max 3 min). */
+  function melody(dir) {
+    if (!audio) return; const notes = dir > 0 ? [784, 988, 1175, 1568] : dir < 0 ? [1568, 1175, 988, 784] : [988, 988, 988, 988];
+    notes.forEach((f, k) => { const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + k * 0.13; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.45, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12); o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.13); });
+  }
+  function alarmStart(dir) { alarmStop(); if (!st.sound) return; const t0 = Date.now(); melody(dir); st.alarmT = setInterval(() => { if (Date.now() - t0 > 180e3) return alarmStop(); melody(dir); if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 120, 300]); }, 3500); $('opp').classList.add('alarm'); }
+  function alarmStop() { if (st.alarmT) clearInterval(st.alarmT); st.alarmT = null; $('opp').classList.remove('alarm'); }
   function tone(dir, sev) {
-    if (!audio) return; const seq = dir > 0 ? [523, 659, 784] : dir < 0 ? [784, 659, 523] : [880, 880, 880]; const n = sev >= 3 ? 3 : 2;
-    seq.slice(0, n).forEach((f, k) => { const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + k * 0.16; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.2, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14); o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.15); });
+    if (!audio) return; const seq = dir > 0 ? [523, 659] : dir < 0 ? [659, 523] : [700, 700]; const n = sev >= 3 ? 2 : 1; // soft ping (alarms are separate)
+    seq.slice(0, n).forEach((f, k) => { const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + k * 0.16; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14); o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.15); });
   }
 
   /* ---------------- rendering ---------------- */
   const chart = new window.MGChart($('chart'), $('tip'));
   function banner(cls, html) { const b = $('banner'); b.className = 'banner ' + (cls || ''); b.innerHTML = html; }
-  function renderAll() { renderMacro(); renderTrack(); renderOutlook(); renderTop(); renderChart(); renderPlan(); renderProjection(); renderMTF(); renderNewsMini(); renderFeed(); renderPages(); }
+  function renderAll() { renderSession(); renderScalp(); renderMacro(); renderTrack(); renderOutlook(); renderTop(); renderChart(); renderPlan(); renderProjection(); renderMTF(); renderNewsMini(); renderFeed(); renderPages(); }
   function renderMacro() {
     const m = st.macro; if (!m) return; const row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
     const ch = (x, unit, d) => `${x >= 0 ? '+' : ''}${fx(x, d)}${unit}`, col = (v, invert) => { const g = invert ? v < 0 : v > 0; return Math.abs(v) < 1e-9 ? '' : g ? 'good' : 'bad'; };
@@ -1706,7 +1849,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     $('trackPill').textContent = t.done ? `${fx(t.winRate * 100, 0)}% HIT · ${t.done} closed` : `${t.total} recorded`;
     $('trackBox').innerHTML = row('Signals recorded', t.total) + row('Open / waiting', t.pending) + row('Wins / losses', `<span class="good">${t.wins}</span> / <span class="bad">${t.losses}</span>`) + row('Actual hit rate', t.winRate === null ? 'needs closed trades' : fx(t.winRate * 100, 0) + '%') + row('Predicted (avg)', t.predicted === null ? '—' : fx(t.predicted * 100, 0) + '%') + row('Net result', t.done ? `<span class="${t.netR >= 0 ? 'good' : 'bad'}">${t.netR >= 0 ? '+' : ''}${fx(t.netR, 2)} R</span>` : '—');
     const dpOf = s => s === 'XAG' ? 3 : 2, lab = { win: '✅ WIN', loss: '❌ LOSS', pending: '⏳ waiting trigger', triggered: '▶ in trade', expired: '⌛ not triggered', 'open-timeout': '⌛ timeout' };
-    $('trackList').innerHTML = t.list.slice().reverse().slice(0, 12).map(r => `<div><b class="${r.side === 'BUY' ? 'good' : 'bad'}">${r.sym} ${r.side}</b> · ${lab[r.status] || r.status} <small>${pkt(r.t, { day: '2-digit', month: 'short' })} · predicted ${fx(r.pWin * 100, 0)}%</small><br><small>entry ${fx(r.entry, dpOf(r.sym))} · SL ${fx(r.stop, dpOf(r.sym))} · T1 ${fx(r.t1, dpOf(r.sym))} · R:R ${fx(r.rr, 2)}</small></div>`).join('') || '<p class="hint">No signals yet. Each WATCH BUY/SELL plan is recorded and judged automatically on later candles (only while the app is open).</p>';
+    $('trackList').innerHTML = t.list.slice().reverse().slice(0, 12).map(r => `<div><b class="${r.side === 'BUY' ? 'good' : 'bad'}">${r.sym} ${r.kind === 'scalp' ? 'SCALP ' : ''}${r.side}</b> · ${lab[r.status] || r.status} <small>${pkt(r.t, { day: '2-digit', month: 'short' })} · predicted ${fx(r.pWin * 100, 0)}%</small><br><small>entry ${fx(r.entry, dpOf(r.sym))} · SL ${fx(r.stop, dpOf(r.sym))} · T1 ${fx(r.t1, dpOf(r.sym))} · R:R ${fx(r.rr, 2)}</small></div>`).join('') || '<p class="hint">No signals yet. Each WATCH BUY/SELL plan is recorded and judged automatically on later candles (only while the app is open).</p>';
   }
   function renderOutlook() {
     const an = st.an, el = $('outlook'); if (!an || !an.odds || !an.proj) { $('olTitle').textContent = st.data && st.data.provider === 'spot' ? 'Candles unavailable — no outlook' : 'Analysing…'; return; }
@@ -1750,23 +1893,91 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     const an = st.an; if (!an || !an.odds || !an.odds.buy) return toast('Wait for data to load, then try again');
     const b = an.odds.buy; showOpp({ dp: an.dp, price: an.price, plan: { side: 'BUY', entry: b.entry, stop: b.stop, t1: b.target, t2: b.target + (b.target - b.entry), pWin: b.pWin, ev: b.ev, rr: b.rr, trigger: 'TEST ALERT — this is NOT a trade signal', reasons: ['Testing popup, sound, vibration and notification on this device.'] } }, st.sym, true);
   }
-  function showOpp(an, sym, isTest) {
-    const p = an.plan, dp = an.dp, nm = sym === 'XAU' ? 'Gold' : 'Silver', o = st.pmex[sym], pm = v => o ? `<span class="pm">PMEX ≈ ${fx(v + o.off, dp)}</span>` : '';
+  function showOpp(an, sym, isTest, kind) {
+    const p = an.plan, dp = an.dp, nm = sym === 'XAU' ? 'Gold' : 'Silver', o = st.pmMode ? null : st.pmex[sym], pm = v => o ? `<span class="pm">PMEX ≈ ${fx(v + o.off, dp)}</span>` : '';
     $('opp').querySelector('.mbox').className = 'mbox ' + (p.side === 'BUY' ? 'buy' : 'sell');
-    $('oppTitle').textContent = `${p.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${fx(p.pWin * 100, 0)}% success chance`;
-    $('oppSub').textContent = `${p.trigger} · R:R ${fx(p.rr, 2)} · expectancy ${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R · ${pkt(Date.now())} PKT`;
+    $('oppTitle').textContent = `${kind === 'scalp' ? '⚡ SCALP ' : ''}${p.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${fx(p.pWin * 100, 0)}% success chance`;
+    $('oppSub').textContent = `${p.trigger} · R:R ${fx(p.rr, 2)} · edge ${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R${p.timeStop ? ` · time-stop ${p.timeStop} min` : ''}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`;
     $('oppLv').innerHTML = `<div><span>Entry / trigger</span><b>${fx(p.entry, dp)}${pm(p.entry)}</b></div><div><span>Stop-loss</span><b class="bad">${fx(p.stop, dp)}${pm(p.stop)}</b></div><div><span>Target 1</span><b class="good">${fx(p.t1, dp)}${pm(p.t1)}</b></div><div><span>Target 2</span><b class="good">${fx(p.t2, dp)}${pm(p.t2)}</b></div>`;
     $('oppWhy').innerHTML = p.reasons.map(r => `<li>${esc(r)}</li>`).join('');
     $('opp').dataset.sym = sym; $('opp').classList.add('show');
-    const item = { key: `OPP:${sym}:${p.side}:${Date.now()}`, type: 'OPPORTUNITY', dir: p.side === 'BUY' ? 1 : -1, sev: 3, tf: 'PLAN', t: Date.now(), text: `${p.side} ${nm} ${fx(p.pWin * 100, 0)}% success · entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · T1 ${fx(p.t1, dp)}`, sym, at: Date.now(), price: an.price };
+    const item = { key: `OPP:${sym}:${p.side}:${Date.now()}`, type: kind === 'scalp' ? 'SCALP_OPPORTUNITY' : 'OPPORTUNITY', dir: p.side === 'BUY' ? 1 : -1, sev: 3, tf: 'PLAN', t: Date.now(), text: `${p.side} ${nm} ${fx(p.pWin * 100, 0)}% success · entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · T1 ${fx(p.t1, dp)}`, sym, at: Date.now(), price: an.price };
     if (!isTest) { st.log.unshift(item); LS.set('log', st.log.slice(0, 300)); renderFeed(); }
-    if (st.sound) { tone(item.dir, 3); setTimeout(() => tone(item.dir, 3), 700); }
-    if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([200, 80, 200, 80, 200]);
-    if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(`⚡ ${p.side} ${nm} — ${fx(p.pWin * 100, 0)}% success`, { body: item.text, icon: 'icon-192.png', tag: 'opp-' + sym, requireInteraction: true }); } catch { } }
+    alarmStart(item.dir);
+    if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 120, 300, 120, 300]);
+    if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(`${kind === 'scalp' ? '⚡ SCALP ' : '🚨 '}${p.side} ${nm} — ${fx(p.pWin * 100, 0)}% success`, { body: item.text, icon: 'icon-192.png', tag: 'opp-' + sym + (kind || ''), requireInteraction: true, renotify: true, vibrate: [300, 120, 300, 120, 300] }); } catch { } }
     if (st.voice && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(`${nm} ${p.side} opportunity. ${fx(p.pWin * 100, 0)} percent success chance.`));
   }
+  function checkScalpOpp(sc) {
+    const p = sc.plan; if (!/^SCALP (BUY|SELL)$/.test(p.state) || p.pWin < st.oppMin) return;
+    const k = 'sc' + sc.sym + p.side, last = st.lastOpp[k];
+    if (last && Date.now() - last.t < 10 * 60e3 && Math.abs(last.entry - p.entry) < sc.atr) return;
+    st.lastOpp[k] = { t: Date.now(), entry: p.entry }; showOpp(sc, sc.sym, false, 'scalp');
+  }
+  const spreadNote = side => { const m = st.pmex[st.sym]; return st.pmMode && m && isNum(m.spread) && side === 'BUY' ? ` · MT5 BUY price ≈ entry + spread ${fx(m.spread, 2)}` : ''; };
+  function renderSession() {
+    const ss = E.sessions(), b = $('sessBadge'); if (!b) return;
+    const open = D.spotMarketOpen();
+    b.textContent = open ? `● ${ss.on.length ? ss.on.join(' + ') : 'No major session'}` : '● Spot market closed';
+    b.className = 'sess l' + (open ? ss.level : 0); b.title = ss.activity + (ss.next ? ` · next: ${ss.next.name} in ${Math.round(ss.next.minsToOpen / 60 * 10) / 10} h` : '');
+  }
+  function renderScalp() {
+    $('scalpBtn').textContent = st.scalp ? '⚡ Scalp ON' : '⚡ Scalp off'; $('scalpBtn').classList.toggle('scalp-on', st.scalp);
+    if (st.view !== 'scalp' && !st.scalp) return;
+    const sc = st.sc, ss = E.sessions(), fmtP = v => fx(v, st.sym === 'XAG' ? 3 : 2);
+    $('scSess').innerHTML = ss.list.map(x => `<div><span>${x.open ? '🟢' : '⚪'} ${x.name}</span><b>${String(Math.floor(x.pkOpen)).padStart(2, '0')}:00–${String(Math.floor(x.pkClose)).padStart(2, '0')}:00 PKT ${x.open ? `<span class="good">· closes in ${Math.floor(x.minsToClose / 60)}h ${x.minsToClose % 60}m</span>` : `<span class="muted">· opens in ${Math.floor(x.minsToOpen / 60)}h ${x.minsToOpen % 60}m</span>`}</b></div>`).join('') + `<div><span>Now</span><b>${esc(ss.activity)}</b></div>`;
+    $('scSessPill').textContent = ss.level >= 2 ? 'GOOD FOR SCALPING' : ss.level === 1 ? 'QUIET' : 'THIN'; $('scSessPill').className = 'pill ' + (ss.level >= 2 ? 'g' : 'a');
+    const tr = T.stats('scalp'), row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
+    $('scTrackPill').textContent = tr.done ? `${fx(tr.winRate * 100, 0)}% HIT · ${tr.done} closed` : `${tr.total} recorded`;
+    $('scTrack').innerHTML = row('Scalps recorded', tr.total) + row('Open / waiting', tr.pending) + row('Wins / losses', `<span class="good">${tr.wins}</span> / <span class="bad">${tr.losses}</span>`) + row('Actual hit rate', tr.winRate === null ? '—' : fx(tr.winRate * 100, 0) + '%') + row('Predicted (avg)', tr.predicted === null ? '—' : fx(tr.predicted * 100, 0) + '%') + row('Net result', tr.done ? `${tr.netR >= 0 ? '+' : ''}${fx(tr.netR, 2)} R` : '—');
+    $('scTrackList').innerHTML = tr.list.slice().reverse().slice(0, 8).map(r => `<div><b class="${r.side === 'BUY' ? 'good' : 'bad'}">${r.sym} SCALP ${r.side}</b> · ${({ win: '✅ WIN', loss: '❌ LOSS', pending: '⏳ waiting', triggered: '▶ in trade', expired: '⌛ not triggered', 'open-timeout': '⌛ timeout' })[r.status] || r.status} <small>${pkt(r.t)} · predicted ${fx(r.pWin * 100, 0)}%</small><br><small>entry ${fmtP(r.entry)} · SL ${fmtP(r.stop)} · T1 ${fmtP(r.t1)}</small></div>`).join('') || '<p class="hint">No scalps recorded yet.</p>';
+    if (!sc || !sc.ok) { $('scTitle').textContent = sc ? sc.reason : 'Analysing… (switch ⚡ Scalp on for live scalp alerts)'; return; }
+    const p = sc.plan, dp = sc.dp || 2, b = p.side === 'BUY';
+    $('scOutlook').className = 'panel outlook ' + (/^SCALP/.test(p.state) ? (b ? 'buy' : 'sell') : '');
+    $('scTitle').textContent = p.headline; $('scPill').textContent = p.state; $('scPill').className = 'pill ' + (p.state === 'SCALP BUY' ? 'g' : p.state === 'SCALP SELL' ? 'r' : 'a');
+    $('scPlan').className = 'ol-side ' + (p.side ? (b ? 'buy' : 'sell') : '');
+    $('scPlan').innerHTML = p.entry ? `<span>SCALP PLAN · ${p.side}</span><b>${fx(p.pWin * 100, 0)}%</b><small>success (break-even ${fx(100 / (1 + p.rr), 0)}%)<br>Entry <b>${fx(p.entry, dp)}</b>${spreadNote(p.side)}<br>Stop <b class="bad">${fx(p.stop, dp)}</b> · T1 <b class="good">${fx(p.t1, dp)}</b> · T2 <b class="good">${fx(p.t2, dp)}</b><br>R:R ${fx(p.rr, 2)} · edge <b class="${p.ev > 0.05 ? 'good' : 'bad'}">${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R</b></small>` : '<span>SCALP PLAN</span><b>—</b><small>No plan right now</small>';
+    $('scTime').innerHTML = p.entry ? `<span>TIMING</span><b>~${p.eta || '30+'} min</b><small>expected time to T1<br>Time-stop: exit after <b>${p.timeStop} min</b> if T1 not hit<br>Trigger: ${esc(p.trigger)}</small>` : `<span>TIMING</span><b>—</b><small>ATR(3m) ${fx(sc.atr, dp)} · 1-min σ ${fx(sc.sigma * sc.price, dp)}</small>`;
+    $('scWhy').innerHTML = `<span>WHY</span><ul>${p.reasons.map(r => `<li>${esc(r)}</li>`).join('')}<li>${esc(sc.session.activity)}</li></ul>`;
+    $('scTf').querySelector('tbody').innerHTML = ['1m', '3m', '5m'].map(tf => { const x = sc.per[tf]; return x ? `<tr><td><b>${tf}</b></td>${heat(x.cats.trend)}${heat(x.cats.momentum)}${heat(x.cats.volume)}${heat(x.cats.structure)}${heat(x.score)}</tr>` : `<tr><td>${tf}</td><td colspan="5" class="hint">no data</td></tr>`; }).join('');
+    $('scAlign').textContent = `SCORE ${sc.composite > 0 ? '+' : ''}${fx(sc.composite * 100, 0)} · CONF ${fx(sc.confidence * 100, 0)}%`;
+    const f = sc.flow; $('scFlow').innerHTML = f.available ? row('Buyers last 5 min', `<span class="${f.buy5 > 52 ? 'good' : f.buy5 < 48 ? 'bad' : ''}">${fx(f.buy5, 0)}%</span>`) + row('Buyers last 15 min', `<span class="${f.buy15 > 52 ? 'good' : f.buy15 < 48 ? 'bad' : ''}">${fx(f.buy15, 0)}%</span>`) + row('Order book', isNum(f.book) ? `${f.book > 0 ? '+' : ''}${fx(f.book * 100, 0)}% ${f.book > 0.15 ? '(bids heavier)' : f.book < -0.15 ? '(asks heavier)' : ''}` : '—') + row('Volume now vs normal', isNum(f.rvol) ? fx(f.rvol, 2) + '×' : '—') : '<p class="hint">Needs Binance order flow.</p>';
+    const lv = (z, dir) => `<div><span class="lv ${dir > 0 ? 'good' : 'bad'}">${dir > 0 ? '▲' : '▼'} ${fx(dir > 0 ? z.lo : z.hi, dp)}</span><span class="muted">${fx(Math.abs((dir > 0 ? z.lo : z.hi) - sc.price), dp)} away</span><span>${'★'.repeat(z.stars)}</span><small>${esc(z.sources.slice(0, 3).join(' · '))}</small></div>`;
+    $('scLevels').innerHTML = sc.zones.resistance.slice(0, 3).map(z => lv(z, 1)).reverse().join('') + `<div><span class="lv">● ${fx(sc.price, dp)}</span><span class="muted">now</span><span></span></div>` + sc.zones.support.slice(0, 3).map(z => lv(z, -1)).join('');
+    $('scalpDot').classList.toggle('on', /^SCALP/.test(p.state)); $('scalpDot').textContent = '!';
+  }
+  function buildSummary() {
+    const scalpMode = st.scalp || st.view === 'scalp', dp = st.sym === 'XAG' ? 3 : 2, nm = st.sym === 'XAU' ? 'Gold' : 'Silver', d = st.data, n = st.news, ss = E.sessions(), L = [];
+    const priceTxt = d ? fx(d.price + (st.offNow ? st.offNow.off : 0), dp) + (st.offNow ? ' (PMEX)' : ' (Binance)') : '—';
+    const risk = [];
+    if (n && n.next) { const m = Math.round((n.next.t - Date.now()) / 60e3); if (m < 120) risk.push(`${n.next.title} ${m} minute mein`); }
+    if (st.macro && st.macro.verified && Math.abs(st.macro.score) > 0.25) risk.push(st.macro.score > 0 ? 'Dollar/yields gir rahe — gold ke haq mein' : 'Dollar/yields upar — gold ke khilaaf');
+    if (ss.level <= 1) risk.push(`${ss.on.join(' + ') || 'Koi bara session nahi'} — market sust`);
+    let title, verdict;
+    if (scalpMode && st.sc && st.sc.ok) {
+      const p = st.sc.plan; title = `${nm} · SCALP · ${p.state}`;
+      if (/^SCALP/.test(p.state)) { verdict = `<b class="${p.side === 'BUY' ? 'good' : 'bad'}">${p.side === 'BUY' ? 'SCALP BUY' : 'SCALP SELL'}</b> — ${fx(p.pWin * 100, 0)}% success, edge +${fx(p.ev, 2)}R.`;
+        L.push(`<p><b>Entry:</b> ${fx(p.entry, dp)} · <b>SL:</b> ${fx(p.stop, dp)} · <b>TP1:</b> ${fx(p.t1, dp)} · <b>TP2:</b> ${fx(p.t2, dp)}</p>`, `<p><b>Waqt:</b> ~${p.eta || '30+'} min mein TP1. ${p.timeStop} min mein na lage to nikal jayein.</p>`, `<p><b>Trigger:</b> ${esc(p.trigger)}</p>`); }
+      else verdict = `<b>Abhi scalp na karein.</b> ${esc(p.reasons[0] || p.headline)}`;
+      L.unshift(`<p>${verdict}</p>`, `<p><b>Price:</b> ${priceTxt} · scalp score ${fx(st.sc.composite * 100, 0)} · confidence ${fx(st.sc.confidence * 100, 0)}% · buyers 15 min ${st.sc.flow.available ? fx(st.sc.flow.buy15, 0) + '%' : '—'}</p>`);
+    } else if (st.an) {
+      const an = st.an, p = an.plan, o = an.odds; title = `${nm} · ${p.state}`;
+      if (/^WATCH/.test(p.state)) verdict = `<b class="${p.side === 'BUY' ? 'good' : 'bad'}">${p.side} setup</b> — ${isNum(p.pWin) ? fx(p.pWin * 100, 0) + '% success' : ''}${isNum(p.ev) ? `, edge ${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R` : ''}. Trigger ka intezar: ${esc(p.trigger)}.`;
+      else if (/NEWS/.test(p.state)) verdict = `<b class="bad">Trade na karein</b> — ${esc(p.headline)}.`;
+      else if (o && o.verdict !== 'NO EDGE') verdict = `<b>${o.verdict} ki taraf jhukaao</b>, lekin poora plan nahi bana. Intezar behtar hai.`;
+      else verdict = '<b>Intezar karein (WAIT)</b> — abhi BUY ya SELL dono mein saaf faida nahi.';
+      L.push(`<p>${verdict}</p>`, `<p><b>Price:</b> ${priceTxt} · composite ${an.composite > 0 ? '+' : ''}${fx(an.composite * 100, 0)} · confidence ${fx(an.confidence * 100, 0)}% · ${an.regime}</p>`);
+      if (p.entry && /^WATCH/.test(p.state)) L.push(`<p><b>Entry:</b> ${fx(p.entry, dp)} · <b>SL:</b> ${fx(p.stop, dp)} · <b>TP1:</b> ${fx(p.t1, dp)} · <b>TP2:</b> ${fx(p.t2, dp)} · R:R ${fx(p.rr, 2)}</p>`);
+      if (o) L.push(`<p><b>Abhi BUY:</b> ${fx(o.buy.pWin * 100, 0)}% (edge ${o.buy.ev >= 0 ? '+' : ''}${fx(o.buy.ev, 2)}R) · <b>Abhi SELL:</b> ${fx(o.sell.pWin * 100, 0)}% (edge ${o.sell.ev >= 0 ? '+' : ''}${fx(o.sell.ev, 2)}R)</p>`);
+      if (an.proj) { const h = an.proj.horizons.find(x => x.T === 60), r = an.proj.race; L.push(`<p><b>Agla 1 ghanta:</b> ${fx(h.lo68, dp)} – ${fx(h.hi68, dp)}${r ? `; pehle ${r.pUpFirst >= 0.5 ? 'resistance ' + fx(r.up.lo, dp) : 'support ' + fx(r.dn.hi, dp)} test hone ka zyada chance (${fx(Math.max(r.pUpFirst, 1 - r.pUpFirst) * 100, 0)}%)` : ''}.</p>`); }
+    } else { title = nm; L.push('<p>Data load ho raha hai…</p>'); }
+    L.push(`<p><b>Session:</b> ${esc(ss.activity)}</p>`);
+    if (risk.length) L.push(`<p><b>Dhyan:</b> ${esc(risk.join(' · '))}</p>`);
+    L.push('<p class="muted">Ye andaza hai, guarantee nahi. PMEX price aur risk khud check karein.</p>');
+    return { title, html: L.join('') };
+  }
   async function scanOther() {
-    if (!st.scanBoth || document.hidden || !st.data || st.data.provider !== 'binance') return;
+    if (!st.scanBoth || !st.data || st.data.provider !== 'binance') return;
     const other = st.sym === 'XAU' ? 'XAG' : 'XAU';
     try { const d0 = await D.binance.load(other); computeAutoOffset(other, d0.bars['5m']); const oo = st.pmMode ? activeOffset(other) : null, d = shifted(d0, oo ? oo.off : 0); const an = E.analyze({ sym: other, bars: d.bars, price: d.price, book: d.book, oi: d.oi, takerRatio: d.takerRatio, news: st.news, macro: M.summarize(other, d0.bars['5m']), marketOpen: D.spotMarketOpen(), source: d.source }, st.snaps[other]);
       try { T.record(an, 'scan'); T.evaluate(other, d.bars['5m']); } catch { }
@@ -1782,7 +1993,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     const h1 = d.bars['1h']; if (h1 && h1.length > 25) { const ch = d.price - h1[h1.length - 25].c; sub += ` · 24h ${ch >= 0 ? '+' : ''}${fx(ch, dp)} (${fx(ch / h1[h1.length - 25].c * 100, 2)}%)`; }
     if (st.spot && d.provider === 'binance') sub += ` · spot ${fx(st.spot.price, dp)} (basis ${fx(d.price - st.spot.price, dp)})`;
     $('priceSub').textContent = sub;
-    const po = pmOff(); $('pmexSub').textContent = on ? `Offset ${on.off >= 0 ? '+' : ''}${fx(on.off, dp)} · ${on.src}` : po ? `PMEX ≈ ${fx(d.price + po.off, dp)} (offset ${po.off >= 0 ? '+' : ''}${fx(po.off, dp)}, set ${ago(po.t)} ago)` : st.pmMode ? 'PMEX offset: waiting for COMEX data or MT5 calibration' : '';
+    const po = pmOff(); $('pmexSub').textContent = on ? `${st.pmex[st.sym] && isNum(st.pmex[st.sym].spread) ? `SELL ${fx(shownPrice, dp)} · BUY ${fx(shownPrice + st.pmex[st.sym].spread, dp)} · ` : ''}Offset ${on.off >= 0 ? '+' : ''}${fx(on.off, dp)} · ${on.src}` : po ? `PMEX ≈ ${fx(d.price + po.off, dp)} (offset ${po.off >= 0 ? '+' : ''}${fx(po.off, dp)}, set ${ago(po.t)} ago)` : st.pmMode ? 'PMEX offset: waiting for COMEX data or MT5 calibration' : '';
     const live = d.provider === 'binance' && st.wsStatus === 'live', polling = d.provider === 'binance' && st.wsStatus === 'polling';
     setStatus(stale ? 'bad' : 'ok', stale ? 'STALE DATA' : live ? 'LIVE STREAM' : polling ? 'LIVE (FAST POLL)' : d.provider === 'spot' ? 'SPOT ONLY' : 'LIVE (POLLING)', `${Math.round(age)}s ago · ${st.wsStatus === 'live' ? 'WebSocket' : st.wsStatus === 'polling' ? 'REST 3s' : 'REST'}`);
     if (an) {
@@ -1931,12 +2142,20 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   $('notifBtn').addEventListener('click', async () => { if (!('Notification' in window)) return toast('Notifications not supported in this browser'); const p = await Notification.requestPermission(); st.notify = p === 'granted'; $('notifBtn').classList.toggle('on', st.notify); toast(st.notify ? 'Notifications enabled (work while this tab stays open)' : 'Notification permission denied'); });
   $('minSev').value = st.minSev; $('minSev').addEventListener('change', e => { st.minSev = +e.target.value; LS.set('minSev', st.minSev); });
   $('voiceOn').checked = st.voice; $('voiceOn').addEventListener('change', e => { st.voice = e.target.checked; LS.set('voice', st.voice); });
+  $('sumBtn').addEventListener('click', () => { const s = buildSummary(); $('sumTitle').textContent = s.title; $('sumBody').innerHTML = s.html; $('sum').classList.add('show'); });
+  $('sumX').addEventListener('click', () => $('sum').classList.remove('show'));
+  $('sum').addEventListener('click', e => { if (e.target.id === 'sum') $('sum').classList.remove('show'); });
+  $('sumCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('sumTitle').textContent + '\n' + $('sumBody').innerText); toast('Summary copied'); } catch { toast('Copy not allowed here'); } });
+  $('scalpBtn').addEventListener('click', () => { st.scalp = !st.scalp; LS.set('scalp', st.scalp); toast(st.scalp ? '⚡ Scalp mode ON — 2–30 min scalp signals with alarm' : 'Scalp mode OFF'); if (st.scalp) nav('scalp'); analyzeNow(); });
+  async function wakeOn() { try { st.wake = await navigator.wakeLock.request('screen'); st.wake.addEventListener('release', () => { if (!document.hidden) $('wakeBtn').classList.remove('on'); }); $('wakeBtn').classList.add('on'); $('wakeBtn').textContent = '☀ Screen stays on'; } catch { toast('Screen-on not supported in this browser'); } }
+  $('wakeBtn').addEventListener('click', async () => { if (st.wake) { try { await st.wake.release(); } catch { } st.wake = null; LS.set('wake', false); $('wakeBtn').classList.remove('on'); $('wakeBtn').textContent = '☀ Screen on'; } else { LS.set('wake', true); wakeOn(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && LS.get('wake', false) && 'wakeLock' in navigator) wakeOn(); });
   $('oppMin').value = String(st.oppMin); $('oppMin').addEventListener('change', e => { st.oppMin = +e.target.value; LS.set('oppMin2', st.oppMin); });
   $('scanBoth').checked = st.scanBoth; $('scanBoth').addEventListener('change', e => { st.scanBoth = e.target.checked; LS.set('scanBoth', st.scanBoth); });
   $('testAlert').addEventListener('click', testOpp);
-  $('oppX').addEventListener('click', () => $('opp').classList.remove('show'));
-  $('opp').addEventListener('click', e => { if (e.target.id === 'opp') $('opp').classList.remove('show'); });
-  $('oppGo').addEventListener('click', () => { const sym = $('opp').dataset.sym; $('opp').classList.remove('show'); if (sym && sym !== st.sym) { document.querySelector(`[data-sym=${sym}]`).click(); nav('overview'); } else { fillFromPlan(); nav('risk'); } });
+  $('oppX').addEventListener('click', () => { alarmStop(); $('opp').classList.remove('show'); });
+  $('opp').addEventListener('click', e => { if (e.target.id === 'opp') { alarmStop(); $('opp').classList.remove('show'); } });
+  $('oppGo').addEventListener('click', () => { alarmStop(); const sym = $('opp').dataset.sym; $('opp').classList.remove('show'); if (sym && sym !== st.sym) { document.querySelector(`[data-sym=${sym}]`).click(); nav('overview'); } else { fillFromPlan(); nav('risk'); } });
   $('clearLog').addEventListener('click', () => { st.log = []; LS.set('log', []); renderFeed(); });
   window.addEventListener('resize', () => { renderChart(); });
   $('toRisk').addEventListener('click', () => { fillFromPlan(); nav('risk'); });
@@ -1962,13 +2181,13 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   $('mAdd').addEventListener('click', () => { const title = $('mTitle').value.trim(), v = $('mTime').value; if (!title || !v) return toast('Enter event name and time'); const t = Date.parse(v + ':00+05:00'); const list = N.manualEvents().map(({ via, ...e }) => e); list.push({ title, t, impact: $('mImpact').value, country: 'US' }); localStorage.setItem('mg5_manual_events', JSON.stringify(list.filter(e => e.t > Date.now() - 864e5))); $('mTitle').value = ''; refreshNews(); toast('Event added — NEWS LOCK will apply around it'); });
 
   /* ---------------- risk calculator ---------------- */
-  function fillFromPlan() { const p = st.an && st.an.plan; if (!p || !p.entry) return toast('No active plan levels to copy'); const o = pmOff(), off = o ? o.off : 0; $('side').value = p.side; $('entry').value = (p.entry + off).toFixed(st.an.dp); $('stop').value = (p.stop + off).toFixed(st.an.dp); $('target').value = (p.t1 + off).toFixed(st.an.dp); risk(); toast(st.offNow ? 'Copied PMEX-price levels' : o ? 'Copied levels converted to PMEX prices (calibrated offset)' : 'Copied Binance/spot levels — set PMEX calibration for contract prices'); }
+  function fillFromPlan() { const p = st.an && st.an.plan; if (!p || !p.entry) return toast('No active plan levels to copy'); const o = pmOff(), off = o ? o.off : 0; $('rSide').value = p.side; $('entry').value = (p.entry + off).toFixed(st.an.dp); $('stop').value = (p.stop + off).toFixed(st.an.dp); $('target').value = (p.t1 + off).toFixed(st.an.dp); risk(); toast(st.offNow ? 'Copied PMEX-price levels' : o ? 'Copied levels converted to PMEX prices (calibrated offset)' : 'Copied Binance/spot levels — set PMEX calibration for contract prices'); }
   $('fillPlan').addEventListener('click', fillFromPlan);
-  $('pmexSet').addEventListener('click', () => { const v = +$('pmexIn').value; if (!(v > 0) || !st.data) return toast('Enter the current MT5/PMEX price first'); const off = v - st.data.price; if (Math.abs(off) / st.data.price > 0.05) return toast('That is more than 5% away from the live price — check the symbol (Gold vs Silver)'); st.pmex[st.sym] = { off, t: Date.now() }; LS.set('pmex', st.pmex); $('pmexIn').value = ''; toast(`Calibrated: PMEX = Binance ${off >= 0 ? '+' : ''}${fx(off, st.sym === 'XAG' ? 3 : 2)}`); analyzeNow(); });
+  $('pmexSet').addEventListener('click', () => { const v = +$('pmexIn').value, ask = +$('pmexAsk').value; if (!(v > 0) || !st.data) return toast('Enter the current MT5 SELL (red) price first'); const off = v - st.data.price; if (Math.abs(off) / st.data.price > 0.05) return toast('That is more than 5% away from the live price — check the symbol (Gold vs Silver)'); if (ask && !(ask >= v && ask - v < v * 0.01)) return toast('BUY price must be a little above SELL price'); st.pmex[st.sym] = { off, t: Date.now(), spread: ask ? ask - v : null }; $('pmexAsk').value = ''; LS.set('pmex', st.pmex); $('pmexIn').value = ''; toast(`Calibrated: PMEX = Binance ${off >= 0 ? '+' : ''}${fx(off, st.sym === 'XAG' ? 3 : 2)}`); analyzeNow(); });
   $('pmexClr').addEventListener('click', () => { delete st.pmex[st.sym]; LS.set('pmex', st.pmex); analyzeNow(); });
   $('pmMode').checked = st.pmMode; $('pmMode').addEventListener('change', e => { st.pmMode = e.target.checked; LS.set('pmMode', st.pmMode); analyzeNow(); });
   function risk() {
-    const v = id => +$(id).value, eq = v('equity'), pct = v('riskPct'), en = v('entry'), sl = v('stop'), tg = v('target'), ts = v('tickSize'), tv = v('tickValue'), lots = v('lots'), fees = v('fees'), slip = v('slip'), side = $('side').value;
+    const v = id => +$(id).value, eq = v('equity'), pct = v('riskPct'), en = v('entry'), sl = v('stop'), tg = v('target'), ts = v('tickSize'), tv = v('tickValue'), lots = v('lots'), fees = v('fees'), slip = v('slip'), side = $('rSide').value;
     const max = eq * pct / 100; $('rMax').textContent = 'Rs. ' + fx(max);
     if (!(eq > 0) || !(pct > 0) || !(en > 0) || !(sl > 0) || !(ts > 0) || !(tv > 0) || !Number.isInteger(lots) || lots < 1 || fees < 0 || (side === 'BUY' ? sl >= en : sl <= en)) { $('rRes').textContent = '—'; $('rFlag').textContent = 'Check entry, stop side (below entry for BUY), whole lots and tick values'; for (const id of ['rLoss', 'rPct', 'rRew', 'rRR', 'rMaxLots']) $(id).textContent = '—'; return; }
     const perLot = (Math.abs(en - sl) / ts + slip) * tv, loss = perLot * lots + fees, ok = loss <= max;
@@ -1977,7 +2196,8 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     $('rLoss').textContent = 'Rs. ' + fx(loss); $('rPct').textContent = fx(loss / eq * 100) + '%'; $('rMaxLots').textContent = Math.max(0, Math.floor((max - fees) / perLot));
     if (tg > 0 && (side === 'BUY' ? tg > en : tg < en)) { const rew = Math.abs(tg - en) / ts * tv * lots - fees; $('rRew').textContent = 'Rs. ' + fx(rew); $('rRR').textContent = fx(rew / loss, 2) + ' : 1'; } else { $('rRew').textContent = '—'; $('rRR').textContent = '—'; }
   }
-  ['equity', 'riskPct', 'entry', 'stop', 'target', 'tickSize', 'tickValue', 'lots', 'fees', 'slip', 'side'].forEach(id => $(id).addEventListener('input', risk));
+  ['equity', 'riskPct', 'entry', 'stop', 'target', 'tickSize', 'tickValue', 'lots', 'fees', 'slip', 'rSide'].forEach(id => $(id).addEventListener('input', risk));
+  $('rSide').addEventListener('change', risk);
 
   /* ---------------- journal ---------------- */
   const jGet = () => { try { return JSON.parse(localStorage.getItem('mg5_journal') || '[]').filter(x => x && typeof x === 'object'); } catch { return []; } };
@@ -1999,7 +2219,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   function loop() {
     const d = st.data, now = Date.now();
     $('clock').textContent = pkt(now, { second: '2-digit' }) + ' PKT';
-    if (d && d.provider !== 'spot' && st.dirty && now - st.lastAnalysis > 8000) analyzeNow();
+    if (d && d.provider !== 'spot' && st.dirty && now - st.lastAnalysis > (st.scalp ? 4000 : 8000)) analyzeNow();
     else if (d) renderTop();
     if (d && d.provider === 'binance') liveDetect();
     if (st.view === 'flow' && d) renderFlow();
@@ -2007,12 +2227,13 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   function start() {
     nav('overview'); risk(); renderJournal(); renderFeed();
     load(); pollSpot(); refreshNews();
-    setInterval(loop, 2000);
-    setInterval(() => { if (!document.hidden) pollSpot(); }, 15000);
-    setInterval(() => { const p = st.data && st.data.provider; if (document.hidden) return; if (p === 'binance' ? true : Date.now() - (st.lastFull || 0) > 120e3) { st.lastFull = Date.now(); load(); } }, 60000);
+    setInterval(loop, 2000); setInterval(renderSession, 30000);
+    if (LS.get('wake', false) && 'wakeLock' in navigator) document.addEventListener('pointerdown', () => { if (!st.wake) wakeOn(); }, { once: true });
+    setInterval(pollSpot, 15000);
+    setInterval(() => { const p = st.data && st.data.provider; if (p === 'binance' ? true : Date.now() - (st.lastFull || 0) > 120e3) { st.lastFull = Date.now(); load(); } }, 60000);
     setInterval(() => { refreshNews(); }, 5 * 60e3);
     setInterval(scanOther, 150e3); setTimeout(scanOther, 25e3);
-    const refreshMacro = async () => { if (document.hidden) return; try { await M.refresh(); st.macro = M.summarize(st.sym, st.data && st.data.bars['5m']); renderMacro(); if (st.data && st.data.provider !== 'spot') analyzeNow(); } catch { } };
+    const refreshMacro = async () => { try { await M.refresh(); st.macro = M.summarize(st.sym, st.data && st.data.bars['5m']); renderMacro(); if (st.data && st.data.provider !== 'spot') analyzeNow(); } catch { } };
     setTimeout(refreshMacro, 3000); setInterval(refreshMacro, 4 * 60e3);
     setInterval(() => { st.news = N.summarize(); handleEvents(newsEvents(), false); }, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); pollSpot(); } });
