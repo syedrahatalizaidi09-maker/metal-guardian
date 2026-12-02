@@ -1,0 +1,874 @@
+/* Metal Guardian Pro V5 — Indicator library.
+   Every function returns full-length arrays aligned to the input (NaN where not yet defined),
+   so the engine can score any historical bar (used for live self-backtesting). */
+(function (root) {
+  'use strict';
+  const N = NaN;
+  const isNum = x => typeof x === 'number' && Number.isFinite(x);
+  const arr = (n, v = N) => new Array(n).fill(v);
+
+  function sma(src, n) {
+    const out = arr(src.length); let sum = 0, cnt = 0;
+    for (let i = 0; i < src.length; i++) {
+      const v = src[i];
+      if (!isNum(v)) { sum = 0; cnt = 0; continue; }
+      sum += v; cnt++;
+      if (cnt > n) { sum -= src[i - n]; cnt = n; }
+      if (cnt === n) out[i] = sum / n;
+    }
+    return out;
+  }
+  function ema(src, n) {
+    const out = arr(src.length), k = 2 / (n + 1); let prev = N, seed = 0, cnt = 0;
+    for (let i = 0; i < src.length; i++) {
+      const v = src[i]; if (!isNum(v)) continue;
+      if (!isNum(prev)) { seed += v; cnt++; if (cnt === n) { prev = seed / n; out[i] = prev; } continue; }
+      prev = prev + (v - prev) * k; out[i] = prev;
+    }
+    return out;
+  }
+  function rma(src, n) { // Wilder smoothing
+    const out = arr(src.length); let prev = N, seed = 0, cnt = 0;
+    for (let i = 0; i < src.length; i++) {
+      const v = src[i]; if (!isNum(v)) continue;
+      if (!isNum(prev)) { seed += v; cnt++; if (cnt === n) { prev = seed / n; out[i] = prev; } continue; }
+      prev = (prev * (n - 1) + v) / n; out[i] = prev;
+    }
+    return out;
+  }
+  function wma(src, n) {
+    const out = arr(src.length), den = n * (n + 1) / 2;
+    for (let i = n - 1; i < src.length; i++) {
+      let s = 0, ok = true;
+      for (let j = 0; j < n; j++) { const v = src[i - j]; if (!isNum(v)) { ok = false; break; } s += v * (n - j); }
+      if (ok) out[i] = s / den;
+    }
+    return out;
+  }
+  function hma(src, n) {
+    const a = wma(src, Math.max(1, Math.round(n / 2))), b = wma(src, n);
+    return wma(a.map((v, i) => 2 * v - b[i]), Math.max(1, Math.round(Math.sqrt(n))));
+  }
+  function stdev(src, n) {
+    const out = arr(src.length);
+    for (let i = n - 1; i < src.length; i++) {
+      let s = 0, s2 = 0, ok = true;
+      for (let j = i - n + 1; j <= i; j++) { const v = src[j]; if (!isNum(v)) { ok = false; break; } s += v; s2 += v * v; }
+      if (ok) { const m = s / n; out[i] = Math.sqrt(Math.max(0, s2 / n - m * m)); }
+    }
+    return out;
+  }
+  function highest(src, n) { const out = arr(src.length); for (let i = n - 1; i < src.length; i++) { let m = -Infinity; for (let j = i - n + 1; j <= i; j++) m = Math.max(m, src[j]); out[i] = m; } return out; }
+  function lowest(src, n) { const out = arr(src.length); for (let i = n - 1; i < src.length; i++) { let m = Infinity; for (let j = i - n + 1; j <= i; j++) m = Math.min(m, src[j]); out[i] = m; } return out; }
+  function trueRange(h, l, c) { return h.map((hi, i) => i === 0 ? hi - l[i] : Math.max(hi - l[i], Math.abs(hi - c[i - 1]), Math.abs(l[i] - c[i - 1]))); }
+  function atr(h, l, c, n = 14) { return rma(trueRange(h, l, c), n); }
+
+  function rsi(c, n = 14) {
+    const g = arr(c.length, 0), d = arr(c.length, 0);
+    for (let i = 1; i < c.length; i++) { const ch = c[i] - c[i - 1]; g[i] = Math.max(ch, 0); d[i] = Math.max(-ch, 0); }
+    g[0] = N; d[0] = N;
+    const ag = rma(g, n), ad = rma(d, n);
+    return ag.map((v, i) => !isNum(v) ? N : ad[i] === 0 ? 100 : 100 - 100 / (1 + v / ad[i]));
+  }
+  function macd(c, f = 12, s = 26, sig = 9) {
+    const ef = ema(c, f), es = ema(c, s), m = ef.map((v, i) => v - es[i]);
+    const signal = ema(m, sig); return { macd: m, signal, hist: m.map((v, i) => v - signal[i]) };
+  }
+  function stoch(h, l, c, k = 14, d = 3) {
+    const hh = highest(h, k), ll = lowest(l, k);
+    const kk = c.map((v, i) => hh[i] - ll[i] === 0 ? 50 : 100 * (v - ll[i]) / (hh[i] - ll[i]));
+    const ks = sma(kk, d); return { k: ks, d: sma(ks, d) };
+  }
+  function stochRsi(c, n = 14, k = 3, d = 3) {
+    const r = rsi(c, n), hh = highest(r, n), ll = lowest(r, n);
+    const raw = r.map((v, i) => !isNum(hh[i]) ? N : hh[i] - ll[i] === 0 ? 50 : 100 * (v - ll[i]) / (hh[i] - ll[i]));
+    const kk = sma(raw, k); return { k: kk, d: sma(kk, d) };
+  }
+  function adx(h, l, c, n = 14) {
+    const len = c.length, pdm = arr(len, 0), mdm = arr(len, 0);
+    for (let i = 1; i < len; i++) {
+      const up = h[i] - h[i - 1], dn = l[i - 1] - l[i];
+      pdm[i] = up > dn && up > 0 ? up : 0; mdm[i] = dn > up && dn > 0 ? dn : 0;
+    }
+    pdm[0] = N; mdm[0] = N;
+    const tr = trueRange(h, l, c); tr[0] = N;
+    const str = rma(tr, n), sp = rma(pdm, n), sm = rma(mdm, n);
+    const plusDI = sp.map((v, i) => 100 * v / str[i]), minusDI = sm.map((v, i) => 100 * v / str[i]);
+    const dx = plusDI.map((p, i) => { const s = p + minusDI[i]; return s === 0 ? 0 : 100 * Math.abs(p - minusDI[i]) / s; });
+    return { plusDI, minusDI, adx: rma(dx, n) };
+  }
+  function bollinger(c, n = 20, k = 2) {
+    const mid = sma(c, n), sd = stdev(c, n);
+    const upper = mid.map((m, i) => m + k * sd[i]), lower = mid.map((m, i) => m - k * sd[i]);
+    return { mid, upper, lower, width: mid.map((m, i) => (upper[i] - lower[i]) / m), pctB: c.map((v, i) => (v - lower[i]) / (upper[i] - lower[i])) };
+  }
+  function keltner(h, l, c, n = 20, mult = 1.5) {
+    const mid = ema(c, n), a = atr(h, l, c, n);
+    return { mid, upper: mid.map((m, i) => m + mult * a[i]), lower: mid.map((m, i) => m - mult * a[i]) };
+  }
+  function linregSeries(src, n) { // value of regression line at last point + slope
+    const val = arr(src.length), slope = arr(src.length), r2 = arr(src.length);
+    const sx = n * (n - 1) / 2, sxx = (n - 1) * n * (2 * n - 1) / 6;
+    for (let i = n - 1; i < src.length; i++) {
+      let sy = 0, sxy = 0, syy = 0, ok = true;
+      for (let j = 0; j < n; j++) { const y = src[i - n + 1 + j]; if (!isNum(y)) { ok = false; break; } sy += y; sxy += j * y; syy += y * y; }
+      if (!ok) continue;
+      const den = n * sxx - sx * sx, b = (n * sxy - sx * sy) / den, a = (sy - b * sx) / n;
+      slope[i] = b; val[i] = a + b * (n - 1);
+      const ssTot = syy - sy * sy / n, ssRes = ssTot - b * (sxy - sx * sy / n);
+      r2[i] = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0;
+    }
+    return { val, slope, r2 };
+  }
+  function squeeze(h, l, c, n = 20) { // TTM / LazyBear squeeze momentum
+    const bb = bollinger(c, n, 2), kc = keltner(h, l, c, n, 1.5);
+    const on = c.map((_, i) => isNum(bb.upper[i]) && isNum(kc.upper[i]) ? (bb.upper[i] < kc.upper[i] && bb.lower[i] > kc.lower[i]) : null);
+    const hh = highest(h, n), ll = lowest(l, n), m = sma(c, n);
+    const base = c.map((v, i) => v - ((hh[i] + ll[i]) / 2 + m[i]) / 2);
+    return { on, mom: linregSeries(base, n).val };
+  }
+  function supertrend(h, l, c, n = 10, mult = 3) {
+    const a = atr(h, l, c, n), len = c.length, line = arr(len), dir = arr(len, 0);
+    let fu = N, fl = N, d = 1;
+    for (let i = 0; i < len; i++) {
+      if (!isNum(a[i])) continue;
+      const hl2 = (h[i] + l[i]) / 2, bu = hl2 + mult * a[i], bl = hl2 - mult * a[i];
+      const pc = i > 0 ? c[i - 1] : c[i];
+      fu = !isNum(fu) || bu < fu || pc > fu ? bu : fu;
+      fl = !isNum(fl) || bl > fl || pc < fl ? bl : fl;
+      if (d === 1 && c[i] < fl) d = -1; else if (d === -1 && c[i] > fu) d = 1;
+      dir[i] = d; line[i] = d === 1 ? fl : fu;
+    }
+    return { line, dir };
+  }
+  function ichimoku(h, l, t = 9, k = 26, s = 52) {
+    const mid = (n) => { const hh = highest(h, n), ll = lowest(l, n); return hh.map((v, i) => (v + ll[i]) / 2); };
+    const tenkan = mid(t), kijun = mid(k), sb = mid(s), sa = tenkan.map((v, i) => (v + kijun[i]) / 2);
+    // cloud for bar i is spans computed k bars earlier
+    const len = h.length, spanA = arr(len), spanB = arr(len);
+    for (let i = k; i < len; i++) { spanA[i] = sa[i - k]; spanB[i] = sb[i - k]; }
+    return { tenkan, kijun, spanA, spanB };
+  }
+  function cci(h, l, c, n = 20) {
+    const tp = c.map((v, i) => (h[i] + l[i] + v) / 3), m = sma(tp, n), out = arr(c.length);
+    for (let i = n - 1; i < c.length; i++) { let md = 0; for (let j = i - n + 1; j <= i; j++) md += Math.abs(tp[j] - m[i]); md /= n; out[i] = md === 0 ? 0 : (tp[i] - m[i]) / (0.015 * md); }
+    return out;
+  }
+  function williamsR(h, l, c, n = 14) { const hh = highest(h, n), ll = lowest(l, n); return c.map((v, i) => hh[i] - ll[i] === 0 ? -50 : -100 * (hh[i] - v) / (hh[i] - ll[i])); }
+  function roc(c, n = 10) { return c.map((v, i) => i >= n ? 100 * (v - c[i - n]) / c[i - n] : N); }
+  function waveTrend(h, l, c, n1 = 10, n2 = 21) {
+    const ap = c.map((v, i) => (h[i] + l[i] + v) / 3), esa = ema(ap, n1);
+    const d = ema(ap.map((v, i) => Math.abs(v - esa[i])), n1);
+    const ci = ap.map((v, i) => d[i] === 0 ? 0 : (v - esa[i]) / (0.015 * d[i]));
+    const wt1 = ema(ci, n2); return { wt1, wt2: sma(wt1, 4) };
+  }
+  function obv(c, v) { const out = arr(c.length); let s = 0; for (let i = 0; i < c.length; i++) { if (i > 0) s += c[i] > c[i - 1] ? v[i] : c[i] < c[i - 1] ? -v[i] : 0; out[i] = s; } return out; }
+  function mfi(h, l, c, v, n = 14) {
+    const tp = c.map((x, i) => (h[i] + l[i] + x) / 3), out = arr(c.length);
+    for (let i = n; i < c.length; i++) { let p = 0, q = 0; for (let j = i - n + 1; j <= i; j++) { const f = tp[j] * v[j]; if (tp[j] > tp[j - 1]) p += f; else if (tp[j] < tp[j - 1]) q += f; } out[i] = q === 0 ? 100 : 100 - 100 / (1 + p / q); }
+    return out;
+  }
+  function cmf(h, l, c, v, n = 20) {
+    const mfv = c.map((x, i) => h[i] === l[i] ? 0 : ((x - l[i]) - (h[i] - x)) / (h[i] - l[i]) * v[i]);
+    const a = sma(mfv, n), b = sma(v, n); return a.map((x, i) => b[i] ? x / b[i] : 0);
+  }
+  function vwapDaily(bars) { // anchored to each UTC day, with 1σ/2σ bands
+    const len = bars.length, vw = arr(len), up1 = arr(len), lo1 = arr(len), up2 = arr(len), lo2 = arr(len);
+    let day = -1, pv = 0, vv = 0, p2v = 0;
+    for (let i = 0; i < len; i++) {
+      const b = bars[i], d = Math.floor(b.t / 86400000);
+      if (d !== day) { day = d; pv = 0; vv = 0; p2v = 0; }
+      const tp = (b.h + b.l + b.c) / 3, vol = b.v > 0 ? b.v : 1;
+      pv += tp * vol; vv += vol; p2v += tp * tp * vol;
+      const m = pv / vv, sd = Math.sqrt(Math.max(0, p2v / vv - m * m));
+      vw[i] = m; up1[i] = m + sd; lo1[i] = m - sd; up2[i] = m + 2 * sd; lo2[i] = m - 2 * sd;
+    }
+    return { vwap: vw, up1, lo1, up2, lo2 };
+  }
+  function choppiness(h, l, c, n = 14) {
+    const tr = trueRange(h, l, c), hh = highest(h, n), ll = lowest(l, n), out = arr(c.length);
+    for (let i = n; i < c.length; i++) { let s = 0; for (let j = i - n + 1; j <= i; j++) s += tr[j]; const r = hh[i] - ll[i]; out[i] = r > 0 ? 100 * Math.log10(s / r) / Math.log10(n) : 50; }
+    return out;
+  }
+  function efficiencyRatio(c, n = 10) {
+    return c.map((v, i) => { if (i < n) return N; let p = 0; for (let j = i - n + 1; j <= i; j++) p += Math.abs(c[j] - c[j - 1]); return p === 0 ? 0 : Math.abs(v - c[i - n]) / p; });
+  }
+  function donchian(h, l, n = 20) { return { upper: highest(h, n), lower: lowest(l, n) }; }
+
+  /* ---- Structure ---- */
+  function swings(h, l, left = 3, right = 3) {
+    const out = [];
+    for (let i = left; i < h.length - right; i++) {
+      let isH = true, isL = true;
+      for (let j = i - left; j <= i + right; j++) { if (j === i) continue; if (h[j] >= h[i]) isH = false; if (l[j] <= l[i]) isL = false; }
+      if (isH) out.push({ i, type: 'H', price: h[i] });
+      if (isL) out.push({ i, type: 'L', price: l[i] });
+    }
+    return out;
+  }
+  /* Market structure with BOS (continuation) and CHoCH (change of character) by close beyond last swing */
+  function marketStructure(bars, sw) {
+    let trend = 0, lastH = null, lastL = null; const events = [];
+    const highs = sw.filter(s => s.type === 'H'), lows = sw.filter(s => s.type === 'L');
+    let hi = 0, li = 0;
+    for (let i = 0; i < bars.length; i++) {
+      // pivots become known `right` bars later; swings list already confirmed — admit when index passed
+      while (hi < highs.length && highs[hi].i + 3 <= i) { lastH = highs[hi]; hi++; }
+      while (li < lows.length && lows[li].i + 3 <= i) { lastL = lows[li]; li++; }
+      const c = bars[i].c;
+      if (lastH && c > lastH.price && !lastH.broken) { lastH.broken = true; events.push({ i, kind: trend === -1 ? 'CHoCH' : 'BOS', dir: 1, level: lastH.price }); trend = 1; }
+      if (lastL && c < lastL.price && !lastL.broken) { lastL.broken = true; events.push({ i, kind: trend === 1 ? 'CHoCH' : 'BOS', dir: -1, level: lastL.price }); trend = -1; }
+    }
+    // swing sequence label
+    const lh = highs.slice(-2), ll = lows.slice(-2); let seq = 'mixed';
+    if (lh.length === 2 && ll.length === 2) {
+      if (lh[1].price > lh[0].price && ll[1].price > ll[0].price) seq = 'HH/HL';
+      else if (lh[1].price < lh[0].price && ll[1].price < ll[0].price) seq = 'LH/LL';
+    }
+    return { trend, events, seq };
+  }
+  function fairValueGaps(bars, maxAge = 120) {
+    const out = [], start = Math.max(2, bars.length - maxAge);
+    for (let i = start; i < bars.length; i++) {
+      const a = bars[i - 2], c = bars[i];
+      if (c.l > a.h) out.push({ i, dir: 1, top: c.l, bottom: a.h });
+      if (c.h < a.l) out.push({ i, dir: -1, top: a.l, bottom: c.h });
+    }
+    // drop filled gaps
+    return out.filter(g => { for (let j = g.i + 1; j < bars.length; j++) { if (g.dir === 1 && bars[j].l <= g.bottom) return false; if (g.dir === -1 && bars[j].h >= g.top) return false; } return true; });
+  }
+  function volumeProfile(bars, bins = 48) {
+    if (!bars.length) return null;
+    const lo = Math.min(...bars.map(b => b.l)), hi = Math.max(...bars.map(b => b.h)); if (hi <= lo) return null;
+    const step = (hi - lo) / bins, vol = arr(bins, 0);
+    for (const b of bars) {
+      const v = b.v > 0 ? b.v : 1, a = Math.max(0, Math.floor((b.l - lo) / step)), z = Math.min(bins - 1, Math.floor((b.h - lo) / step));
+      for (let k = a; k <= z; k++) vol[k] += v / (z - a + 1);
+    }
+    let poc = 0; for (let k = 1; k < bins; k++) if (vol[k] > vol[poc]) poc = k;
+    const total = vol.reduce((s, x) => s + x, 0); let inside = vol[poc], lo_i = poc, hi_i = poc;
+    while (inside < 0.7 * total && (lo_i > 0 || hi_i < bins - 1)) {
+      const dn = lo_i > 0 ? vol[lo_i - 1] : -1, up = hi_i < bins - 1 ? vol[hi_i + 1] : -1;
+      if (up >= dn) { hi_i++; inside += vol[hi_i]; } else { lo_i--; inside += vol[lo_i]; }
+    }
+    const mid = k => lo + (k + 0.5) * step;
+    return { poc: mid(poc), vah: lo + (hi_i + 1) * step, val: lo + lo_i * step, bins: vol.map((v, k) => ({ price: mid(k), v })) };
+  }
+  /* Regular divergence between price swings and an oscillator */
+  function divergence(bars, osc, sw, lookback = 60) {
+    const n = bars.length, recentH = sw.filter(s => s.type === 'H' && s.i > n - lookback).slice(-2), recentL = sw.filter(s => s.type === 'L' && s.i > n - lookback).slice(-2);
+    let bear = false, bull = false;
+    if (recentH.length === 2 && isNum(osc[recentH[0].i]) && isNum(osc[recentH[1].i]) && recentH[1].price > recentH[0].price && osc[recentH[1].i] < osc[recentH[0].i]) bear = recentH[1].i;
+    if (recentL.length === 2 && isNum(osc[recentL[0].i]) && isNum(osc[recentL[1].i]) && recentL[1].price < recentL[0].price && osc[recentL[1].i] > osc[recentL[0].i]) bull = recentL[1].i;
+    return { bull, bear };
+  }
+  function pivotsClassic(prev) { // from previous day bar {h,l,c}
+    const P = (prev.h + prev.l + prev.c) / 3, r = prev.h - prev.l;
+    return { P, R1: 2 * P - prev.l, S1: 2 * P - prev.h, R2: P + r, S2: P - r, R3: prev.h + 2 * (P - prev.l), S3: prev.l - 2 * (prev.h - P) };
+  }
+  /* Aggregate bars to a larger timeframe (ms) — aligned to UTC boundaries */
+  function aggregate(bars, ms) {
+    const out = []; let cur = null;
+    for (const b of bars) {
+      const k = Math.floor(b.t / ms) * ms;
+      if (!cur || cur.t !== k) { if (cur) out.push(cur); cur = { t: k, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v || 0, tb: b.tb || 0, hasFlow: !!b.hasFlow, n: 1 }; }
+      else { cur.h = Math.max(cur.h, b.h); cur.l = Math.min(cur.l, b.l); cur.c = b.c; cur.v += b.v || 0; cur.tb += b.tb || 0; cur.n++; }
+    }
+    if (cur) out.push(cur); return out;
+  }
+
+  root.MGI = { isNum, sma, ema, rma, wma, hma, stdev, highest, lowest, trueRange, atr, rsi, macd, stoch, stochRsi, adx, bollinger, keltner, linregSeries, squeeze, supertrend, ichimoku, cci, williamsR, roc, waveTrend, obv, mfi, cmf, vwapDaily, choppiness, efficiencyRatio, donchian, swings, marketStructure, fairValueGaps, volumeProfile, divergence, pivotsClassic, aggregate };
+})(typeof window !== 'undefined' ? window : globalThis);
+/* Metal Guardian Pro V5 — Analysis engine.
+   Multi-timeframe confluence (30+ indicators), S/R zone clustering, probabilistic projection,
+   momentum-shift detection, order-flow interpretation, news fusion and a live self-backtest. */
+(function (root) {
+  'use strict';
+  const I = root.MGI, isNum = I.isNum;
+  const clamp = (x, a = -1, b = 1) => Math.max(a, Math.min(b, x));
+  const TF_MS = { '1m': 60e3, '5m': 300e3, '15m': 900e3, '1h': 3600e3, '4h': 14400e3, '1d': 86400e3 };
+  const TF_WEIGHT = { '5m': 0.15, '15m': 0.30, '1h': 0.35, '4h': 0.20 };
+  const SYMBOL_CFG = {
+    XAU: { name: 'Gold', dp: 2, round: [10, 50], minTick: 0.01 },
+    XAG: { name: 'Silver', dp: 3, round: [0.25, 1], minTick: 0.001 }
+  };
+
+  /* ---------- per-timeframe computation ---------- */
+  function computeTF(bars, tf) {
+    const o = bars.map(b => b.o), h = bars.map(b => b.h), l = bars.map(b => b.l), c = bars.map(b => b.c), v = bars.map(b => b.v || 0);
+    const hasVol = v.filter(x => x > 0).length > bars.length * 0.8;
+    const hasFlow = hasVol && bars.filter(b => b.hasFlow).length > bars.length * 0.8;
+    const delta = bars.map(b => b.hasFlow ? 2 * b.tb - b.v : 0);
+    let run = 0; const cvd = delta.map(d => (run += d));
+    const sw = I.swings(h, l, 3, 3);
+    const S = {
+      tf, bars, o, h, l, c, v, hasVol, hasFlow, delta, cvd, sw,
+      ema9: I.ema(c, 9), ema21: I.ema(c, 21), ema50: I.ema(c, 50), ema200: I.ema(c, 200), hma: I.hma(c, 55),
+      atr: I.atr(h, l, c, 14), rsi: I.rsi(c, 14), macd: I.macd(c), stochRsi: I.stochRsi(c), adx: I.adx(h, l, c, 14),
+      bb: I.bollinger(c, 20, 2), sq: I.squeeze(h, l, c, 20), st: I.supertrend(h, l, c, 10, 3), ichi: I.ichimoku(h, l),
+      cci: I.cci(h, l, c, 20), wr: I.williamsR(h, l, c, 14), roc: I.roc(c, 10), wt: I.waveTrend(h, l, c), lr: I.linregSeries(c, 20),
+      chop: I.choppiness(h, l, c, 14), er: I.efficiencyRatio(c, 10), don: I.donchian(h, l, 20),
+      obv: hasVol ? I.obv(c, v) : null, mfi: hasVol ? I.mfi(h, l, c, v, 14) : null, cmf: hasVol ? I.cmf(h, l, c, v, 20) : null,
+      volSma: I.sma(v, 20), vwap: I.vwapDaily(bars), ms: null
+    };
+    S.ms = structureSeries(bars, sw);
+    S.obvSlope = S.obv ? I.linregSeries(S.obv, 14).slope : null;
+    S.cvdSlope = hasFlow ? I.linregSeries(cvd, 14).slope : null;
+    S.bbwRank = rankSeries(S.bb.width, 120);
+    S.last = lastClosed(bars);
+    return S;
+  }
+  function lastClosed(bars) { const n = bars.length; return n && bars[n - 1].closed === false ? n - 2 : n - 1; }
+  function rankSeries(src, n) { return src.map((x, i) => { if (!isNum(x) || i < n) return NaN; let c = 0; for (let j = i - n + 1; j <= i; j++) if (src[j] <= x) c++; return c / n; }); }
+  function structureSeries(bars, sw) {
+    const ms = I.marketStructure(bars, sw.map(s => ({ ...s })));
+    const trend = new Array(bars.length).fill(0); let t = 0, k = 0;
+    for (let i = 0; i < bars.length; i++) { while (k < ms.events.length && ms.events[k].i <= i) { t = ms.events[k].dir; k++; } trend[i] = t; }
+    return { ...ms, trendArr: trend };
+  }
+  function swingSeqAt(S, i) {
+    const known = S.sw.filter(s => s.i + 3 <= i); const H = known.filter(s => s.type === 'H').slice(-2), L = known.filter(s => s.type === 'L').slice(-2);
+    if (H.length < 2 || L.length < 2) return 0;
+    if (H[1].price > H[0].price && L[1].price > L[0].price) return 1;
+    if (H[1].price < H[0].price && L[1].price < L[0].price) return -1;
+    return 0;
+  }
+  function regimeAt(S, i) {
+    const adx = S.adx.adx[i], chop = S.chop[i], er = S.er[i];
+    if (!isNum(adx)) return 'UNKNOWN';
+    if (adx >= 25 && (er >= 0.3 || chop < 45)) return 'TREND';
+    if (adx < 20 && chop > 58) return 'RANGE';
+    if (S.sq.on[i] === true) return 'COMPRESSION';
+    return 'TRANSITION';
+  }
+
+  /* ---------- indicator votes at bar i ---------- */
+  function scoreAt(S, i, withVotes = false) {
+    const c = S.c[i], a = S.atr[i]; if (!isNum(a) || a <= 0) return null;
+    const regime = regimeAt(S, i), range = regime === 'RANGE';
+    const votes = []; const add = (cat, name, v, w = 1, text = '') => { if (isNum(v)) votes.push({ cat, name, v: clamp(v), w, text }); };
+    // TREND
+    const e9 = S.ema9[i], e21 = S.ema21[i], e50 = S.ema50[i], e200 = S.ema200[i];
+    if (isNum(e50)) add('trend', 'EMA 9/21/50 stack', c > e21 && e21 > e50 ? 1 : c < e21 && e21 < e50 ? -1 : (c > e50 ? 0.35 : -0.35), 1.2, `9 ${fx(e9)} · 21 ${fx(e21)} · 50 ${fx(e50)}`);
+    if (isNum(e200)) add('trend', 'EMA 200 filter', clamp((c - e200) / (2 * a)), 0.8, `EMA200 ${fx(e200)}`);
+    if (S.st.dir[i]) add('trend', 'Supertrend (10,3)', S.st.dir[i], 1.2, `line ${fx(S.st.line[i])}`);
+    const sa = S.ichi.spanA[i], sb = S.ichi.spanB[i];
+    if (isNum(sa) && isNum(sb)) { const top = Math.max(sa, sb), bot = Math.min(sa, sb); add('trend', 'Ichimoku cloud', (c > top ? 0.7 : c < bot ? -0.7 : 0) + (S.ichi.tenkan[i] > S.ichi.kijun[i] ? 0.3 : -0.3), 1, `cloud ${fx(bot)}–${fx(top)}`); }
+    if (isNum(S.hma[i]) && isNum(S.hma[i - 3])) add('trend', 'Hull MA 55 slope', clamp((S.hma[i] - S.hma[i - 3]) / (0.3 * a)), 0.8);
+    const dip = S.adx.plusDI[i], dim = S.adx.minusDI[i], adx = S.adx.adx[i];
+    if (isNum(adx)) add('trend', 'ADX / DMI', clamp((dip - dim) / Math.max(1, dip + dim) * 2.5) * Math.min(1, adx / 25), 1, `ADX ${fx(adx, 1)} · +DI ${fx(dip, 1)} −DI ${fx(dim, 1)}`);
+    if (isNum(S.lr.slope[i])) add('trend', 'Linear regression 20', clamp(S.lr.slope[i] * 20 / (2 * a)) * (0.5 + 0.5 * S.lr.r2[i]), 0.8, `R² ${fx(S.lr.r2[i], 2)}`);
+    // MOMENTUM (mean-reverting interpretation in ranges)
+    const r = S.rsi[i];
+    if (isNum(r)) add('momentum', 'RSI 14', range ? (r > 70 ? -0.8 : r < 30 ? 0.8 : (r - 50) / 40) : clamp((r - 50) / 20) * (r > 80 || r < 20 ? 0.5 : 1), 1, fx(r, 1));
+    const hist = S.macd.hist[i], hp = S.macd.hist[i - 1];
+    if (isNum(hist) && isNum(hp)) add('momentum', 'MACD 12/26/9', clamp(hist / (0.15 * a)) * 0.7 + Math.sign(hist - hp) * 0.3, 1.1, `hist ${fx(hist, 3)}`);
+    const sk = S.stochRsi.k[i], sd = S.stochRsi.d[i];
+    if (isNum(sk) && isNum(sd)) add('momentum', 'Stoch RSI', (sk > sd ? 0.5 : -0.5) + (range ? (sk > 85 ? -0.5 : sk < 15 ? 0.5 : 0) : (sk - 50) / 100), 0.7, `K ${fx(sk, 0)} D ${fx(sd, 0)}`);
+    const w1 = S.wt.wt1[i], w2 = S.wt.wt2[i];
+    if (isNum(w1) && isNum(w2)) add('momentum', 'WaveTrend', (w1 > w2 ? 0.6 : -0.6) + (w1 > 60 ? -0.3 : w1 < -60 ? 0.3 : clamp(w1 / 120)), 0.9, `${fx(w1, 1)} / ${fx(w2, 1)}`);
+    if (isNum(S.cci[i])) add('momentum', 'CCI 20', range ? -clamp(S.cci[i] / 200) : clamp(S.cci[i] / 150), 0.6, fx(S.cci[i], 0));
+    if (isNum(S.wr[i])) add('momentum', 'Williams %R', range ? -clamp((S.wr[i] + 50) / 40) : clamp((S.wr[i] + 50) / 40), 0.5, fx(S.wr[i], 0));
+    const sm = S.sq.mom[i], smp = S.sq.mom[i - 1];
+    if (isNum(sm) && isNum(smp)) add('momentum', 'Squeeze momentum', clamp(sm / (0.5 * a)) * 0.6 + Math.sign(sm - smp) * 0.4, 0.9, S.sq.on[i] ? 'squeeze ON' : 'released');
+    if (isNum(S.roc[i])) add('momentum', 'ROC 10', clamp(S.roc[i] / (100 * 1.5 * a / c)), 0.5);
+    // VOLUME / FLOW
+    if (S.hasVol) {
+      if (S.hasFlow && isNum(S.cvdSlope[i])) add('volume', 'CVD (taker delta)', clamp(S.cvdSlope[i] / Math.max(1e-9, S.volSma[i] * 0.25)), 1.3, `slope ${fx(S.cvdSlope[i], 1)}/bar`);
+      if (S.obvSlope && isNum(S.obvSlope[i])) add('volume', 'OBV trend', clamp(S.obvSlope[i] / Math.max(1e-9, S.volSma[i] * 0.3)), 0.7);
+      if (S.mfi && isNum(S.mfi[i])) add('volume', 'MFI 14', range ? (S.mfi[i] > 80 ? -0.7 : S.mfi[i] < 20 ? 0.7 : (S.mfi[i] - 50) / 50) : clamp((S.mfi[i] - 50) / 25), 0.8, fx(S.mfi[i], 0));
+      if (S.cmf && isNum(S.cmf[i])) add('volume', 'Chaikin money flow', clamp(S.cmf[i] * 5), 0.8, fx(S.cmf[i], 3));
+    }
+    const vw = S.vwap.vwap[i], up1 = S.vwap.up1[i];
+    if (isNum(vw) && up1 > vw) add('volume', 'VWAP (daily)', clamp((c - vw) / (up1 - vw)), 1, `VWAP ${fx(vw)}`);
+    // STRUCTURE
+    add('structure', 'BOS / CHoCH', S.ms.trendArr[i], 1.2);
+    add('structure', 'Swing sequence', swingSeqAt(S, i) * 0.8, 1);
+    const du = S.don.upper[i], dl = S.don.lower[i];
+    if (isNum(du) && du > dl) add('structure', 'Donchian position', clamp((c - (du + dl) / 2) / ((du - dl) / 2)), 0.6);
+
+    const cats = {}; for (const cat of ['trend', 'momentum', 'volume', 'structure']) { const vs = votes.filter(x => x.cat === cat); const w = vs.reduce((s, x) => s + x.w, 0); cats[cat] = w ? vs.reduce((s, x) => s + x.v * x.w, 0) / w : null; }
+    const cw = range ? { trend: 0.2, momentum: 0.35, volume: 0.25, structure: 0.2 } : { trend: 0.35, momentum: 0.25, volume: 0.2, structure: 0.2 };
+    let tot = 0, ws = 0; for (const k in cw) if (cats[k] !== null) { tot += cats[k] * cw[k]; ws += cw[k]; }
+    const score = ws ? tot / ws : 0;
+    const agree = votes.length ? votes.filter(x => Math.sign(x.v) === Math.sign(score) && Math.abs(x.v) > 0.1).length / votes.length : 0;
+    return { score, cats, regime, agree, votes: withVotes ? votes : undefined, nVotes: votes.length };
+  }
+
+  /* ---------- support / resistance zones ---------- */
+  function buildZones(ctx) {
+    const { tfs, price, sym, book } = ctx, cfg = SYMBOL_CFG[sym];
+    const a1h = tfs['1h'] ? tfs['1h'].atr[tfs['1h'].last] : NaN, a15 = tfs['15m'] ? tfs['15m'].atr[tfs['15m'].last] : NaN;
+    const tol = isNum(a1h) ? 0.3 * a1h : isNum(a15) ? 0.6 * a15 : price * 0.0015;
+    const cand = []; const add = (p, w, src) => { if (isNum(p) && p > 0 && Math.abs(p - price) / price < 0.06) cand.push({ p, w, src }); };
+    for (const [tf, w] of [['15m', 1], ['1h', 2], ['4h', 3]]) {
+      const S = tfs[tf]; if (!S) continue;
+      for (const s of S.sw.slice(-40)) {
+        let touches = 0; for (let j = Math.max(0, S.bars.length - 200); j < S.bars.length; j++) if (Math.abs(S.h[j] - s.price) < tol * 0.6 || Math.abs(S.l[j] - s.price) < tol * 0.6) touches++;
+        add(s.price, w * (1 + Math.min(touches, 6) * 0.15), `${tf} swing ${s.type === 'H' ? 'high' : 'low'}`);
+      }
+      for (const g of I.fairValueGaps(S.bars, 80).slice(-6)) { add(g.top, w * 0.6, `${tf} FVG`); add(g.bottom, w * 0.6, `${tf} FVG`); }
+    }
+    const H = tfs['1h'];
+    if (H) {
+      const days = I.aggregate(H.bars, TF_MS['1d']); const today = Math.floor(Date.now() / 864e5) * 864e5;
+      const done = days.filter(d => d.t < today);
+      if (done.length) {
+        const pd = done[done.length - 1], pv = I.pivotsClassic(pd);
+        add(pd.h, 3, 'Prev day high'); add(pd.l, 3, 'Prev day low');
+        for (const k of ['P', 'R1', 'R2', 'S1', 'S2']) add(pv[k], k === 'P' ? 2 : 1.6, `Daily pivot ${k}`);
+        const wk = done.slice(-5); if (wk.length >= 3) { add(Math.max(...wk.map(d => d.h)), 3, '5-day high'); add(Math.min(...wk.map(d => d.l)), 3, '5-day low'); }
+      }
+      const vp = I.volumeProfile(H.bars.slice(-120), 60);
+      if (vp) { add(vp.poc, 2.5, 'Volume POC (5d)'); add(vp.vah, 1.8, 'Value area high'); add(vp.val, 1.8, 'Value area low'); ctx.vp = vp; }
+    }
+    const M = tfs['15m'];
+    if (M) { const i = M.last; add(M.vwap.vwap[i], 1.5, 'Daily VWAP'); add(M.vwap.up2[i], 1.2, 'VWAP +2σ'); add(M.vwap.lo2[i], 1.2, 'VWAP −2σ'); }
+    for (const step of cfg.round) { const base = Math.floor(price / step) * step; for (let k = -3; k <= 4; k++) add(base + k * step, step === cfg.round[1] ? 1.6 : 0.6, `Round ${fx(base + k * step, cfg.dp)}`); }
+    if (book && book.walls) for (const w of book.walls) add(w.price, 1.5 + Math.min(2, w.mult / 3), `Order-book ${w.side} wall`);
+    cand.sort((x, y) => x.p - y.p);
+    const zones = [];
+    for (const c of cand) {
+      const z = zones[zones.length - 1];
+      if (z && c.p - z.hi <= tol) { z.items.push(c); z.hi = Math.max(z.hi, c.p); }
+      else zones.push({ lo: c.p, hi: c.p, items: [c] });
+    }
+    const out = zones.map(z => {
+      const w = z.items.reduce((s, x) => s + x.w, 0), mid = z.items.reduce((s, x) => s + x.p * x.w, 0) / w;
+      const src = [...new Set(z.items.map(x => x.src.replace(/^Round .*/, 'Round number')))];
+      return { mid, lo: Math.min(z.lo, mid - tol * 0.25), hi: Math.max(z.hi, mid + tol * 0.25), strength: w, sources: src };
+    }).filter(z => z.strength >= 2.2);
+    out.forEach(z => { z.stars = z.strength < 3.5 ? 1 : z.strength < 6 ? 2 : z.strength < 9 ? 3 : z.strength < 13 ? 4 : 5; });
+    const support = out.filter(z => z.hi < price).sort((a, b) => b.mid - a.mid).slice(0, 4);
+    const resistance = out.filter(z => z.lo > price).sort((a, b) => a.mid - b.mid).slice(0, 4);
+    const inside = out.find(z => z.lo <= price && z.hi >= price) || null;
+    return { support, resistance, inside, tol };
+  }
+
+  /* ---------- probability model ---------- */
+  const Phi = x => 0.5 * (1 + erf(x / Math.SQRT2));
+  function erf(x) { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; }
+  function touchProb(dist, mu, sig, T) { // P(max X_t >= dist) for X = mu t + sig W, dist > 0 (log space)
+    if (dist <= 0) return 1; const s = sig * Math.sqrt(T); if (s <= 0) return 0;
+    const ex = 2 * mu * dist / (sig * sig); const p = Phi((mu * T - dist) / s) + (ex > 50 ? 0 : Math.exp(ex) * Phi((-dist - mu * T) / s));
+    return clamp(p, 0, 1);
+  }
+  function etaMinutes(dist, mu, sig) { for (let t = 1; t <= 600; t += (t < 60 ? 1 : 5)) if (touchProb(dist, mu, sig, t) >= 0.5) return t; return null; }
+  function firstHitUp(r, s, mu, sig) { // log distances r>0 (up), s>0 (down); P(hit +r before −s)
+    if (Math.abs(mu) < 1e-12) return s / (r + s); const k = 2 * mu / (sig * sig);
+    const num = 1 - Math.exp(k * s), den = Math.exp(-k * r) - Math.exp(k * s); const p = num / den; return isNum(p) ? clamp(p, 0, 1) : (mu > 0 ? 1 : 0);
+  }
+  function volatility(S5) { // EWMA of 5m log returns → per-minute sigma
+    const c = S5.c, n = c.length; let v = NaN, lam = 0.96;
+    for (let i = Math.max(1, n - 300); i < n; i++) { const r = Math.log(c[i] / c[i - 1]); if (!isNum(r)) continue; v = isNum(v) ? lam * v + (1 - lam) * r * r : r * r; }
+    return Math.sqrt(v / 5);
+  }
+
+  /* ---------- trade odds: probability that target is hit before stop (drifted Brownian two-barrier) ---------- */
+  function sideOdds(dir, entry, stop, target, mu, sig) {
+    if (![entry, stop, target].every(isNum) || entry <= 0) return null;
+    const up = dir > 0 ? target : stop, dn = dir > 0 ? stop : target;
+    const r = Math.log(up / entry), s = Math.log(entry / dn); if (!(r > 0 && s > 0)) return null;
+    const pUp = firstHitUp(r, s, mu, sig), pWin = dir > 0 ? pUp : 1 - pUp;
+    const rr = Math.abs(target - entry) / Math.abs(entry - stop);
+    return { dir, entry, stop, target, pWin, rr, ev: pWin * rr - (1 - pWin) };
+  }
+  function tradeOdds(price, zones, a, mu, sig) {
+    // Stop: just beyond the nearest opposing zone, kept between 1.0 and 2.0 ATR(15m) (else a 1.5 ATR volatility stop).
+    // Target: first zone giving at least 1.2 R, else 2 R.
+    const pick = dir => {
+      const near = dir > 0 ? zones.support[0] : zones.resistance[0], ahead = dir > 0 ? zones.resistance : zones.support;
+      let d = near ? Math.abs(price - (dir > 0 ? near.lo - 0.3 * a : near.hi + 0.3 * a)) : 1.5 * a;
+      if (d < a) d = a; if (d > 2 * a) d = 1.5 * a;
+      const z = ahead.find(z => Math.abs((dir > 0 ? z.lo : z.hi) - price) >= 1.2 * d);
+      const target = z ? (dir > 0 ? z.lo : z.hi) : price + dir * 2 * d;
+      return sideOdds(dir, price, price - dir * d, target, mu, sig);
+    };
+    const buy = pick(1), sell = pick(-1);
+    let verdict = 'NO EDGE';
+    if (buy && sell) { const best = buy.ev >= sell.ev ? buy : sell; if (best.ev >= 0.08 && best.pWin >= 0.38) verdict = best.dir > 0 ? 'BUY' : 'SELL'; }
+    return { buy, sell, verdict };
+  }
+
+  /* ---------- self-backtest (15m component, walk-forward on loaded history) ---------- */
+  function selfTest(S, fwdBars = 4) {
+    const pairs = [], n = S.last; const start = Math.max(210, n - 450);
+    for (let i = start; i <= n - fwdBars; i++) { const s = scoreAt(S, i); if (!s) continue; pairs.push([s.score, Math.log(S.c[i + fwdBars] / S.c[i])]); }
+    if (pairs.length < 60) return { n: pairs.length, ok: false };
+    const sig = pairs.filter(p => Math.abs(p[0]) >= 0.25), hits = sig.filter(p => Math.sign(p[0]) === Math.sign(p[1])).length;
+    const sxy = pairs.reduce((s, p) => s + p[0] * p[1], 0), sxx = pairs.reduce((s, p) => s + p[0] * p[0], 0);
+    const mx = pairs.reduce((s, p) => s + p[0], 0) / pairs.length, my = pairs.reduce((s, p) => s + p[1], 0) / pairs.length;
+    let cov = 0, vx = 0, vy = 0; for (const [x, y] of pairs) { cov += (x - mx) * (y - my); vx += (x - mx) ** 2; vy += (y - my) ** 2; }
+    return { ok: true, n: pairs.length, signals: sig.length, hitRate: sig.length ? hits / sig.length : null, ic: vx && vy ? cov / Math.sqrt(vx * vy) : 0, beta: sxx ? sxy / sxx : 0, horizonMin: fwdBars * 15 };
+  }
+
+  /* ---------- flow interpretation ---------- */
+  function flowRead(ctx) {
+    const S = ctx.tfs['5m'], out = { available: false };
+    if (S && S.hasFlow) {
+      const n = S.last, k = Math.min(24, n); let d = 0, v = 0; for (let i = n - k + 1; i <= n; i++) { d += S.delta[i]; v += S.v[i]; }
+      out.available = true; out.deltaRatio = v ? d / v : 0; out.buyPct = v ? 50 * (1 + d / v) : 50;
+      const rv = S.v[n] / S.volSma[n]; out.rvol = isNum(rv) ? rv : null;
+      const pc = S.c[n] - S.c[n - k + 1]; out.cvdDiv = Math.sign(pc) !== Math.sign(d) && Math.abs(pc) > 0.3 * S.atr[n] ? (pc > 0 ? 'bearish' : 'bullish') : null;
+    }
+    if (ctx.book) { out.bookImb = ctx.book.imbalance; out.bookBid = ctx.book.bidVol; out.bookAsk = ctx.book.askVol; }
+    if (ctx.oi && ctx.oi.length > 6) {
+      const a = ctx.oi[ctx.oi.length - 7], b = ctx.oi[ctx.oi.length - 1]; const oiCh = (b.oi - a.oi) / a.oi; const pCh = S ? (S.c[S.last] - S.c[Math.max(0, S.last - 6)]) : 0;
+      out.oiChangePct = oiCh * 100;
+      out.oiRead = oiCh > 0.002 ? (pCh > 0 ? 'New longs entering (bullish conviction)' : 'New shorts entering (bearish conviction)') : oiCh < -0.002 ? (pCh > 0 ? 'Short covering rally (weaker, may fade)' : 'Long liquidation (selling exhaustion possible)') : 'Open interest flat';
+    }
+    if (ctx.takerRatio) out.takerRatio = ctx.takerRatio;
+    let sc = 0, w = 0; if (out.available) { sc += clamp(out.deltaRatio * 4) * 2; w += 2; } if (isNum(out.bookImb)) { sc += clamp(out.bookImb * 2) * 1; w += 1; }
+    out.score = w ? sc / w : null; out.control = out.score === null ? 'Not verified' : out.score > 0.2 ? 'Buyers in control' : out.score < -0.2 ? 'Sellers in control' : 'Balanced / contested';
+    return out;
+  }
+
+  /* ---------- event detection ---------- */
+  function detectEvents(ctx, prevSnaps) {
+    const ev = []; const push = (type, dir, sev, tf, text, t) => ev.push({ key: `${type}:${tf}:${t}`, type, dir, sev, tf, text, t });
+    for (const tf of ['5m', '15m', '1h']) {
+      const S = ctx.tfs[tf]; if (!S) continue; const i = S.last, t = S.bars[i].t, p = i - 1;
+      if (S.st.dir[i] && S.st.dir[p] && S.st.dir[i] !== S.st.dir[p]) push('SUPERTREND_FLIP', S.st.dir[i], tf === '5m' ? 1 : 2, tf, `Supertrend flipped ${S.st.dir[i] > 0 ? 'BULLISH' : 'BEARISH'} on ${tf}`, t);
+      const h0 = S.macd.hist[i], h1 = S.macd.hist[p]; if (isNum(h0) && isNum(h1) && Math.sign(h0) !== Math.sign(h1)) push('MACD_CROSS', Math.sign(h0), tf === '5m' ? 1 : 2, tf, `MACD momentum crossed ${h0 > 0 ? 'UP' : 'DOWN'} on ${tf}`, t);
+      if (S.ema9[i] > S.ema21[i] !== S.ema9[p] > S.ema21[p]) push('EMA_CROSS', S.ema9[i] > S.ema21[i] ? 1 : -1, 1, tf, `EMA 9/21 ${S.ema9[i] > S.ema21[i] ? 'golden' : 'death'} cross on ${tf}`, t);
+      if (S.sq.on[p] === true && S.sq.on[i] === false) push('SQUEEZE_FIRE', Math.sign(S.sq.mom[i]), 3, tf, `Volatility squeeze FIRED ${S.sq.mom[i] > 0 ? 'upward' : 'downward'} on ${tf} — expansion likely`, t);
+      for (const e of S.ms.events.filter(e => e.i === i)) push(e.kind, e.dir, e.kind === 'CHoCH' ? 3 : 2, tf, `${e.kind === 'CHoCH' ? 'CHANGE OF CHARACTER' : 'Break of structure'} ${e.dir > 0 ? 'UP' : 'DOWN'} through ${fx(e.level, SYMBOL_CFG[ctx.sym].dp)} (${tf})`, t);
+      if (S.hasVol && S.v[i] > 2.5 * S.volSma[i]) push('VOLUME_SPIKE', Math.sign(S.c[i] - S.o[i]), 2, tf, `Volume spike ${fx(S.v[i] / S.volSma[i], 1)}× average on ${tf} (${S.c[i] >= S.o[i] ? 'buy' : 'sell'} candle)`, t);
+      const range = S.h[i] - S.l[i]; if (range > 2.2 * S.atr[p]) push('RANGE_EXPANSION', Math.sign(S.c[i] - S.o[i]), 2, tf, `Wide-range candle ${fx(range / S.atr[p], 1)}× ATR on ${tf}`, t);
+      if (tf !== '5m') {
+        const dv = I.divergence(S.bars.slice(0, i + 1), S.rsi, S.sw.filter(s => s.i + 3 <= i), 60);
+        if (dv.bear !== false && i - dv.bear <= 6) push('RSI_DIV', -1, 2, tf, `Bearish RSI divergence on ${tf}`, S.bars[dv.bear].t);
+        if (dv.bull !== false && i - dv.bull <= 6) push('RSI_DIV', 1, 2, tf, `Bullish RSI divergence on ${tf}`, S.bars[dv.bull].t);
+      }
+    }
+    const M = ctx.tfs['15m'];
+    if (M && ctx.zones) {
+      const i = M.last, c = M.c[i], pc = M.c[i - 1], t = M.bars[i].t;
+      for (const z of ctx.zones.resistance.concat(ctx.zones.support, ctx.zones.inside ? [ctx.zones.inside] : [])) {
+        if (pc <= z.hi && c > z.hi + 0.1 * M.atr[i]) push('ZONE_BREAK', 1, z.stars >= 3 ? 3 : 2, '15m', `Closed ABOVE ${z.stars}★ zone ${fx(z.lo, 2)}–${fx(z.hi, 2)} (breakout)`, t);
+        if (pc >= z.lo && c < z.lo - 0.1 * M.atr[i]) push('ZONE_BREAK', -1, z.stars >= 3 ? 3 : 2, '15m', `Closed BELOW ${z.stars}★ zone ${fx(z.lo, 2)}–${fx(z.hi, 2)} (breakdown)`, t);
+      }
+    }
+    if (ctx.macro && ctx.macro.dxy && Math.abs(ctx.macro.dxy.z1) >= 2.2 && !ctx.macro.dxy.stale) push('DOLLAR_MOVE', -Math.sign(ctx.macro.dxy.z1), 2, 'MACRO', `US Dollar ${ctx.macro.dxy.z1 > 0 ? 'SPIKING' : 'DROPPING'} (${ctx.macro.dxy.ch1Pct > 0 ? '+' : ''}${fx(ctx.macro.dxy.ch1Pct, 2)}% in 1h) → ${ctx.macro.dxy.z1 > 0 ? 'headwind' : 'tailwind'} for metals`, Math.floor(Date.now() / 900e3) * 900e3);
+    if (ctx.flow && ctx.flow.cvdDiv) push('CVD_DIV', ctx.flow.cvdDiv === 'bullish' ? 1 : -1, 2, '5m', `Order-flow divergence: price vs CVD → ${ctx.flow.cvdDiv}`, Math.floor(Date.now() / 300e3) * 300e3);
+    const old = prevSnaps.find(s => Date.now() - s.time >= 10 * 60e3 && Date.now() - s.time <= 25 * 60e3);
+    if (old && Math.sign(old.composite) !== Math.sign(ctx.composite) && Math.abs(ctx.composite - old.composite) >= 0.3)
+      push('MOMENTUM_SHIFT', Math.sign(ctx.composite), 3, 'MTF', `MOMENTUM SHIFT: composite moved ${fx(old.composite * 100, 0)} → ${fx(ctx.composite * 100, 0)} in ${Math.round((Date.now() - old.time) / 60e3)} min`, Math.floor(Date.now() / 300e3) * 300e3);
+    return ev;
+  }
+
+  const BT_CACHE = {};
+  /* ---------- main analysis ---------- */
+  function analyze(input, prevSnaps = []) {
+    const { sym, bars, price, book, oi, takerRatio, news, spotRef, marketOpen, source, macro } = input;
+    const cfg = SYMBOL_CFG[sym], tfs = {}, quality = {};
+    for (const tf of ['1m', '5m', '15m', '1h', '4h']) {
+      const b = bars[tf]; quality[tf] = { count: b ? b.length : 0, ok: !!b && b.length >= (tf === '4h' ? 100 : 200) };
+      if (b && b.length >= 60) tfs[tf] = computeTF(b, tf);
+    }
+    const ctx = { sym, tfs, price, book, oi, takerRatio, macro };
+    const per = {}; let comp = 0, wsum = 0;
+    for (const tf of Object.keys(TF_WEIGHT)) { const S = tfs[tf]; if (!S || !quality[tf].ok) continue; const s = scoreAt(S, S.last, true); if (!s) continue; per[tf] = s; comp += s.score * TF_WEIGHT[tf]; wsum += TF_WEIGHT[tf]; }
+    const technical = wsum ? comp / wsum : 0;
+    const micro = tfs['1m'] ? scoreAt(tfs['1m'], tfs['1m'].last) : null;
+    const flow = flowRead(ctx); ctx.flow = flow;
+    // fusion: technical 80%, order flow 10%, news 10% (news weight scales with its confidence)
+    let composite = technical * 0.75, fw = 0.75;
+    if (flow.score !== null) { composite += flow.score * 0.1; fw += 0.1; }
+    const nb = news && isNum(news.bias) ? news.bias * (news.confidence || 0) : null;
+    if (nb !== null) { composite += nb * 0.1; fw += 0.1; }
+    if (macro && isNum(macro.score)) { composite += macro.score * 0.1; fw += 0.1; }
+    if (macro && macro.cotScore) { composite += macro.cotScore * 0.05; fw += 0.05; }
+    composite /= fw; ctx.composite = composite;
+    const tfSigns = Object.values(per).map(s => Math.sign(s.score)); const alignment = tfSigns.length ? Math.abs(tfSigns.reduce((a, b) => a + b, 0)) / tfSigns.length : 0;
+    const avgAgree = Object.values(per).reduce((s, x) => s + x.agree, 0) / Math.max(1, Object.keys(per).length);
+    const dataQ = (quality['15m'].ok ? 0.35 : 0) + (quality['1h'].ok ? 0.35 : 0) + (quality['5m'].ok ? 0.15 : 0) + (quality['4h'].ok ? 0.15 : 0);
+    let confidence = clamp((0.45 * alignment + 0.35 * avgAgree + 0.2 * Math.min(1, Math.abs(composite) * 2.5)) * dataQ, 0, 1);
+    if (marketOpen === false) confidence *= 0.6;
+    const regime = per['1h'] ? per['1h'].regime : per['15m'] ? per['15m'].regime : 'UNKNOWN';
+    const zones = tfs['1h'] || tfs['15m'] ? buildZones(ctx) : { support: [], resistance: [], inside: null, tol: 0 }; ctx.zones = zones;
+    // probability projection
+    let proj = null, bt = null;
+    if (tfs['5m'] && tfs['15m']) {
+      const key15 = sym + ':' + tfs['15m'].bars[tfs['15m'].last].t;
+      bt = BT_CACHE[key15] || (BT_CACHE[key15] = selfTest(tfs['15m']));
+      const sig = volatility(tfs['5m']); // per minute, log
+      // data-driven drift: beta from self-test when the edge is real, else conservative default
+      const h60 = sig * Math.sqrt(60);
+      const calibrated = bt.ok && bt.ic > 0.03 && bt.hitRate > 0.52;
+      let mu60 = calibrated ? bt.beta * (60 / bt.horizonMin) * composite : 0.2 * composite * h60;
+      mu60 = clamp(mu60, -0.5 * h60, 0.5 * h60); const mu = mu60 / 60;
+      const horizons = [15, 30, 60, 240].map(T => { const ctr = price * Math.exp(mu * T), s = sig * Math.sqrt(T); return { T, center: ctr, lo68: ctr * Math.exp(-s), hi68: ctr * Math.exp(s), lo90: ctr * Math.exp(-1.645 * s), hi90: ctr * Math.exp(1.645 * s), pUp: Phi(mu * T / s) }; });
+      const lvl = (z, dir) => { const d = Math.abs(Math.log((dir > 0 ? z.lo : z.hi) / price)), m = dir > 0 ? mu : -mu; return { ...z, dir, p15: touchProb(d, m, sig, 15), p60: touchProb(d, m, sig, 60), p240: touchProb(d, m, sig, 240), eta: etaMinutes(d, m, sig) }; };
+      const targetsUp = zones.resistance.map(z => lvl(z, 1)), targetsDn = zones.support.map(z => lvl(z, -1));
+      let race = null;
+      if (targetsUp[0] && targetsDn[0]) { const r = Math.log(targetsUp[0].lo / price), s = Math.log(price / targetsDn[0].hi); if (r > 0 && s > 0) race = { up: targetsUp[0], dn: targetsDn[0], pUpFirst: firstHitUp(r, s, mu, sig) }; }
+      proj = { sigmaMin: sig, mu, horizons, targetsUp, targetsDn, race, driftSource: calibrated ? 'self-calibrated' : 'conservative default' };
+    }
+    const events = detectEvents(ctx, prevSnaps);
+    const a15 = tfs['15m'] ? tfs['15m'].atr[tfs['15m'].last] : NaN;
+    const odds = proj && isNum(a15) ? tradeOdds(price, zones, a15, proj.mu, proj.sigmaMin) : null;
+    const plan = buildPlan({ sym, price, composite, confidence, regime, zones, tfs, quality, news, marketOpen, proj, flow, macro });
+    if (proj && plan.entry) { const o = sideOdds(plan.side === 'BUY' ? 1 : -1, plan.entry, plan.stop, plan.t1, proj.mu, proj.sigmaMin); if (o) { plan.pWin = o.pWin; plan.ev = o.ev; } }
+    return { sym, name: cfg.name, dp: cfg.dp, price, source, time: Date.now(), odds, macro, quality, per, micro, technical, composite, confidence, alignment, regime, zones, proj, backtest: bt, flow, events, plan, spotRef, marketOpen, tfs, vp: ctx.vp || null };
+  }
+
+  function buildPlan(x) {
+    const { price, composite, confidence, regime, zones, tfs, quality, news, marketOpen, proj, sym } = x, dp = SYMBOL_CFG[sym].dp;
+    const M = tfs['15m']; const a = M ? M.atr[M.last] : NaN; const reasons = [];
+    const res = { state: 'WAIT', side: null, headline: 'WAIT — no qualified setup', reasons, entry: null, stop: null, t1: null, t2: null, rr: null, trigger: null };
+    if (!quality['15m'].ok || !quality['1h'].ok || !isNum(a)) { reasons.push('Insufficient verified candle history (15m and 1h needed).'); return res; }
+    if (news && news.lock && news.lock.active) { res.state = 'NEWS LOCK'; res.headline = `NEWS LOCK — ${news.lock.title}`; reasons.push(`High-impact event ${news.lock.when}. Spreads widen and stops slip; no new positions.`); return res; }
+    if (marketOpen === false) reasons.push('Spot metals market is closed/thin — 24/7 perpetual prices can gap at the open.');
+    const side = composite >= 0.22 ? 'BUY' : composite <= -0.22 ? 'SELL' : null;
+    if (!side) { reasons.push(`Composite ${fx(composite * 100, 0)} is inside the neutral band (±22). Indicators disagree.`); if (regime === 'RANGE') reasons.push('Range regime: fade the edges only after rejection candles.'); return res; }
+    if (confidence < 0.42) { reasons.push(`Confidence ${fx(confidence * 100, 0)}% below 42% threshold — timeframes not aligned.`); res.headline = `${side === 'BUY' ? 'Bullish' : 'Bearish'} lean — not confirmed`; res.side = side; return res; }
+    const dir = side === 'BUY' ? 1 : -1, near = dir > 0 ? zones.support[0] : zones.resistance[0], opp = dir > 0 ? zones.resistance : zones.support;
+    let entry, stop, trigger;
+    if (near && Math.abs(price - (dir > 0 ? near.hi : near.lo)) <= 0.6 * a) { // pullback setup at zone
+      entry = price; stop = dir > 0 ? near.lo - 0.5 * a : near.hi + 0.5 * a; trigger = `${dir > 0 ? 'Bullish' : 'Bearish'} 5m close rejecting ${fx(near.lo, dp)}–${fx(near.hi, dp)}`;
+    } else if (opp[0]) { // breakout continuation
+      entry = dir > 0 ? opp[0].hi + 0.1 * a : opp[0].lo - 0.1 * a; stop = dir > 0 ? Math.max(entry - 1.5 * a, (near ? near.lo : entry - 2 * a)) : Math.min(entry + 1.5 * a, (near ? near.hi : entry + 2 * a));
+      trigger = `15m close ${dir > 0 ? 'above' : 'below'} ${fx(entry, dp)} (break of ${opp[0].stars}★ zone)`;
+    } else { entry = price; stop = price - dir * 1.5 * a; trigger = 'Momentum continuation — no nearby zone'; }
+    const tgt = (dir > 0 ? zones.resistance : zones.support).filter(z => dir > 0 ? z.lo > entry + 0.3 * a : z.hi < entry - 0.3 * a);
+    const t1 = tgt[0] ? (dir > 0 ? tgt[0].lo : tgt[0].hi) : entry + dir * 2 * a;
+    const t2 = tgt[1] ? (dir > 0 ? tgt[1].lo : tgt[1].hi) : t1 + dir * 1.5 * a;
+    const rr = Math.abs(t1 - entry) / Math.abs(entry - stop);
+    Object.assign(res, { side, entry, stop, t1, t2, rr, trigger });
+    if (rr < 1.3) { res.state = 'WAIT'; res.headline = `${side} bias, but reward:risk ${fx(rr, 2)} is poor`; reasons.push('Next opposing zone is too close to the entry. Wait for a cleaner level.'); return res; }
+    const soon = news && news.next ? (news.next.t - Date.now()) / 60e3 : null;
+    if (soon !== null && soon > 0 && soon <= 30) { res.state = 'NEWS SOON'; res.headline = `${side} setup — but ${news.next.title} in ${Math.ceil(soon)} min`; reasons.push('Wait for the release and the first 5–10 minutes of reaction; then re-check this plan.'); return res; }
+    res.state = `WATCH ${side}`; res.headline = `WATCH ${side} — conditional setup`;
+    if (soon !== null && soon > 30 && soon <= 120) reasons.push(`${news.next.title} in ${Math.round(soon)} min — consider smaller size or partial profits before it.`);
+    reasons.push(`Composite ${fx(composite * 100, 0)}, confidence ${fx(confidence * 100, 0)}%, regime ${regime}.`);
+    if (x.macro && isNum(x.macro.score) && Math.sign(x.macro.score) === -dir && Math.abs(x.macro.score) > 0.25) reasons.push(`Caution: ${x.macro.read} — against this ${side}.`);
+    if (proj) { const tp = (dir > 0 ? proj.targetsUp : proj.targetsDn)[0]; if (tp) reasons.push(`Model: ${fx(tp.p60 * 100, 0)}% chance to touch ${fx(dir > 0 ? tp.lo : tp.hi, dp)} within 1h${tp.eta ? `, median ETA ~${tp.eta} min` : ''}.`); }
+    return res;
+  }
+  function fx(x, d = 2) { return isNum(x) ? x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—'; }
+
+
+  /* ---------- trading sessions (local market hours, DST-aware) ---------- */
+  const SESSIONS = [
+    { key: 'syd', name: 'Sydney', tz: 'Australia/Sydney', open: 7, close: 16 },
+    { key: 'asia', name: 'Tokyo (Asian)', tz: 'Asia/Tokyo', open: 9, close: 18 },
+    { key: 'ldn', name: 'London', tz: 'Europe/London', open: 8, close: 17 },
+    { key: 'ny', name: 'New York', tz: 'America/New_York', open: 8, close: 17 }];
+  function localClock(tz, now) {
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: 'numeric', weekday: 'short', hour12: false }).formatToParts(new Date(now));
+    return { h: (+p.find(x => x.type === 'hour').value % 24) + (+p.find(x => x.type === 'minute').value) / 60, wd: p.find(x => x.type === 'weekday').value };
+  }
+  function sessions(now = Date.now()) {
+    const pk = localClock('Asia/Karachi', now).h;
+    const list = SESSIONS.map(s => {
+      const t = localClock(s.tz, now), off = ((t.h - pk) % 24 + 36) % 24 - 12;
+      const weekend = t.wd === 'Sat' || t.wd === 'Sun', open = !weekend && t.h >= s.open && t.h < s.close;
+      const pkOpen = ((s.open - off) % 24 + 24) % 24, pkClose = ((s.close - off) % 24 + 24) % 24;
+      const minsToClose = open ? Math.round((s.close - t.h) * 60) : null;
+      let minsToOpen = null; if (!open) { let d = s.open - t.h; if (d <= 0) d += 24; minsToOpen = Math.round(d * 60); }
+      return { ...s, open, pkOpen, pkClose, minsToClose, minsToOpen };
+    });
+    const on = list.filter(x => x.open), ldn = on.some(x => x.key === 'ldn'), ny = on.some(x => x.key === 'ny');
+    let activity, level;
+    if (ldn && ny) { activity = 'London + New York overlap — highest volume & volatility'; level = 3; }
+    else if (ny) { activity = 'New York session — high activity'; level = 2; }
+    else if (ldn) { activity = 'London session — high activity'; level = 2; }
+    else if (on.length) { activity = 'Asian / Pacific session — quieter, smaller moves'; level = 1; }
+    else { activity = 'Between sessions — thin market'; level = 0; }
+    const next = list.filter(x => !x.open).sort((a, b) => a.minsToOpen - b.minsToOpen)[0] || null;
+    return { list, on: on.map(x => x.name), activity, level, next };
+  }
+
+  /* ---------- SCALP analyzer: 1m / 3m / 5m, micro levels, 2–30 minute trades ---------- */
+  const SCALP_W = { '1m': 0.3, '3m': 0.35, '5m': 0.35 }, SCALP_ROUND = { XAU: 5, XAG: 0.05 };
+  function vol1m(S) { const c = S.c, n = c.length; let v = NaN; for (let i = Math.max(1, n - 240); i < n; i++) { const r = Math.log(c[i] / c[i - 1]); if (!isNum(r)) continue; v = isNum(v) ? 0.94 * v + 0.06 * r * r : r * r; } return Math.sqrt(v); }
+  function scalpZones(tfs, price, sym, a, book) {
+    const tol = 0.25 * a, cand = [], add = (p, w, src) => { if (isNum(p) && Math.abs(p - price) / price < 0.012) cand.push({ p, w, src }); };
+    for (const [tf, w] of [['1m', 1], ['3m', 1.5], ['5m', 2]]) { const S = tfs[tf]; if (!S) continue; for (const x of S.sw.slice(-30)) add(x.price, w, `${tf} swing ${x.type === 'H' ? 'high' : 'low'}`); }
+    const M = tfs['1m'], i = M.last; add(M.vwap.vwap[i], 2, 'VWAP'); add(M.vwap.up1[i], 1, 'VWAP +1σ'); add(M.vwap.lo1[i], 1, 'VWAP −1σ');
+    const F = tfs['5m']; if (F) { const b = F.bars.slice(-13, -1); if (b.length) { add(Math.max(...b.map(x => x.h)), 1.5, '1h high'); add(Math.min(...b.map(x => x.l)), 1.5, '1h low'); } const day = Math.floor(Date.now() / 864e5) * 864e5, td = F.bars.filter(x => x.t >= day); if (td.length > 3) { add(Math.max(...td.map(x => x.h)), 1.8, "Today's high"); add(Math.min(...td.map(x => x.l)), 1.8, "Today's low"); } }
+    const st = SCALP_ROUND[sym], base = Math.floor(price / st) * st; for (let k = -4; k <= 5; k++) add(base + k * st, 0.8, 'Round number');
+    if (book && book.walls) for (const w of book.walls) add(w.price, 1.5 + Math.min(2, w.mult / 3), `Order-book ${w.side} wall`);
+    cand.sort((x, y) => x.p - y.p); const zs = [];
+    for (const c of cand) { const z = zs[zs.length - 1]; if (z && c.p - z.hi <= tol) { z.items.push(c); z.hi = Math.max(z.hi, c.p); } else zs.push({ lo: c.p, hi: c.p, items: [c] }); }
+    const out = zs.map(z => { const w = z.items.reduce((s, x) => s + x.w, 0), mid = z.items.reduce((s, x) => s + x.p * x.w, 0) / w; return { mid, lo: z.lo, hi: z.hi, strength: w, stars: w < 2.5 ? 1 : w < 4 ? 2 : w < 6 ? 3 : w < 8 ? 4 : 5, sources: [...new Set(z.items.map(x => x.src))] }; }).filter(z => z.strength >= 1.8);
+    return { support: out.filter(z => z.hi < price).sort((a, b) => b.mid - a.mid).slice(0, 4), resistance: out.filter(z => z.lo > price).sort((a, b) => a.mid - b.mid).slice(0, 4) };
+  }
+  function analyzeScalp(input) {
+    const { sym, bars, price, book, news, marketOpen } = input, cfg = SYMBOL_CFG[sym], tfs = {};
+    for (const tf of ['1m', '3m', '5m']) if (bars[tf] && bars[tf].length >= 120) tfs[tf] = computeTF(bars[tf], tf);
+    if (!tfs['1m'] || !tfs['5m']) return { ok: false, reason: 'Scalp mode needs 1m and 5m candles from Binance (not available from this data source).' };
+    const per = {}; let tot = 0, ws = 0;
+    for (const tf in SCALP_W) { const S = tfs[tf]; if (!S) continue; const sc = scoreAt(S, S.last, true); if (!sc) continue; per[tf] = sc; tot += sc.score * SCALP_W[tf]; ws += SCALP_W[tf]; }
+    const tech = ws ? tot / ws : 0, M = tfs['1m'];
+    const flowWin = k => { let d = 0, v = 0; for (let i = M.last - k + 1; i <= M.last; i++) { d += M.delta[i]; v += M.v[i]; } return v ? d / v : 0; };
+    const f5 = M.hasFlow ? flowWin(5) : 0, f15 = M.hasFlow ? flowWin(15) : 0;
+    const flow = { available: M.hasFlow, buy5: 50 * (1 + f5), buy15: 50 * (1 + f15), book: book ? book.imbalance : null, rvol: M.v[M.last] / M.volSma[M.last] };
+    const flowScore = M.hasFlow ? clamp(f15 * 4) * 0.6 + clamp(f5 * 4) * 0.4 : 0;
+    const composite = M.hasFlow ? tech * 0.75 + flowScore * 0.2 + (book ? clamp(book.imbalance * 2) * 0.05 : 0) : tech;
+    const signs = Object.values(per).map(x => Math.sign(x.score)), alignment = signs.length ? Math.abs(signs.reduce((a, b) => a + b, 0)) / signs.length : 0;
+    const agree = Object.values(per).reduce((s, x) => s + x.agree, 0) / Math.max(1, Object.keys(per).length);
+    const session = sessions();
+    let confidence = clamp(0.5 * alignment + 0.3 * agree + 0.2 * Math.min(1, Math.abs(composite) * 2.5), 0, 1);
+    if (session.level <= 1) confidence *= 0.8; if (marketOpen === false) confidence *= 0.6;
+    const a = tfs['3m'] ? tfs['3m'].atr[tfs['3m'].last] : tfs['5m'].atr[tfs['5m'].last] * 0.75;
+    const zones = scalpZones(tfs, price, sym, a, book), sig = vol1m(M);
+    const mu = clamp(0.25 * composite * sig * Math.sqrt(15), -0.5 * sig * Math.sqrt(15), 0.5 * sig * Math.sqrt(15)) / 15;
+    const reasons = [], plan = { state: 'WAIT', side: null, reasons, headline: 'WAIT — no scalp setup' };
+    const res = { ok: true, sym, dp: cfg.dp, price, composite, confidence, alignment, per, flow, zones, session, atr: a, sigma: sig, plan, tfs, time: Date.now() };
+    const soon = news && news.next ? (news.next.t - Date.now()) / 60e3 : null;
+    if (news && news.lock && news.lock.active) { plan.state = 'NEWS LOCK'; plan.headline = `NEWS LOCK — ${news.lock.title}`; reasons.push('No scalps around high-impact news: spreads widen and stops slip.'); return res; }
+    if (soon !== null && soon > 0 && soon <= 20) { plan.state = 'NEWS SOON'; plan.headline = `${news.next.title} in ${Math.ceil(soon)} min — no new scalps`; reasons.push('Wait for the release and the first 5–10 minutes.'); return res; }
+    const side = composite >= 0.25 ? 'BUY' : composite <= -0.25 ? 'SELL' : null;
+    if (!side) { reasons.push(`Scalp score ${fx(composite * 100, 0)} is inside the neutral band (±25): 1m/3m/5m disagree.`); return res; }
+    const dir = side === 'BUY' ? 1 : -1, near = dir > 0 ? zones.support[0] : zones.resistance[0], opp = dir > 0 ? zones.resistance : zones.support;
+    let entry, stop, trigger;
+    if (near && Math.abs(price - (dir > 0 ? near.hi : near.lo)) <= 0.5 * a) { entry = price; stop = dir > 0 ? near.lo - 0.3 * a : near.hi + 0.3 * a; trigger = `Now — price at ${dir > 0 ? 'support' : 'resistance'} ${fx(near.lo, cfg.dp)}–${fx(near.hi, cfg.dp)}; confirm with a ${dir > 0 ? 'green' : 'red'} 1m candle`; }
+    else if (opp[0] && Math.abs((dir > 0 ? opp[0].hi : opp[0].lo) - price) <= 1.2 * a) { entry = dir > 0 ? opp[0].hi + 0.1 * a : opp[0].lo - 0.1 * a; stop = entry - dir * 1.2 * a; trigger = `1m close ${dir > 0 ? 'above' : 'below'} ${fx(entry, cfg.dp)} (micro breakout)`; }
+    else { entry = price; stop = price - dir * 1.2 * a; trigger = 'Momentum entry now — no nearby micro level'; }
+    let d = Math.abs(entry - stop); if (d < 0.8 * a) d = 0.8 * a; if (d > 1.8 * a) d = 1.8 * a; stop = entry - dir * d;
+    const tz = opp.filter(z => (dir > 0 ? z.lo - entry : entry - z.hi) >= 1.3 * d);
+    const t1 = tz[0] ? (dir > 0 ? tz[0].lo : tz[0].hi) : entry + dir * 1.8 * d, t2 = tz[1] ? (dir > 0 ? tz[1].lo : tz[1].hi) : t1 + dir * d;
+    const o = sideOdds(dir, entry, stop, t1, mu, sig); if (!o) { reasons.push('Could not price this scalp.'); return res; }
+    const eta = etaMinutes(Math.abs(Math.log(t1 / entry)), dir * mu, sig), timeStop = Math.max(5, Math.min(45, Math.round((eta || 30) * 1.5)));
+    const flowAgree = !M.hasFlow || (dir > 0 ? flow.buy15 >= 51 : flow.buy15 <= 49);
+    Object.assign(plan, { side, entry, stop, t1, t2, rr: o.rr, pWin: o.pWin, ev: o.ev, eta, timeStop, trigger });
+    reasons.push(`Scalp score ${fx(composite * 100, 0)}, confidence ${fx(confidence * 100, 0)}%, ${fx(o.pWin * 100, 0)}% target-before-stop (break-even ${fx(100 / (1 + o.rr), 0)}%).`);
+    reasons.push(`Expected to reach T1 in ~${eta || '30+'} min. Time-stop: exit if not at target within ${timeStop} min.`);
+    if (!flowAgree) reasons.push(`Order flow disagrees: only ${fx(flow.buy15, 0)}% buyers in last 15 min.`);
+    if (session.level <= 1) reasons.push(`${session.activity}: scalps are less reliable now.`);
+    if (confidence < 0.45 || o.ev < 0.1 || !flowAgree) { plan.state = 'WAIT'; plan.headline = `${side} lean — scalp not qualified${o.ev < 0.1 ? ` (edge ${fx(o.ev, 2)}R)` : ''}`; return res; }
+    plan.state = `SCALP ${side}`; plan.headline = `SCALP ${side} — ${fx(o.pWin * 100, 0)}% success, edge +${fx(o.ev, 2)}R`;
+    return res;
+  }
+
+  root.MGE = { sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
+})(typeof window !== 'undefined' ? window : globalThis);
+/* ===== Metal Guardian robot — runs on GitHub's servers (Actions) every ~10 minutes =====
+   1) Collects COMEX futures (≈ PMEX), Dollar Index, US 10Y, CFTC positioning, calendar and news → data/market.json (read by the app)
+   2) Runs the same analysis engine as the app on COMEX gold & silver
+   3) Sends phone alerts through ntfy (topic kept in the GitHub secret NTFY_TOPIC)
+   Alert memory is kept in data/state.json on the website so the same alert is not sent twice. */
+const fs = require('fs');
+const I = globalThis.MGI, E = globalThis.MGE;
+const TOPIC = (process.env.NTFY_TOPIC || '').trim(), SITE = (process.env.SITE_URL || '').replace(/\/?$/, '/');
+const OFFSET = { XAU: +process.env.PMEX_OFFSET || 0, XAG: +process.env.PMEX_OFFSET_SILVER || 0 };
+const UA = { 'User-Agent': 'Mozilla/5.0 (MetalGuardian robot)', Accept: '*/*' };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function get(url, type = 'json', tries = 3) {
+  let err; for (let k = 0; k < tries; k++) {
+    try { const r = await fetch(url, { headers: UA }); if (!r.ok) throw new Error('HTTP ' + r.status); return type === 'json' ? await r.json() : await r.text(); }
+    catch (e) { err = e; await sleep(1500 * (k + 1)); }
+  } throw err;
+}
+const pkt = t => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(t));
+const f = (x, d = 2) => Number.isFinite(x) ? x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+function spotMarketOpen(d = new Date()) {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', hour12: false }).formatToParts(d);
+  const wd = p.find(x => x.type === 'weekday').value, h = +p.find(x => x.type === 'hour').value % 24;
+  if (wd === 'Sat') return false; if (wd === 'Sun') return h >= 18; if (wd === 'Fri') return h < 17; return h !== 17;
+}
+async function yahooBars(sym, interval, range) {
+  let j; try { j = await get(`https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=${interval}&range=${range}&includePrePost=true`); }
+  catch { j = await get(`https://query2.finance.yahoo.com/v8/finance/chart/${sym}?interval=${interval}&range=${range}&includePrePost=true`); }
+  const r = j.chart.result[0], q = r.indicators.quote[0], ms = interval === '5m' ? 300e3 : 3600e3, now = Date.now();
+  return r.timestamp.map((t, i) => ({ t: t * 1000, o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i], v: q.volume[i] || 0, tb: 0, hasFlow: false, closed: t * 1000 + ms <= now }))
+    .filter(b => [b.o, b.h, b.l, b.c].every(Number.isFinite));
+}
+function macroFrom(series) {
+  const st = a => { if (!a || a.length < 60) return null; const last = a[a.length - 1], back = n => a[Math.max(0, a.length - 1 - n)][1];
+    return { last: last[1], stale: Date.now() - last[0] > 30 * 60e3, ch1: last[1] - back(12), ch4: last[1] - back(48), ch1Pct: (last[1] - back(12)) / back(12) * 100, ch4Pct: (last[1] - back(48)) / back(48) * 100 }; };
+  const dxy = st(series.dxy), tnx = st(series.tnx), cl = x => Math.max(-1, Math.min(1, x)), parts = [];
+  if (dxy && !dxy.stale) parts.push([-cl(dxy.ch4Pct / 0.3) * 0.6 - cl(dxy.ch1Pct / 0.12) * 0.4, 0.6]);
+  if (tnx && !tnx.stale) parts.push([-cl(tnx.ch4 * 100 / 6) * 0.6 - cl(tnx.ch1 * 100 / 2.5) * 0.4, 0.4]);
+  const score = parts.length ? parts.reduce((s, p) => s + p[0] * p[1], 0) / parts.reduce((s, p) => s + p[1], 0) : null;
+  return { score, dxy, tnx, read: score === null ? 'n/a' : score > 0.25 ? 'Dollar/yields falling → TAILWIND' : score < -0.25 ? 'Dollar/yields rising → HEADWIND' : 'Dollar/yields steady', cotScore: 0 };
+}
+function newsFrom(calendar) {
+  const now = Date.now(), ev = calendar.map(e => ({ title: e.title, country: e.country === 'USD' ? 'US' : e.country, t: Date.parse(e.date), impact: /high/i.test(e.impact) ? 'High' : /med/i.test(e.impact) ? 'Medium' : 'Low', forecast: e.forecast, previous: e.previous, actual: e.actual })).filter(e => Number.isFinite(e.t)).sort((a, b) => a.t - b.t);
+  const us = ev.filter(e => e.impact === 'High' && e.country === 'US');
+  let lock = { active: false }; for (const e of us) { const dt = e.t - now; if (dt <= 15 * 60e3 && dt >= -10 * 60e3) { lock = { active: true, title: e.title, when: dt > 0 ? `in ${Math.ceil(dt / 60e3)} min` : `${Math.floor(-dt / 60e3)} min ago` }; break; } }
+  return { bias: 0, confidence: 0, lock, next: us.find(e => e.t > now) || null, events: ev };
+}
+async function ntfy(title, message, priority = 3, tags = []) {
+  if (!TOPIC) { console.log('[no NTFY_TOPIC] would send:', title, '|', message); return; }
+  try { const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: TOPIC, title, message, priority, tags, click: SITE || undefined }) }); console.log('ntfy', r.status, title); }
+  catch (e) { console.log('ntfy failed', e.message); }
+}
+
+(async () => {
+  const now = Date.now(), out = { updated: now, series: {}, cot: {}, calendar: [], news: [], robot: { ranAt: now, alerts: [] }, errors: [] };
+  let state = { sent: {}, daily: {}, hello: false };
+  if (SITE) { try { const s = await get(SITE + 'data/state.json?ts=' + now, 'json', 1); if (s && s.sent) state = s; } catch { console.log('no previous state (first run)'); } }
+  // ---- data collection (also used by the app) ----
+  for (const [k, s] of Object.entries({ dxy: 'DX-Y.NYB', tnx: '%5ETNX', gc: 'GC%3DF', si: 'SI%3DF' })) {
+    try { const b = await yahooBars(s, '5m', '5d'); out.series[k] = b.slice(-700).map(x => [x.t, +x.c.toFixed(4)]); } catch (e) { out.errors.push(`yahoo ${k}: ${e.message}`); }
+  }
+  for (const [sym, code] of [['XAU', '088691'], ['XAG', '084691']]) {
+    try { const j = await get(`https://publicreporting.cftc.gov/resource/72hh-3qpy.json?$where=cftc_contract_market_code='${code}'&$order=report_date_as_yyyy_mm_dd%20DESC&$limit=160`); out.cot[sym] = j.map(x => ({ d: x.report_date_as_yyyy_mm_dd.slice(0, 10), l: +x.m_money_positions_long_all, s: +x.m_money_positions_short_all, oi: +x.open_interest_all })); } catch (e) { out.errors.push(`cot ${sym}: ${e.message}`); }
+  }
+  for (const w of ['thisweek', 'nextweek']) { try { const j = await get(`https://nfs.faireconomy.media/ff_calendar_${w}.json`, 'json', 2); if (Array.isArray(j)) out.calendar.push(...j); } catch (e) { if (w === 'thisweek') out.errors.push(`calendar: ${e.message}`); } }
+  try {
+    const q = encodeURIComponent('(gold price OR silver price OR "federal reserve" OR "us dollar" OR inflation OR "treasury yields") when:1d');
+    const x = await get(`https://news.google.com/rss/search?q=${q}&hl=en-US&gl=US&ceid=US:en`, 'text');
+    const tag = (s, t) => { const m = s.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return m ? m[1].replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim() : ''; };
+    for (const it of x.split('<item>').slice(1, 61)) { let title = tag(it, 'title'); const src = tag(it, 'source'); if (src && title.endsWith(' - ' + src)) title = title.slice(0, -(src.length + 3)); out.news.push({ title, url: tag(it, 'link'), source: src, t: Date.parse(tag(it, 'pubDate')) }); }
+  } catch (e) { out.errors.push(`news: ${e.message}`); }
+
+  // ---- analysis + alerts ----
+  const alerts = [], send = (key, ttlMin, title, msg, pr, tags) => { if (state.sent[key] && now - state.sent[key] < ttlMin * 60e3) return; state.sent[key] = now; alerts.push({ title, msg, pr, tags }); };
+  const open = spotMarketOpen(), news = newsFrom(out.calendar), macro = macroFrom(out.series);
+  if (!state.hello) { state.hello = true; alerts.push({ title: 'Metal Guardian robot connected', msg: `Robot chal raha hai. Har ~10 min Gold/Silver check hoga. ${pkt(now)} PKT`, pr: 3, tags: ['white_check_mark'] }); }
+  // news: upcoming high-impact US event & data surprise
+  for (const e of news.events.filter(e => e.impact === 'High' && e.country === 'US')) {
+    const dt = e.t - now;
+    if (dt > 0 && dt <= 35 * 60e3) send(`ev:${e.title}:${e.t}`, 600, `NEWS in ${Math.ceil(dt / 60e3)} min: ${e.title}`, `Bari US khabar ${pkt(e.t)} PKT par. 15 min pehle se 10 min baad tak nayi trade na lein. Forecast ${e.forecast || '—'}, previous ${e.previous || '—'}.`, 4, ['warning']);
+    if (dt <= 0 && dt > -90 * 60e3 && e.actual) {
+      const a = parseFloat(String(e.actual).replace(/[^\d.-]/g, '')), fc = parseFloat(String(e.forecast).replace(/[^\d.-]/g, ''));
+      if (Number.isFinite(a) && Number.isFinite(fc) && a !== fc) { const inv = /unemployment rate|claims/i.test(e.title), bull = inv ? a > fc : a < fc;
+        send(`sp:${e.title}:${e.t}`, 600, `${e.title}: ${e.actual} vs ${e.forecast}`, `Report forecast se ${a > fc ? 'zyada' : 'kam'} aayi → aam taur par gold ke liye ${bull ? 'BULLISH' : 'BEARISH'}. Pehle 5–10 min ka reaction dekh kar faisla karein.`, 4, [bull ? 'chart_with_upwards_trend' : 'chart_with_downwards_trend']); }
+    }
+  }
+  const results = {};
+  for (const [sym, ysym, nm] of [['XAU', 'GC%3DF', 'GOLD'], ['XAG', 'SI%3DF', 'SILVER']]) {
+    try {
+      const b5 = await yahooBars(ysym, '5m', '5d'), b60 = await yahooBars(ysym, '60m', '60d'), off = OFFSET[sym];
+      const sh = arr => arr.map(b => ({ ...b, o: b.o + off, h: b.h + off, l: b.l + off, c: b.c + off }));
+      const bars = { '5m': sh(b5), '15m': I.aggregate(sh(b5), 900e3).map(b => ({ ...b, closed: b.t + 900e3 <= now })), '1h': sh(b60), '4h': I.aggregate(sh(b60), 14400e3).map(b => ({ ...b, closed: b.t + 14400e3 <= now })) };
+      const price = bars['5m'][bars['5m'].length - 1].c, dp = sym === 'XAG' ? 3 : 2;
+      const an = E.analyze({ sym, bars, price, news, macro, marketOpen: open, source: 'COMEX futures (Yahoo)' }, []);
+      results[sym] = { price, state: an.plan.state, composite: an.composite, confidence: an.confidence };
+      console.log(sym, f(price, dp), an.plan.state, 'comp', f(an.composite * 100, 0), 'conf', f(an.confidence * 100, 0));
+      if (!open) continue;
+      const p = an.plan;
+      if (/^WATCH (BUY|SELL)$/.test(p.state) && Number.isFinite(p.pWin) && p.pWin >= 0.4 && p.ev >= 0.12) {
+        const a15 = an.tfs['15m'].atr[an.tfs['15m'].last], k = `opp:${sym}:${p.side}:${Math.round(p.entry / Math.max(a15, 1e-9))}`;
+        send(k, 120, `${p.side === 'BUY' ? 'BUY' : 'SELL'} ${nm} setup — ${f(p.pWin * 100, 0)}% success`,
+          `Entry ${f(p.entry, dp)} · SL ${f(p.stop, dp)} · TP1 ${f(p.t1, dp)} · TP2 ${f(p.t2, dp)}\nR:R ${f(p.rr, 2)} · edge +${f(p.ev, 2)}R\nTrigger: ${p.trigger}\nCOMEX price (≈PMEX${off ? ', offset applied' : ''}) · ${pkt(now)} PKT\nApp khol kar confirm karein. Ye order nahi.`, 5, [p.side === 'BUY' ? 'green_circle' : 'red_circle', 'rotating_light']);
+      }
+      for (const ev of an.events) {
+        if (ev.sev < 3 || now - ev.t > 45 * 60e3) continue;
+        if (!/CHoCH|SQUEEZE_FIRE|ZONE_BREAK|RANGE_EXPANSION|MOMENTUM_SHIFT|DOLLAR_MOVE/.test(ev.type)) continue;
+        send(`ev:${sym}:${ev.key}`, 180, `${nm}: ${ev.type.replace(/_/g, ' ')}`, `${ev.text}\n${pkt(now)} PKT · price ${f(price, dp)}`, 4, [ev.dir > 0 ? 'arrow_up' : ev.dir < 0 ? 'arrow_down' : 'zap']);
+      }
+      const S15 = an.tfs['15m'], i = S15.last, rng = S15.h[i] - S15.l[i];
+      if (rng > 2.5 * S15.atr[i - 1]) send(`big:${sym}:${S15.bars[i].t}`, 60, `${nm} BIG MOVE ${S15.c[i] > S15.o[i] ? 'UP' : 'DOWN'}`, `15m candle ${f(rng, dp)} (${f(rng / S15.atr[i - 1], 1)}× normal). Price ${f(price, dp)} · ${pkt(now)} PKT`, 4, ['zap']);
+      results[sym].an = an;
+    } catch (e) { out.errors.push(`analysis ${sym}: ${e.message}`); console.log('analysis error', sym, e.stack); }
+  }
+  // twice-daily summary: before London (~12:45 PKT) and before New York (~17:45 PKT)
+  const pkH = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', hour: 'numeric', hour12: false }).format(new Date(now)), pkM = new Date(now).getUTCMinutes(), day = new Date(now + 5 * 3600e3).toISOString().slice(0, 10);
+  for (const [slot, h, label] of [['ldn', 12, 'London'], ['ny', 17, 'New York']]) {
+    if (open && pkH === h && pkM >= 30 && state.daily[slot] !== day && results.XAU && results.XAU.an) {
+      state.daily[slot] = day; const an = results.XAU.an, p = an.plan, h60 = an.proj ? an.proj.horizons.find(x => x.T === 60) : null;
+      alerts.push({ title: `Summary before ${label} open — GOLD ${p.state}`, msg: `Price ${f(results.XAU.price)} (COMEX≈PMEX)\nComposite ${f(an.composite * 100, 0)} · confidence ${f(an.confidence * 100, 0)}% · ${an.regime}\n${p.entry && /^WATCH/.test(p.state) ? `Entry ${f(p.entry)} · SL ${f(p.stop)} · TP1 ${f(p.t1)}\n` : ''}${h60 ? `Agla 1 ghanta: ${f(h60.lo68)} – ${f(h60.hi68)}\n` : ''}Macro: ${macro.read}${news.next ? `\nAgla event: ${news.next.title} ${pkt(news.next.t)} PKT` : ''}${results.XAG ? `\nSilver: ${results.XAG.state} (${f(results.XAG.composite * 100, 0)})` : ''}`, pr: 3, tags: ['memo'] });
+    }
+  }
+  for (const k of Object.keys(state.sent)) if (now - state.sent[k] > 3 * 864e5) delete state.sent[k];
+  for (const a of alerts) await ntfy(a.title, a.msg, a.pr, a.tags);
+  out.robot.alerts = alerts.map(a => a.title); out.robot.results = Object.fromEntries(Object.entries(results).map(([k, v]) => [k, { price: v.price, state: v.state, composite: v.composite }]));
+  fs.mkdirSync('data', { recursive: true });
+  fs.writeFileSync('data/market.json', JSON.stringify(out)); fs.writeFileSync('data/state.json', JSON.stringify(state));
+  console.log('done. alerts:', alerts.length, 'errors:', out.errors);
+})().catch(e => { console.error('robot failed', e); process.exitCode = 0; });

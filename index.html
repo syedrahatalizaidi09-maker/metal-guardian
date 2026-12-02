@@ -1336,6 +1336,9 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   async function calForexFactory() {
     let j = cacheGet('ff', 60 * 60e3);
     if (!j) { j = await fetchAny('https://nfs.faireconomy.media/ff_calendar_thisweek.json', true, x => Array.isArray(x) && x.length > 0); cacheSet('ff', j); }
+    return mapFF(j);
+  }
+  function mapFF(j) {
     return j.map(e => ({ title: e.title, country: e.country === 'USD' ? 'US' : e.country, t: Date.parse(e.date), impact: normImpact(e.impact), forecast: e.forecast || null, previous: e.previous || null, actual: e.actual || null, via: 'ForexFactory' })).filter(e => Number.isFinite(e.t));
   }
   async function calFinnhub(key) {
@@ -1368,7 +1371,8 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     state.errors = [];
     // GDELT allows ~1 request per 5 s, so its two calls run one after the other; other sources run in parallel.
     const gdeltSeq = (async () => { let g = []; try { g = await gdelt(); } catch (e) { state.errors.push('GDELT: ' + e.message); } await sleep(5500); let tone = []; try { tone = await gdeltTone(); } catch { } return [g, tone]; })();
-    const gnP = googleNews().catch(e => { state.errors.push('Google News: ' + e.message); return []; });
+    let rb = null; try { rb = await root.MGM.robot(); } catch (e) { }
+    const gnP = rb && Array.isArray(rb.news) && rb.news.length ? Promise.resolve(rb.news.map(n => ({ ...n, via: 'Google News (robot)' })).filter(n => n.title && Number.isFinite(n.t))) : googleNews().catch(e => { state.errors.push('Google News: ' + e.message); return []; });
     const fhP = keys.finnhub ? finnhub(keys.finnhub).catch(e => { state.errors.push('Finnhub news: ' + e.message); return []; }) : Promise.resolve([]);
     const [gn, fh] = await Promise.all([gnP, fhP]);
     // publish Google/Finnhub immediately, GDELT merges when it arrives
@@ -1382,7 +1386,8 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     merge();
     gdeltSeq.then(([gg, tt]) => { g = gg; tone = tt.length ? tt : tone; merge(); if (state.onUpdate) state.onUpdate(summarize()); });
     let cal = [], src = null;
-    for (const [name, fn] of [['ForexFactory', calForexFactory], ['financecalendar.com', calFinanceCalendar], ...(keys.finnhub ? [['Finnhub', () => calFinnhub(keys.finnhub)]] : [])]) {
+    if (rb && Array.isArray(rb.calendar) && rb.calendar.length) { cal = mapFF(rb.calendar); src = 'ForexFactory (robot)'; }
+    if (!cal.length) for (const [name, fn] of [['ForexFactory', calForexFactory], ['financecalendar.com', calFinanceCalendar], ...(keys.finnhub ? [['Finnhub', () => calFinnhub(keys.finnhub)]] : [])]) {
       try { const r = await fn(); if (r.length) { cal = r; src = name; break; } } catch (e) { state.errors.push(`${name} calendar: ${e.message}`); }
     }
     state.calendar = cal.concat(manualEvents()).sort((a, b) => a.t - b.t); state.calendarSource = src ? src : (manualEvents().length ? 'Manual only' : null);
@@ -1446,9 +1451,29 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     return { date: last.date, net: last.long - last.short, netPct: cur * 100, change: (last.long - last.short) - (prev.long - prev.short), percentile: pct, weeks: rows.length };
   }
 
-  const state = { series: {}, cot: {}, errors: [], t: 0 };
+  /* Robot data: the GitHub data robot publishes data/market.json next to the site every ~10 min (same website → never blocked). */
+  let robotCache = null;
+  async function robot() {
+    if (robotCache && Date.now() - robotCache.at < 60e3) return robotCache.j;
+    const r = await fetch('data/market.json?ts=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('robot data not found');
+    const j = await r.json(); if (!j || !j.updated || Date.now() - j.updated > 50 * 60e3) throw new Error('robot data too old');
+    robotCache = { at: Date.now(), j }; return j;
+  }
+  function cotFrom(rows) {
+    const R = rows.slice().reverse().filter(x => x.oi > 0); if (R.length < 10) return null;
+    const nets = R.map(r => (r.l - r.s) / r.oi), last = R[R.length - 1], prev = R[R.length - 2], cur = nets[nets.length - 1];
+    return { date: last.d, net: last.l - last.s, netPct: cur * 100, change: (last.l - last.s) - (prev.l - prev.s), percentile: nets.filter(v => v <= cur).length / nets.length, weeks: R.length };
+  }
+  const state = { series: {}, cot: {}, errors: [], t: 0, source: null };
   async function refresh(sym) {
     state.errors = [];
+    try {
+      const j = await robot(); let n = 0;
+      for (const k of ['dxy', 'tnx', 'gc', 'si']) if (j.series && j.series[k] && j.series[k].length > 50) { state.series[k] = j.series[k].map(([t, c]) => ({ t, c })); n++; }
+      for (const s of ['XAU', 'XAG']) if (j.cot && j.cot[s]) { const c = cotFrom(j.cot[s]); if (c) state.cot[s] = { ...c, fetched: Date.now() }; }
+      if (n >= 2) { state.source = 'robot'; state.t = Date.now(); return state; }
+    } catch (e) { state.errors.push('robot: ' + e.message); }
+    state.source = 'relay';
     // sequential: be gentle on free proxies
     for (const k of Object.keys(SERIES)) { try { state.series[k] = await yahoo(k); } catch (e) { state.errors.push(`${SERIES[k].name}: ${e.message}`); } }
     for (const s of ['XAU', 'XAG']) { if (state.cot[s] && Date.now() - state.cot[s].fetched < 6 * 3600e3) continue; try { state.cot[s] = { ...(await cot(s)), fetched: Date.now() }; } catch (e) { state.errors.push(`COT ${s}: ${e.message}`); } }
@@ -1488,7 +1513,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     const read = score === null ? 'Macro data unavailable' : score > 0.25 ? 'Dollar/yields falling → TAILWIND for metals' : score < -0.25 ? 'Dollar/yields rising → HEADWIND for metals' : 'Dollar/yields steady → neutral';
     return { score, read, dxy, tnx, fut, futName: sym === 'XAG' ? 'COMEX silver (SI)' : 'COMEX gold (GC)', cot: c, cotScore, cotRead, corr, errors: state.errors, t: state.t, verified: score !== null };
   }
-  root.MGM = { refresh, summarize, state };
+  root.MGM = { refresh, summarize, state, robot };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -2126,7 +2151,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   }
   function renderSettings() {
     const n = st.news || {}; const row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
-    $('srcList').innerHTML = row('Candles', st.data ? esc(st.data.source) : '—') + row('Live stream', st.wsStatus) + row('Spot reference', st.spot ? 'gold-api.com' : '—') + row('Headlines', esc(n.newsSource || 'unavailable')) + row('Calendar', esc(n.calendarSource || 'unavailable'));
+    $('srcList').innerHTML = row('Candles', st.data ? esc(st.data.source) : '—') + row('Live stream', st.wsStatus) + row('Spot reference', st.spot ? 'gold-api.com' : '—') + row('Data robot', M.state.source === 'robot' ? '✅ connected (COMEX, DXY, calendar, news)' : 'not connected — using relays') + row('Headlines', esc(n.newsSource || 'unavailable')) + row('Calendar', esc(n.calendarSource || 'unavailable'));
   }
 
   /* ---------------- controls ---------------- */
