@@ -1,69 +1,27 @@
 {
- "ranAt": "2026-12-02T18:17:32.463Z",
+ "ranAt": "2026-12-02T18:35:47.532Z",
  "sources": {
-  "yahoo GC=F 1m 7d (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo GC=F 1m 7d (query2)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo GC=F 5m 60d (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo GC=F 5m 60d (query2)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo GC=F 15m 60d (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo GC=F 15m 60d (query2)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo GC=F 1h 6mo (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo GC=F 1h 6mo (query2)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo SI=F 1m 7d (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo SI=F 1m 7d (query2)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo SI=F 5m 60d (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo SI=F 5m 60d (query2)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo SI=F 15m 60d (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo SI=F 15m 60d (query2)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo SI=F 1h 6mo (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo SI=F 1h 6mo (query2)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo DX-Y.NYB 5m 60d (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo DX-Y.NYB 5m 60d (query2)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo DX-Y.NYB 15m 60d (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo DX-Y.NYB 15m 60d (query2)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo DX-Y.NYB 1h 6mo (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo DX-Y.NYB 1h 6mo (query2)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo ^TNX 5m 60d (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo ^TNX 5m 60d (query2)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo ^TNX 15m 60d (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo ^TNX 15m 60d (query2)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo ^TNX 1h 6mo (query1)": "HTTP 429 Too Many Requests\r\n",
-  "yahoo ^TNX 1h 6mo (query2)": "HTTP 429 Too Many Requests\r\n",
-  "binance XAUUSDT": "HTTP 451 {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility",
-  "binance XAGUSDT": "HTTP 451 {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility",
-  "forexfactory thisweek": {
-   "status": 200,
-   "type": "application/json",
-   "start": "[{\"title\":\"OPEC-JMMC Meetings\",\"country\":\"All\",\"date\":\"2026-11-29T05:15:00-05:00\",\"impact\":\"Medium\",\"forecast\":\"\",\"previous\":\"\"},{\"title\":\"OPEC Meetings\",\"country\":\"All\",\"date\":\"2026-11-29T06:15:00-05:00\",\"impact\":\"Medium\",\"forecast\":\"\",\"previous\":\"\"},{\"title\":\"Spanish Parliamentary Election\",\"count"
-  },
-  "forexfactory nextweek": {
-   "status": 404,
-   "type": "text/html",
-   "start": "<html>\r\n<head><title>404 Not Found</title></head>\r\n<body>\r\n<center><h1>404 Not Found</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n<!-- a padding to disable MSIE and Chrome friendly error page -->\r\n<!-- a padding to disable MSIE and Chrome friendly error page -->\r\n<!-- a padding to di"
-  },
+  "yahoo GC=F 1m 7d (query1)": "ok",
+  "yahoo GC=F 5m 60d (query1)": "ok",
+  "yahoo GC=F 60m 6mo (query1)": "ok",
+  "yahoo SI=F 1m 7d (query1)": "ok",
+  "yahoo SI=F 5m 60d (query1)": "ok",
+  "yahoo SI=F 60m 6mo (query1)": "ok",
+  "yahoo DX-Y.NYB 5m 60d (query1)": "ok",
   "site data/market.json": "ok",
   "site data/state.json": "ok"
  },
  "XAU": {
-  "1m": "FAILED",
-  "5m": "FAILED",
-  "15m": "FAILED",
-  "1h": "FAILED"
+  "1m": "6866 bars, last 2026-12-02T18:25:42.000Z",
+  "5m": "13500 bars, last 2026-12-02T18:25:46.000Z",
+  "60m": "2921 bars, last 2026-12-02T18:25:50.000Z"
  },
  "XAG": {
-  "1m": "FAILED",
-  "5m": "FAILED",
-  "15m": "FAILED",
-  "1h": "FAILED"
+  "1m": "6736 bars, last 2026-12-02T18:25:53.000Z",
+  "5m": "13489 bars, last 2026-12-02T18:25:59.000Z",
+  "60m": "2919 bars, last 2026-12-02T18:25:59.000Z"
  },
  "DXY": {
-  "5m": "FAILED",
-  "15m": "FAILED",
-  "1h": "FAILED"
- },
- "TNX": {
-  "5m": "FAILED",
-  "15m": "FAILED",
-  "1h": "FAILED"
+  "5m": "13160 bars, last 2026-12-02T18:26:03.000Z"
  }
 }
