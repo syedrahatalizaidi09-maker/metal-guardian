@@ -608,7 +608,7 @@
     const events = detectEvents(ctx, prevSnaps);
     const a15 = tfs['15m'] ? tfs['15m'].atr[tfs['15m'].last] : NaN;
     const odds = proj && isNum(a15) ? tradeOdds(price, zones, a15, proj.mu, proj.sigmaMin) : null;
-    const plan = buildPlan({ sym, price, composite, confidence, regime, zones, tfs, quality, news, marketOpen, proj, flow, macro });
+    const plan = buildPlan({ sym, price, composite, confidence, alignment, per, regime, zones, tfs, quality, news, marketOpen, proj, flow, macro });
     if (proj && plan.entry) { const o = sideOdds(plan.side === 'BUY' ? 1 : -1, plan.entry, plan.stop, plan.t1, proj.mu, proj.sigmaMin); if (o) { plan.pWin = o.pWin; plan.ev = o.ev; } }
     return { sym, name: cfg.name, dp: cfg.dp, price, source, time: Date.now(), odds, macro, quality, per, micro, technical, composite, confidence, alignment, regime, zones, proj, backtest: bt, flow, events, plan, spotRef, marketOpen, tfs, vp: ctx.vp || null };
   }
@@ -622,7 +622,13 @@
     if (marketOpen === false) reasons.push('Spot metals market is closed/thin — 24/7 perpetual prices can gap at the open.');
     const side = composite >= 0.22 ? 'BUY' : composite <= -0.22 ? 'SELL' : null;
     if (!side) { reasons.push(`Composite ${fx(composite * 100, 0)} is inside the neutral band (±22). Indicators disagree.`); if (regime === 'RANGE') reasons.push('Range regime: fade the edges only after rejection candles.'); return res; }
-    if (confidence < 0.42) { reasons.push(`Confidence ${fx(confidence * 100, 0)}% below 42% threshold — timeframes not aligned.`); res.headline = `${side === 'BUY' ? 'Bullish' : 'Bearish'} lean — not confirmed`; res.side = side; return res; }
+    if (confidence < 0.5) { reasons.push(`Confidence ${fx(confidence * 100, 0)}% below 50% threshold — timeframes not aligned.`); res.headline = `${side === 'BUY' ? 'Bullish' : 'Bearish'} lean — not confirmed`; res.side = side; return res; }
+    { // V6 strict filters: trade only WITH the higher-timeframe trend and never into a strong macro headwind
+      const d0 = side === 'BUY' ? 1 : -1, per = x.per || {}, against = ['15m', '1h', '4h'].filter(tf => per[tf] && Math.sign(per[tf].score) !== d0);
+      if (against.length) { reasons.push(`${against.join(' + ')} trend points the other way — counter-trend trades failed most often, so no signal.`); res.headline = `${side === 'BUY' ? 'Bullish' : 'Bearish'} lean — higher timeframes disagree`; res.side = side; return res; }
+      if (isNum(x.alignment) && x.alignment < 0.75) { reasons.push(`Only ${fx(x.alignment * 100, 0)}% timeframe alignment (need 75%).`); res.headline = `${side} lean — not aligned`; res.side = side; return res; }
+      if (x.macro && x.macro.verified !== false && isNum(x.macro.score) && Math.sign(x.macro.score) === -d0 && Math.abs(x.macro.score) > 0.35) { reasons.push(`Strong macro headwind: ${x.macro.read}.`); res.headline = `${side} lean — macro (dollar/yields) against it`; res.side = side; return res; }
+    }
     const dir = side === 'BUY' ? 1 : -1, near = dir > 0 ? zones.support[0] : zones.resistance[0], opp = dir > 0 ? zones.resistance : zones.support;
     let entry, stop, trigger;
     if (near && Math.abs(price - (dir > 0 ? near.hi : near.lo)) <= 0.6 * a) { // pullback setup at zone
@@ -732,18 +738,71 @@
     const t1 = tz[0] ? (dir > 0 ? tz[0].lo : tz[0].hi) : entry + dir * 1.8 * d, t2 = tz[1] ? (dir > 0 ? tz[1].lo : tz[1].hi) : t1 + dir * d;
     const o = sideOdds(dir, entry, stop, t1, mu, sig); if (!o) { reasons.push('Could not price this scalp.'); return res; }
     const eta = etaMinutes(Math.abs(Math.log(t1 / entry)), dir * mu, sig), timeStop = Math.max(5, Math.min(45, Math.round((eta || 30) * 1.5)));
-    const flowAgree = !M.hasFlow || (dir > 0 ? flow.buy15 >= 51 : flow.buy15 <= 49);
+    const flowAgree = !M.hasFlow || (dir > 0 ? flow.buy15 >= 53 : flow.buy15 <= 47);
+    /* V6 strict filters */
+    const blocks = [];
+    for (const tf of ['3m', '5m']) if (per[tf] && Math.sign(per[tf].score) !== dir) blocks.push(`${tf} points the other way`);
+    if (bars['15m'] && bars['15m'].length >= 120) { try { const T15 = computeTF(bars['15m'], '15m'), s15 = scoreAt(T15, T15.last, false); if (s15 && Math.sign(s15.score) === -dir && Math.abs(s15.score) > 0.12) blocks.push(`15m trend is ${dir > 0 ? 'down' : 'up'} (${fx(s15.score * 100, 0)}) — scalping against it`); res.trend15 = s15 ? s15.score : null; } catch (e) { } }
+    { const k = Math.max(0, M.last - 5), run = (M.c[M.last] - M.c[k]) * dir; if (run > 1.5 * a) blocks.push(`price already ran ${fx(run / a, 1)}× ATR in 5 min — late entry / chasing`); }
+    if (session.level < 2) blocks.push(`${session.activity} — scalps only in London/New York`);
+    if (marketOpen === false) blocks.push('spot market closed');
     Object.assign(plan, { side, entry, stop, t1, t2, rr: o.rr, pWin: o.pWin, ev: o.ev, eta, timeStop, trigger });
     reasons.push(`Scalp score ${fx(composite * 100, 0)}, confidence ${fx(confidence * 100, 0)}%, ${fx(o.pWin * 100, 0)}% target-before-stop (break-even ${fx(100 / (1 + o.rr), 0)}%).`);
     reasons.push(`Expected to reach T1 in ~${eta || '30+'} min. Time-stop: exit if not at target within ${timeStop} min.`);
     if (!flowAgree) reasons.push(`Order flow disagrees: only ${fx(flow.buy15, 0)}% buyers in last 15 min.`);
-    if (session.level <= 1) reasons.push(`${session.activity}: scalps are less reliable now.`);
-    if (confidence < 0.45 || o.ev < 0.1 || !flowAgree) { plan.state = 'WAIT'; plan.headline = `${side} lean — scalp not qualified${o.ev < 0.1 ? ` (edge ${fx(o.ev, 2)}R)` : ''}`; return res; }
+    for (const b of blocks) reasons.push('Blocked: ' + b + '.');
+    if (confidence < 0.55) reasons.push(`Confidence ${fx(confidence * 100, 0)}% below 55%.`);
+    if (confidence < 0.55 || o.ev < 0.18 || !flowAgree || blocks.length) { plan.state = 'WAIT'; plan.headline = `${side} lean — scalp not qualified${blocks.length ? ` (${blocks[0]})` : o.ev < 0.18 ? ` (edge ${fx(o.ev, 2)}R)` : ''}`; return res; }
     plan.state = `SCALP ${side}`; plan.headline = `SCALP ${side} — ${fx(o.pWin * 100, 0)}% success, edge +${fx(o.ev, 2)}R`;
     return res;
   }
 
-  root.MGE = { sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
+
+  /* ---------- QUALITY SIGNALS (V7) — only setups that survived a bar-by-bar test on real COMEX data (2 Dec 2026) ----------
+     PIN  : 1-hour hammer at the 24-hour low (BUY) / shooting star at the 24-hour high (SELL). Stop = target = 1.5 × ATR(1h), max 24 h.
+            Test: gold 6 months 51 trades, 59% win, +0.15R avg after spread · silver 56 trades, 55% win, +0.04R.
+     Dollar (DXY) 4-hour move is shown as context; as a stand-alone signal it had no edge (81 trades, 52%).
+     Everything else that was tested (indicator composite, scalping, trend-following, DXY confirmation, other candle patterns) showed no reliable edge. */
+  const Q_STATS = {
+    PIN: { XAU: { n: 51, win: 0.59, avgR: 0.15, period: '6 months' }, XAG: { n: 56, win: 0.55, avgR: 0.04, period: '6 months' } }
+  };
+  function qEma(a, n) { const k = 2 / (n + 1), o = new Array(a.length); let p = a[0]; for (let i = 0; i < a.length; i++) { p = i ? p + (a[i] - p) * k : a[0]; o[i] = p; } return o; }
+  function qualitySignals(inp) {
+    const sym = inp.sym, now = inp.now || Date.now(), B = (inp.bars1h || []).filter(b => b.t + 3600e3 <= now && isNum(b.c));
+    const res = { ok: false, sym, signals: [], ctx: {}, stats: Q_STATS };
+    if (B.length < 230) { res.reason = `needs 230 closed 1-hour candles (have ${B.length})`; return res; }
+    const O = B.map(b => b.o), H = B.map(b => b.h), L = B.map(b => b.l), C = B.map(b => b.c), n = B.length, i = n - 1;
+    const tr = C.map((c, k) => k ? Math.max(H[k] - L[k], Math.abs(H[k] - C[k - 1]), Math.abs(L[k] - C[k - 1])) : H[k] - L[k]);
+    const A = qEma(tr, 27), e50 = qEma(C, 50), e200 = qEma(C, 200), a = A[i];
+    res.ok = true; res.barT = B[i].t; res.atr = a;
+    const trend = e50[i] > e200[i] ? 1 : -1; res.ctx.trend = trend; res.ctx.e50 = e50[i]; res.ctx.e200 = e200[i];
+    const o = O[i], h = H[i], l = L[i], c = C[i], body = Math.abs(c - o), rng = h - l + 1e-9, lo = Math.min(o, c), hi = Math.max(o, c);
+    const low24 = Math.min(...L.slice(i - 24, i)), high24 = Math.max(...H.slice(i - 24, i));
+    res.ctx.low24 = low24; res.ctx.high24 = high24;
+    let pin = 0;
+    if (lo - l >= 2 * body && h - hi <= 0.3 * rng && rng > 0.8 * a && Math.abs(l - low24) <= 0.5 * a) pin = 1;
+    else if (h - hi >= 2 * body && lo - l <= 0.3 * rng && rng > 0.8 * a && Math.abs(h - high24) <= 0.5 * a) pin = -1;
+    res.ctx.pinCheck = `last 1h candle ${new Date(B[i].t).toISOString().slice(11, 16)} UTC: ${pin ? (pin > 0 ? 'HAMMER at 24h low' : 'SHOOTING STAR at 24h high') : 'no pin bar at a 24h level'}`;
+    const mk = (id, d, name, why) => ({ id, sym, side: d > 0 ? 'BUY' : 'SELL', dir: d, name, barT: B[i].t, entry: c, stop: c - d * 1.5 * a, t1: c + d * 1.5 * a, t2: c + d * 2 * a, rr: 1, atr: a, holdH: 24, why, stats: (Q_STATS[id] || {})[sym] || null });
+    if (pin) res.signals.push(mk('PIN', pin, pin > 0 ? 'Hammer at 24-hour support' : 'Shooting star at 24-hour resistance',
+      [`1-hour candle rejected the 24-hour ${pin > 0 ? 'low ' + fx(low24) : 'high ' + fx(high24)} with a long ${pin > 0 ? 'lower' : 'upper'} wick (${fx((pin > 0 ? lo - l : h - hi) / Math.max(body, 1e-9), 1)}× the body).`,
+       `Bigger trend (EMA50 vs EMA200, 1h): ${trend > 0 ? 'UP' : 'DOWN'} — ${trend === pin ? 'same direction' : 'this is a bounce against the trend'}.`]));
+    // dollar shock
+    const dx = (inp.dxy || []).filter(x => isNum(x.c)).sort((x, y) => x.t - y.t);
+    if (dx.length > 100 && sym === 'XAU') {
+      const at = t => { let r = null; for (let k = dx.length - 1; k >= 0; k--) if (dx[k].t <= t) { r = dx[k]; break; } return r && t - r.t < 90 * 60e3 ? r.c : null; };
+      const t0 = dx[dx.length - 1].t, x0 = at(t0), x4 = at(t0 - 4 * 3600e3), ch = [];
+      for (let t = dx[0].t + 4 * 3600e3; t <= t0; t += 3600e3) { const u = at(t), v = at(t - 4 * 3600e3); if (u && v) ch.push(u / v - 1); }
+      if (x0 && x4 && ch.length > 20) {
+        const m = ch.reduce((s, x) => s + x, 0) / ch.length, sd = Math.sqrt(ch.reduce((s, x) => s + (x - m) ** 2, 0) / ch.length), c4 = x0 / x4 - 1, z = sd ? c4 / sd : 0;
+        res.ctx.dxy4h = c4 * 100; res.ctx.dxyZ = z; res.ctx.dxyFresh = now - t0 < 60 * 60e3;
+        // (a 'dollar shock' trade signal was tested with the exact live logic: 81 trades, 52% win → no edge, so it is context only)
+      }
+    }
+    return res;
+  }
+
+  root.MGE = { qualitySignals, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);
 /* ===== Metal Guardian robot — runs on GitHub's servers (Actions) every ~10 minutes =====
    1) Collects COMEX futures (≈ PMEX), Dollar Index, US 10Y, CFTC positioning, calendar and news → data/market.json (read by the app)
@@ -842,11 +901,21 @@ async function ntfy(title, message, priority = 3, tags = []) {
       console.log(sym, f(price, dp), an.plan.state, 'comp', f(an.composite * 100, 0), 'conf', f(an.confidence * 100, 0));
       if (!open) continue;
       const p = an.plan;
-      if (/^WATCH (BUY|SELL)$/.test(p.state) && Number.isFinite(p.pWin) && p.pWin >= 0.4 && p.ev >= 0.12) {
+      if (process.env.OPP_ALERTS === 'on' && /^WATCH (BUY|SELL)$/.test(p.state) && Number.isFinite(p.pWin) && p.pWin >= 0.4 && p.ev >= 0.12) { // BUY/SELL calls OFF: 60-day replay showed no edge beyond the trend
         const a15 = an.tfs['15m'].atr[an.tfs['15m'].last], k = `opp:${sym}:${p.side}:${Math.round(p.entry / Math.max(a15, 1e-9))}`;
         send(k, 120, `${p.side === 'BUY' ? 'BUY' : 'SELL'} ${nm} setup — ${f(p.pWin * 100, 0)}% success`,
           `Entry ${f(p.entry, dp)} · SL ${f(p.stop, dp)} · TP1 ${f(p.t1, dp)} · TP2 ${f(p.t2, dp)}\nR:R ${f(p.rr, 2)} · edge +${f(p.ev, 2)}R\nTrigger: ${p.trigger}\nCOMEX price (≈PMEX${off ? ', offset applied' : ''}) · ${pkt(now)} PKT\nApp khol kar confirm karein. Ye order nahi.`, 5, [p.side === 'BUY' ? 'green_circle' : 'red_circle', 'rotating_light']);
       }
+      try { // V7 quality signal (tested setup): 1h hammer / shooting star at the 24h level
+        const nearNews = news.lock.active || (news.next && news.next.t - now > 0 && news.next.t - now < 30 * 60e3);
+        const q = E.qualitySignals({ sym, bars1h: bars['1h'], dxy: (out.series.dxy || []).map(([t, c]) => ({ t, c })), now });
+        results[sym].q = q.ctx && q.ctx.pinCheck; console.log(sym, 'quality:', results[sym].q);
+        for (const s of q.signals) {
+          if (now - (s.barT + 3600e3) > 3 * 3600e3 || Math.abs(price - s.entry) > 0.6 * s.atr || nearNews) continue;
+          const d = s.dir, e = price, sl = e - d * 1.5 * s.atr, tp = e + d * 1.5 * s.atr, st = s.stats || { n: 0, win: 0, period: '' };
+          send(`q:${sym}:${s.barT}`, 1440, `★ ${s.side} ${nm} — ${s.name}`, `Entry ~${f(e, dp)} · SL ${f(sl, dp)} · TP ${f(tp, dp)} (1:1, hold max 24h)\n${s.why.join('\n')}\nTested: ${st.n} trades, ${f(st.win * 100, 0)}% win (${st.period}). Guarantee nahi.\nCOMEX price (≈PMEX${off ? ', offset applied' : ''}) · ${pkt(now)} PKT. App khol kar 'Maine ye trade li' dabayein to monitoring shuru hogi.`, 5, [d > 0 ? 'chart_with_upwards_trend' : 'chart_with_downwards_trend']);
+        }
+      } catch (e) { console.log('quality error', e.message); }
       for (const ev of an.events) {
         if (ev.sev < 3 || now - ev.t > 45 * 60e3) continue;
         if (!/CHoCH|SQUEEZE_FIRE|ZONE_BREAK|RANGE_EXPANSION|MOMENTUM_SHIFT|DOLLAR_MOVE/.test(ev.type)) continue;

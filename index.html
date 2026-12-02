@@ -110,6 +110,19 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 .modal.alarm .mbox{animation:pulsebox 1s infinite}@keyframes pulsebox{50%{box-shadow:0 0 0 6px rgba(233,194,122,.55),0 20px 60px #000}}
 @media(max-width:1060px){.sess{display:none}}
 @media(max-width:700px){.sumfab{left:auto;right:12px;bottom:12px;padding:10px 14px}}
+/* V6: my-trade monitor */
+.btn.take{background:linear-gradient(180deg,#4fe0aa,#23a877);color:#04160f;border:0}
+.unproven{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#5a1f28;color:#ffc2cb;font-size:10px;letter-spacing:.06em}.unproven.ok{background:#12402f;color:#9ff0cf}
+.tradebar{display:none;margin:12px 24px 0;padding:12px 14px;border-radius:12px;border:1px solid #2c6b55;background:#0b241c;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}.tradebar.on{display:flex}
+.tradebar.warn{border-color:#8a6a24;background:#2a2109}.tradebar.bad{border-color:#8a2332;background:#2c0f16;animation:pulsebox 1.2s infinite}.tradebar.good{border-color:#2fa77a}
+.tradebar .tb-l{flex:1 1 320px;min-width:0}.tradebar .tb-l b{font-size:15px}.tradebar .tb-l p{margin:4px 0;font-size:13px;color:#c9d6e6}.tradebar .reasons{margin:6px 0 0;font-size:12.5px}
+.tradebar .tb-r{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:180px}.tb-pl{font-size:22px;font-weight:700;text-align:right}
+.form.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+#scTake{margin-top:8px}
+@media(max-width:1060px){.tradebar{margin:12px 14px 0}.tradebar .tb-r{min-width:100%}}
+.form.two>label{min-width:0}.form.two input,.form.two select{width:100%;min-width:0;box-sizing:border-box}
+#tbHead{display:block;margin-top:2px}
+.qpanel{border-color:#2c6b55;background:linear-gradient(180deg,#0d2a22,#0b1a2a)}.qpanel .hint{margin:6px 0 10px}
 
 </style>
 </head>
@@ -144,10 +157,16 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 </header>
 
 <div class="banner" id="banner">Loading market data…</div>
+<div class="tradebar" id="tbar"><div class="tb-l"><small class="kick" id="tbKick">MY TRADE · MONITORING</small><b id="tbHead">—</b><p id="tbSub">—</p><ul class="reasons" id="tbWhy"></ul></div><div class="tb-r"><div class="tb-pl" id="tbPl">—</div><button class="btn ghost" id="tbEdit">Edit SL/TP</button><button class="btn gold" id="tbClose">Close trade / stop monitoring</button></div></div>
 
 <div class="content">
 <!-- ============ OVERVIEW ============ -->
 <section class="page active" id="v-overview">
+  <section class="panel qpanel" id="qPanel">
+    <div class="phead"><div><small class="kick">★ QUALITY SIGNALS · TESTED SETUPS ONLY</small><h2>Few signals, checked on real data</h2></div><span class="pill g" id="qPill">POPUPS ON</span></div>
+    <p class="hint">Only one setup passed the 6-month test: a <b>1-hour hammer at the 24-hour low (BUY)</b> or <b>shooting star at the 24-hour high (SELL)</b>. Stop and target are 1.5 × the 1-hour ATR (about $15–25 on gold), hold up to 24 h. Expect about <b>2 signals a week per metal</b>. Signals are paused 30 min before big news. Press <b>✅ Maine ye trade li</b> on the popup and the app will monitor the trade until you close it.</p>
+    <div class="levels one" id="qBox"><div><span>Status</span><b>Waiting for data…</b></div></div>
+  </section>
   <section class="panel outlook" id="outlook">
     <div class="phead"><div><small class="kick">MARKET OUTLOOK · RIGHT NOW</small><h2 id="olTitle">Analysing…</h2></div><span class="pill" id="olPill">—</span></div>
     <div class="ol-grid">
@@ -187,6 +206,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
       <div class="pmexbox"><b>PMEX price mode</b><label class="ck pmck"><input type="checkbox" id="pmMode"> Show everything in PMEX prices (auto offset from COMEX futures)</label><p>Enter the MT5 <b>SELL (red / Bid)</b> price of GO1OZ — MT5 charts use this price. Adding the BUY price lets the app know the spread. Manual calibration overrides auto for 36 h.</p>
         <div class="pmexrow"><input type="number" id="pmexIn" step="any" inputmode="decimal" placeholder="SELL (red) e.g. 3633.50"><input type="number" id="pmexAsk" step="any" inputmode="decimal" placeholder="BUY (optional)"></div><div class="pmexrow" style="margin-top:6px"><button class="btn gold" id="pmexSet">Set</button><button class="btn ghost" id="pmexClr">Clear</button></div><small id="pmexInfo" class="muted">Not calibrated — levels shown in Binance/spot terms only.</small></div>
       <ul class="reasons" id="pReasons"></ul>
+      <button class="btn take full" id="planTake">✅ Maine ye trade li — monitor karo</button>
       <button class="btn ghost full" id="toRisk">Size this on PMEX risk calculator →</button>
       <div class="gate"><b>NOT A TRADE ORDER</b><p>Conditional scenario on international spot/perp prices. Confirm PMEX contract price, spread and news before acting.</p></div>
     </section>
@@ -241,7 +261,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   <section class="panel outlook" id="scOutlook">
     <div class="phead"><div><small class="kick">SCALP SIGNAL · RIGHT NOW</small><h2 id="scTitle">Analysing…</h2></div><span class="pill" id="scPill">—</span></div>
     <div class="ol-grid">
-      <div class="ol-side" id="scPlan"><span>SCALP PLAN</span><b>—</b><small>—</small></div>
+      <div class="ol-side" id="scPlan"><span>SCALP PLAN</span><b>—</b><small>—</small></div><button class="btn take" id="scTake">✅ Maine ye scalp li</button>
       <div class="ol-side" id="scTime"><span>TIMING</span><b>—</b><small>—</small></div>
       <div class="ol-where" id="scWhy"><span>WHY</span><ul></ul></div>
     </div>
@@ -302,7 +322,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 <!-- ============ ALERTS ============ -->
 <section class="page" id="v-alerts">
   <div class="ph"><h1>Alert <em>log</em></h1><p>Everything the detector fired, newest first. Severity 3 = major shift.</p></div>
-  <section class="panel"><div class="form inline"><label>Minimum severity for sound/notify<select id="minSev"><option value="1">1 — all</option><option value="2" selected>2 — important</option><option value="3">3 — major only</option></select></label><label class="ck"><input type="checkbox" id="voiceOn"> Voice announcement (sev 3)</label><label>Opportunity popup when success chance ≥ (and edge &gt; +0.12R)<select id="oppMin"><option value="0.35">35%</option><option value="0.4" selected>40%</option><option value="0.45">45%</option><option value="0.5">50%</option><option value="0.55">55%</option></select></label><label class="ck"><input type="checkbox" id="scanBoth" checked> Scan Gold & Silver together</label><button class="btn gold" id="testAlert">🔔 Test alert</button><button class="btn ghost" id="clearLog">Clear log</button></div>
+  <section class="panel"><div class="form inline"><label>Minimum severity for sound/notify<select id="minSev"><option value="1">1 — all</option><option value="2" selected>2 — important</option><option value="3">3 — major only</option></select></label><label class="ck"><input type="checkbox" id="voiceOn"> Voice announcement (sev 3)</label><label class="ck"><input type="checkbox" id="qOn" checked> ★ Quality signal popups (tested setup) ON</label><label class="ck"><input type="checkbox" id="popOn"> BUY/SELL opportunity popups (OFF by default — not proven, see Accuracy check)</label><label>Opportunity popup when success chance ≥ (and edge &gt; +0.18R)<select id="oppMin"><option value="0.45">45%</option><option value="0.5" selected>50%</option><option value="0.55">55%</option><option value="0.6">60%</option></select></label><label>Scalp popups: at most one every<select id="scGap"><option value="15">15 min</option><option value="20" selected>20 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label><label class="ck"><input type="checkbox" id="scanBoth" checked> Scan Gold & Silver together</label><button class="btn gold" id="testAlert">🔔 Test alert</button><button class="btn ghost" id="clearLog">Clear log</button></div>
   <div id="log" class="feed tall"></div></section>
 </section>
 
@@ -342,6 +362,18 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 <!-- ============ ACCURACY ============ -->
 <section class="page" id="v-accuracy">
   <div class="ph"><h1>Accuracy <em>check</em></h1><p>The engine back-tests its own 15m signal on the history it just loaded (walk-forward, no peeking). If there is no measurable edge, projections fall back to a neutral drift.</p></div>
+  <section class="panel"><h2>Independent test on real data (2 Dec 2026)</h2>
+  <p class="hint">The app's own engine was replayed bar-by-bar on real COMEX gold &amp; silver prices (PMEX follows COMEX). Spread assumed: gold $0.60, silver $0.035 per trade.</p>
+  <div class="levels one">
+  <div><span>Scalp popups, last 7 days (old rules)</span><b>Gold 333 popups · 35% hit · −48R after spread &nbsp;|&nbsp; Silver 358 · 38% hit · −104R after spread</b></div>
+  <div><span>Today (2 Dec) alone</span><b>~85 scalp popups per metal; many stops hit within 0–5 min</b></div>
+  <div><span>Stricter V6 scalp rules (same 7 days)</span><b>Gold +2.7R · Silver −13R after spread — still not a proven edge</b></div>
+  <div><span>Claimed vs real success</span><b class="bad">claimed 44% · real 35–38%</b></div>
+  <div><span>BUY/SELL calls, 60 days, after removing the market trend</span><b class="bad">Gold: no edge (−0.06 to +0.03R) · Silver: small, unreliable</b></div>
+  <div><span>Also tested (no edge)</span><b>Trend-following $10–30 targets, dollar (DXY) filters &amp; dollar-shock signal, news-time filters, engulfing / morning-evening star / soldiers-crows patterns</b></div>
+  <div><span>The one setup kept (★ Quality signals)</span><b class="good">1h hammer / shooting star at the 24h level — gold 51 trades 59% (+0.15R), silver 56 trades 55% (+0.04R), 6 months</b></div>
+  <div><span>Conclusion</span><b>The indicators describe the market well but do not predict it. BUY/SELL popups are OFF by default.</b></div>
+  </div></section>
   <div class="stats" id="accStats"></div>
   <section class="panel"><h2>Data quality</h2><table class="tbl" id="dq"><thead><tr><th>Timeframe</th><th>Bars</th><th>Status</th><th>Volume</th><th>Taker flow</th></tr></thead><tbody></tbody></table><p class="hint" id="dqNote"></p></section>
   <section class="panel"><h2>What this app can and cannot know</h2><ul class="reasons">
@@ -360,6 +392,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
       <label>Twelve Data API key <small>free at twelvedata.com</small><input id="tdKey" type="password" autocomplete="off"></label>
       <label>Finnhub API key <small>optional, faster news</small><input id="fhKey" type="password" autocomplete="off"></label>
     </div><div class="row"><button class="btn gold" id="saveSet">Save & reconnect</button><button class="btn ghost" id="testSet">Test sources</button></div><pre class="test" id="testOut"></pre></section>
+    <section class="panel"><h2>Export my data (for review)</h2><p class="hint">Downloads one file with every signal, popup, alert, track-record result, monitored trade and journal entry stored in this browser. Nothing else (no keys) is included. Upload this file to Claude for review.</p><div class="row"><button class="btn gold" id="expAll">⬇ Export my data</button><select id="expRange"><option value="1">Today</option><option value="3">Last 3 days</option><option value="0">Everything</option></select></div><p class="hint" id="expInfo"></p></section>
     <section class="panel"><h2>Sources in use</h2><div class="levels one" id="srcList"></div>
       <div class="gate"><b>Never enter broker passwords here</b><p>This app only reads public market data. It cannot and will not place orders.</p></div></section>
   </div>
@@ -372,10 +405,21 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 <button class="sumfab" id="sumBtn" title="Short summary">📋 Summary</button>
 <div class="modal" id="sum" role="dialog" aria-modal="true"><div class="mbox"><small class="kick">QUICK SUMMARY</small><h2 id="sumTitle">—</h2><div id="sumBody" class="sumbody"></div><div class="row"><button class="btn gold" id="sumCopy">Copy</button><button class="btn ghost" id="sumX">Close</button></div></div></div>
 <div class="modal" id="opp" role="dialog" aria-modal="true" aria-labelledby="oppTitle"><div class="mbox">
-  <small class="kick">⚡ NEW TRADE OPPORTUNITY</small><h2 id="oppTitle">—</h2><p id="oppSub" class="muted"></p>
+  <small class="kick">⚡ NEW TRADE OPPORTUNITY <span class="unproven" id="oppProof">UNPROVEN</span></small><h2 id="oppTitle">—</h2><p id="oppSub" class="muted"></p>
   <div class="levels" id="oppLv"></div><ul class="reasons" id="oppWhy"></ul>
   <div class="gate"><b>CONFIRM BEFORE ACTING</b><p>Probabilities are model estimates, not guarantees. Check PMEX price, spread and news. Risk max 0.5–1% per trade.</p></div>
-  <div class="row"><button class="btn gold" id="oppGo">Open & size it</button><button class="btn ghost" id="oppX">Dismiss (stop alarm)</button></div></div></div>
+  <div class="row"><button class="btn take" id="oppTake">✅ Maine ye trade li</button><button class="btn gold" id="oppGo">Open & size it</button><button class="btn ghost" id="oppX">Dismiss (stop alarm)</button></div></div></div>
+<div class="modal" id="take" role="dialog" aria-modal="true" aria-labelledby="takeTitle"><div class="mbox">
+  <small class="kick">✅ I TOOK THIS TRADE</small><h2 id="takeTitle">—</h2><p class="muted">Use the same prices you see in the app (PMEX mode ON = MT5 SELL prices). Put your <b>actual fill price</b> as entry. While this trade is monitored, new opportunity popups are paused.</p>
+  <div class="form two"><label>Metal<select id="tkSym"><option value="XAU">Gold</option><option value="XAG">Silver</option></select></label><label>Side<select id="tkSide"><option>BUY</option><option>SELL</option></select></label>
+  <label>Entry (your fill)<input type="number" id="tkEntry" step="any" inputmode="decimal"></label><label>Stop-loss<input type="number" id="tkStop" step="any" inputmode="decimal"></label>
+  <label>Target<input type="number" id="tkT1" step="any" inputmode="decimal"></label><label>Lots (optional)<input type="number" id="tkLots" step="1" min="1" value="1"></label></div>
+  <p class="hint" id="tkNote"></p>
+  <div class="row"><button class="btn take" id="tkSave">Start monitoring</button><button class="btn ghost" id="tkX">Cancel</button></div></div></div>
+<div class="modal" id="tclose" role="dialog" aria-modal="true"><div class="mbox">
+  <small class="kick">CLOSE TRADE</small><h2>Stop monitoring this trade?</h2><p class="muted">Optional: enter your exit price so it is saved in the Trade journal and in the export.</p>
+  <div class="form two"><label>Exit price<input type="number" id="tcExit" step="any" inputmode="decimal"></label><label>Net P/L in PKR (optional)<input type="number" id="tcPnl" step="any"></label></div>
+  <div class="row"><button class="btn gold" id="tcSave">Close & resume signals</button><button class="btn ghost" id="tcX">Keep monitoring</button></div></div></div>
 <script>
 /* Metal Guardian Pro V5 — Indicator library.
    Every function returns full-length arrays aligned to the input (NaN where not yet defined),
@@ -990,7 +1034,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     const events = detectEvents(ctx, prevSnaps);
     const a15 = tfs['15m'] ? tfs['15m'].atr[tfs['15m'].last] : NaN;
     const odds = proj && isNum(a15) ? tradeOdds(price, zones, a15, proj.mu, proj.sigmaMin) : null;
-    const plan = buildPlan({ sym, price, composite, confidence, regime, zones, tfs, quality, news, marketOpen, proj, flow, macro });
+    const plan = buildPlan({ sym, price, composite, confidence, alignment, per, regime, zones, tfs, quality, news, marketOpen, proj, flow, macro });
     if (proj && plan.entry) { const o = sideOdds(plan.side === 'BUY' ? 1 : -1, plan.entry, plan.stop, plan.t1, proj.mu, proj.sigmaMin); if (o) { plan.pWin = o.pWin; plan.ev = o.ev; } }
     return { sym, name: cfg.name, dp: cfg.dp, price, source, time: Date.now(), odds, macro, quality, per, micro, technical, composite, confidence, alignment, regime, zones, proj, backtest: bt, flow, events, plan, spotRef, marketOpen, tfs, vp: ctx.vp || null };
   }
@@ -1004,7 +1048,13 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     if (marketOpen === false) reasons.push('Spot metals market is closed/thin — 24/7 perpetual prices can gap at the open.');
     const side = composite >= 0.22 ? 'BUY' : composite <= -0.22 ? 'SELL' : null;
     if (!side) { reasons.push(`Composite ${fx(composite * 100, 0)} is inside the neutral band (±22). Indicators disagree.`); if (regime === 'RANGE') reasons.push('Range regime: fade the edges only after rejection candles.'); return res; }
-    if (confidence < 0.42) { reasons.push(`Confidence ${fx(confidence * 100, 0)}% below 42% threshold — timeframes not aligned.`); res.headline = `${side === 'BUY' ? 'Bullish' : 'Bearish'} lean — not confirmed`; res.side = side; return res; }
+    if (confidence < 0.5) { reasons.push(`Confidence ${fx(confidence * 100, 0)}% below 50% threshold — timeframes not aligned.`); res.headline = `${side === 'BUY' ? 'Bullish' : 'Bearish'} lean — not confirmed`; res.side = side; return res; }
+    { // V6 strict filters: trade only WITH the higher-timeframe trend and never into a strong macro headwind
+      const d0 = side === 'BUY' ? 1 : -1, per = x.per || {}, against = ['15m', '1h', '4h'].filter(tf => per[tf] && Math.sign(per[tf].score) !== d0);
+      if (against.length) { reasons.push(`${against.join(' + ')} trend points the other way — counter-trend trades failed most often, so no signal.`); res.headline = `${side === 'BUY' ? 'Bullish' : 'Bearish'} lean — higher timeframes disagree`; res.side = side; return res; }
+      if (isNum(x.alignment) && x.alignment < 0.75) { reasons.push(`Only ${fx(x.alignment * 100, 0)}% timeframe alignment (need 75%).`); res.headline = `${side} lean — not aligned`; res.side = side; return res; }
+      if (x.macro && x.macro.verified !== false && isNum(x.macro.score) && Math.sign(x.macro.score) === -d0 && Math.abs(x.macro.score) > 0.35) { reasons.push(`Strong macro headwind: ${x.macro.read}.`); res.headline = `${side} lean — macro (dollar/yields) against it`; res.side = side; return res; }
+    }
     const dir = side === 'BUY' ? 1 : -1, near = dir > 0 ? zones.support[0] : zones.resistance[0], opp = dir > 0 ? zones.resistance : zones.support;
     let entry, stop, trigger;
     if (near && Math.abs(price - (dir > 0 ? near.hi : near.lo)) <= 0.6 * a) { // pullback setup at zone
@@ -1114,18 +1164,71 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     const t1 = tz[0] ? (dir > 0 ? tz[0].lo : tz[0].hi) : entry + dir * 1.8 * d, t2 = tz[1] ? (dir > 0 ? tz[1].lo : tz[1].hi) : t1 + dir * d;
     const o = sideOdds(dir, entry, stop, t1, mu, sig); if (!o) { reasons.push('Could not price this scalp.'); return res; }
     const eta = etaMinutes(Math.abs(Math.log(t1 / entry)), dir * mu, sig), timeStop = Math.max(5, Math.min(45, Math.round((eta || 30) * 1.5)));
-    const flowAgree = !M.hasFlow || (dir > 0 ? flow.buy15 >= 51 : flow.buy15 <= 49);
+    const flowAgree = !M.hasFlow || (dir > 0 ? flow.buy15 >= 53 : flow.buy15 <= 47);
+    /* V6 strict filters */
+    const blocks = [];
+    for (const tf of ['3m', '5m']) if (per[tf] && Math.sign(per[tf].score) !== dir) blocks.push(`${tf} points the other way`);
+    if (bars['15m'] && bars['15m'].length >= 120) { try { const T15 = computeTF(bars['15m'], '15m'), s15 = scoreAt(T15, T15.last, false); if (s15 && Math.sign(s15.score) === -dir && Math.abs(s15.score) > 0.12) blocks.push(`15m trend is ${dir > 0 ? 'down' : 'up'} (${fx(s15.score * 100, 0)}) — scalping against it`); res.trend15 = s15 ? s15.score : null; } catch (e) { } }
+    { const k = Math.max(0, M.last - 5), run = (M.c[M.last] - M.c[k]) * dir; if (run > 1.5 * a) blocks.push(`price already ran ${fx(run / a, 1)}× ATR in 5 min — late entry / chasing`); }
+    if (session.level < 2) blocks.push(`${session.activity} — scalps only in London/New York`);
+    if (marketOpen === false) blocks.push('spot market closed');
     Object.assign(plan, { side, entry, stop, t1, t2, rr: o.rr, pWin: o.pWin, ev: o.ev, eta, timeStop, trigger });
     reasons.push(`Scalp score ${fx(composite * 100, 0)}, confidence ${fx(confidence * 100, 0)}%, ${fx(o.pWin * 100, 0)}% target-before-stop (break-even ${fx(100 / (1 + o.rr), 0)}%).`);
     reasons.push(`Expected to reach T1 in ~${eta || '30+'} min. Time-stop: exit if not at target within ${timeStop} min.`);
     if (!flowAgree) reasons.push(`Order flow disagrees: only ${fx(flow.buy15, 0)}% buyers in last 15 min.`);
-    if (session.level <= 1) reasons.push(`${session.activity}: scalps are less reliable now.`);
-    if (confidence < 0.45 || o.ev < 0.1 || !flowAgree) { plan.state = 'WAIT'; plan.headline = `${side} lean — scalp not qualified${o.ev < 0.1 ? ` (edge ${fx(o.ev, 2)}R)` : ''}`; return res; }
+    for (const b of blocks) reasons.push('Blocked: ' + b + '.');
+    if (confidence < 0.55) reasons.push(`Confidence ${fx(confidence * 100, 0)}% below 55%.`);
+    if (confidence < 0.55 || o.ev < 0.18 || !flowAgree || blocks.length) { plan.state = 'WAIT'; plan.headline = `${side} lean — scalp not qualified${blocks.length ? ` (${blocks[0]})` : o.ev < 0.18 ? ` (edge ${fx(o.ev, 2)}R)` : ''}`; return res; }
     plan.state = `SCALP ${side}`; plan.headline = `SCALP ${side} — ${fx(o.pWin * 100, 0)}% success, edge +${fx(o.ev, 2)}R`;
     return res;
   }
 
-  root.MGE = { sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
+
+  /* ---------- QUALITY SIGNALS (V7) — only setups that survived a bar-by-bar test on real COMEX data (2 Dec 2026) ----------
+     PIN  : 1-hour hammer at the 24-hour low (BUY) / shooting star at the 24-hour high (SELL). Stop = target = 1.5 × ATR(1h), max 24 h.
+            Test: gold 6 months 51 trades, 59% win, +0.15R avg after spread · silver 56 trades, 55% win, +0.04R.
+     Dollar (DXY) 4-hour move is shown as context; as a stand-alone signal it had no edge (81 trades, 52%).
+     Everything else that was tested (indicator composite, scalping, trend-following, DXY confirmation, other candle patterns) showed no reliable edge. */
+  const Q_STATS = {
+    PIN: { XAU: { n: 51, win: 0.59, avgR: 0.15, period: '6 months' }, XAG: { n: 56, win: 0.55, avgR: 0.04, period: '6 months' } }
+  };
+  function qEma(a, n) { const k = 2 / (n + 1), o = new Array(a.length); let p = a[0]; for (let i = 0; i < a.length; i++) { p = i ? p + (a[i] - p) * k : a[0]; o[i] = p; } return o; }
+  function qualitySignals(inp) {
+    const sym = inp.sym, now = inp.now || Date.now(), B = (inp.bars1h || []).filter(b => b.t + 3600e3 <= now && isNum(b.c));
+    const res = { ok: false, sym, signals: [], ctx: {}, stats: Q_STATS };
+    if (B.length < 230) { res.reason = `needs 230 closed 1-hour candles (have ${B.length})`; return res; }
+    const O = B.map(b => b.o), H = B.map(b => b.h), L = B.map(b => b.l), C = B.map(b => b.c), n = B.length, i = n - 1;
+    const tr = C.map((c, k) => k ? Math.max(H[k] - L[k], Math.abs(H[k] - C[k - 1]), Math.abs(L[k] - C[k - 1])) : H[k] - L[k]);
+    const A = qEma(tr, 27), e50 = qEma(C, 50), e200 = qEma(C, 200), a = A[i];
+    res.ok = true; res.barT = B[i].t; res.atr = a;
+    const trend = e50[i] > e200[i] ? 1 : -1; res.ctx.trend = trend; res.ctx.e50 = e50[i]; res.ctx.e200 = e200[i];
+    const o = O[i], h = H[i], l = L[i], c = C[i], body = Math.abs(c - o), rng = h - l + 1e-9, lo = Math.min(o, c), hi = Math.max(o, c);
+    const low24 = Math.min(...L.slice(i - 24, i)), high24 = Math.max(...H.slice(i - 24, i));
+    res.ctx.low24 = low24; res.ctx.high24 = high24;
+    let pin = 0;
+    if (lo - l >= 2 * body && h - hi <= 0.3 * rng && rng > 0.8 * a && Math.abs(l - low24) <= 0.5 * a) pin = 1;
+    else if (h - hi >= 2 * body && lo - l <= 0.3 * rng && rng > 0.8 * a && Math.abs(h - high24) <= 0.5 * a) pin = -1;
+    res.ctx.pinCheck = `last 1h candle ${new Date(B[i].t).toISOString().slice(11, 16)} UTC: ${pin ? (pin > 0 ? 'HAMMER at 24h low' : 'SHOOTING STAR at 24h high') : 'no pin bar at a 24h level'}`;
+    const mk = (id, d, name, why) => ({ id, sym, side: d > 0 ? 'BUY' : 'SELL', dir: d, name, barT: B[i].t, entry: c, stop: c - d * 1.5 * a, t1: c + d * 1.5 * a, t2: c + d * 2 * a, rr: 1, atr: a, holdH: 24, why, stats: (Q_STATS[id] || {})[sym] || null });
+    if (pin) res.signals.push(mk('PIN', pin, pin > 0 ? 'Hammer at 24-hour support' : 'Shooting star at 24-hour resistance',
+      [`1-hour candle rejected the 24-hour ${pin > 0 ? 'low ' + fx(low24) : 'high ' + fx(high24)} with a long ${pin > 0 ? 'lower' : 'upper'} wick (${fx((pin > 0 ? lo - l : h - hi) / Math.max(body, 1e-9), 1)}× the body).`,
+       `Bigger trend (EMA50 vs EMA200, 1h): ${trend > 0 ? 'UP' : 'DOWN'} — ${trend === pin ? 'same direction' : 'this is a bounce against the trend'}.`]));
+    // dollar shock
+    const dx = (inp.dxy || []).filter(x => isNum(x.c)).sort((x, y) => x.t - y.t);
+    if (dx.length > 100 && sym === 'XAU') {
+      const at = t => { let r = null; for (let k = dx.length - 1; k >= 0; k--) if (dx[k].t <= t) { r = dx[k]; break; } return r && t - r.t < 90 * 60e3 ? r.c : null; };
+      const t0 = dx[dx.length - 1].t, x0 = at(t0), x4 = at(t0 - 4 * 3600e3), ch = [];
+      for (let t = dx[0].t + 4 * 3600e3; t <= t0; t += 3600e3) { const u = at(t), v = at(t - 4 * 3600e3); if (u && v) ch.push(u / v - 1); }
+      if (x0 && x4 && ch.length > 20) {
+        const m = ch.reduce((s, x) => s + x, 0) / ch.length, sd = Math.sqrt(ch.reduce((s, x) => s + (x - m) ** 2, 0) / ch.length), c4 = x0 / x4 - 1, z = sd ? c4 / sd : 0;
+        res.ctx.dxy4h = c4 * 100; res.ctx.dxyZ = z; res.ctx.dxyFresh = now - t0 < 60 * 60e3;
+        // (a 'dollar shock' trade signal was tested with the exact live logic: 81 trades, 52% win → no edge, so it is context only)
+      }
+    }
+    return res;
+  }
+
+  root.MGE = { qualitySignals, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1371,8 +1474,9 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     state.errors = [];
     // GDELT allows ~1 request per 5 s, so its two calls run one after the other; other sources run in parallel.
     const gdeltSeq = (async () => { let g = []; try { g = await gdelt(); } catch (e) { state.errors.push('GDELT: ' + e.message); } await sleep(5500); let tone = []; try { tone = await gdeltTone(); } catch { } return [g, tone]; })();
-    let rb = null; try { rb = await root.MGM.robot(); } catch (e) { }
-    const gnP = rb && Array.isArray(rb.news) && rb.news.length ? Promise.resolve(rb.news.map(n => ({ ...n, via: 'Google News (robot)' })).filter(n => n.title && Number.isFinite(n.t))) : googleNews().catch(e => { state.errors.push('Google News: ' + e.message); return []; });
+    let rb = null; try { rb = await root.MGM.robot(6 * 24 * 3600e3); } catch (e) { state.errors.push('Robot: ' + e.message); }
+    const rbNewsOk = rb && Date.now() - rb.updated < 4 * 3600e3;
+    const gnP = rbNewsOk && Array.isArray(rb.news) && rb.news.length ? Promise.resolve(rb.news.map(n => ({ ...n, via: 'Google News (robot)' })).filter(n => n.title && Number.isFinite(n.t))) : googleNews().catch(e => { state.errors.push('Google News: ' + e.message); return []; });
     const fhP = keys.finnhub ? finnhub(keys.finnhub).catch(e => { state.errors.push('Finnhub news: ' + e.message); return []; }) : Promise.resolve([]);
     const [gn, fh] = await Promise.all([gnP, fhP]);
     // publish Google/Finnhub immediately, GDELT merges when it arrives
@@ -1390,6 +1494,8 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     if (!cal.length) for (const [name, fn] of [['ForexFactory', calForexFactory], ['financecalendar.com', calFinanceCalendar], ...(keys.finnhub ? [['Finnhub', () => calFinnhub(keys.finnhub)]] : [])]) {
       try { const r = await fn(); if (r.length) { cal = r; src = name; break; } } catch (e) { state.errors.push(`${name} calendar: ${e.message}`); }
     }
+    // remember the last good calendar on this device; reuse it when every source fails (events are known a week ahead)
+    try { if (cal.length) localStorage.setItem('mg5_calLast', JSON.stringify({ t: Date.now(), src, cal })); else { const c = JSON.parse(localStorage.getItem('mg5_calLast') || 'null'); if (c && Date.now() - c.t < 6 * 24 * 3600e3) { cal = c.cal; src = c.src + ' (saved copy)'; } } } catch { }
     state.calendar = cal.concat(manualEvents()).sort((a, b) => a.t - b.t); state.calendarSource = src ? src : (manualEvents().length ? 'Manual only' : null);
     state.lastFetch = Date.now();
     return summarize();
@@ -1453,11 +1559,12 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
 
   /* Robot data: the GitHub data robot publishes data/market.json next to the site every ~10 min (same website → never blocked). */
   let robotCache = null;
-  async function robot() {
-    if (robotCache && Date.now() - robotCache.at < 60e3) return robotCache.j;
-    const r = await fetch('data/market.json?ts=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('robot data not found');
-    const j = await r.json(); if (!j || !j.updated || Date.now() - j.updated > 50 * 60e3) throw new Error('robot data too old');
-    robotCache = { at: Date.now(), j }; return j;
+  /* Robot file: macro needs fresh data (≤ 50 min); calendar/news may be older because GitHub often runs the robot only every 1–2 h. */
+  async function robot(maxAge = 50 * 60e3) {
+    let j = robotCache && Date.now() - robotCache.at < 60e3 ? robotCache.j : null;
+    if (!j) { const r = await fetch('data/market.json?ts=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('robot data not found'); j = await r.json(); if (!j || !j.updated) throw new Error('robot data invalid'); robotCache = { at: Date.now(), j }; }
+    if (Date.now() - j.updated > maxAge) throw new Error(`robot data too old (${Math.round((Date.now() - j.updated) / 60e3)} min)`);
+    return j;
   }
   function cotFrom(rows) {
     const R = rows.slice().reverse().filter(x => x.oi > 0); if (R.length < 10) return null;
@@ -1554,7 +1661,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
         const sl = buy ? b.l <= r.stop : b.h >= r.stop, tp = buy ? b.h >= r.t1 : b.l <= r.t1;
         if (sl) { r.status = 'loss'; r.endT = b.t; r.R = -1; changed++; break; }
         if (tp) { r.status = 'win'; r.endT = b.t; r.R = r.rr; changed++; break; }
-        if (b.t - (r.trigT || r.t) > openMax) { r.status = 'open-timeout'; r.endT = b.t; changed++; break; }
+        if (b.t - (r.trigT || r.t) > openMax) { r.status = 'open-timeout'; r.endT = b.t; r.R = (b.c - r.entry) * (buy ? 1 : -1) / Math.abs(r.entry - r.stop); changed++; break; }
       }
     }
     if (changed) save(list); else save(list);
@@ -1566,8 +1673,12 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     const pred = done.length ? done.reduce((s, r) => s + r.pWin, 0) / done.length : null;
     return { total: list.length, pending: list.filter(r => r.status === 'pending' || r.status === 'triggered').length, expired: list.filter(r => r.status === 'expired').length, done: done.length, wins, losses: done.length - wins, winRate: done.length ? wins / done.length : null, predicted: pred, netR, avgR: done.length ? netR / done.length : null, list };
   }
+  /* V7: add a ready-made record (quality signals) */
+  function add(rec) { const list = load(); if (list.some(x => x.id === rec.id)) return null; list.push({ status: 'pending', immediate: true, ...rec }); save(list); return rec; }
+  function list(kind, setup) { return load().filter(r => (!kind || (r.kind || 'swing') === kind) && (!setup || r.setup === setup)); }
+  function statsOf(arr) { const done = arr.filter(r => r.status === 'win' || r.status === 'loss' || r.status === 'open-timeout'); const wins = done.filter(r => r.status === 'win').length; const netR = done.reduce((s, r) => s + (Number.isFinite(r.R) ? r.R : 0), 0); return { total: arr.length, open: arr.filter(r => r.status === 'pending' || r.status === 'triggered').length, done: done.length, wins, losses: done.length - wins, winRate: done.length ? wins / done.length : null, netR }; }
   function clear() { save([]); }
-  root.MGT = { record, evaluate, stats, clear };
+  root.MGT = { record, evaluate, stats, clear, add, list, statsOf };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1704,7 +1815,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     sym: 'XAU', tf: '15m', itf: '15m', sub: 'rsi', cone: true, planOn: true,
     prov: LS.get('prov', 'auto'), keys: { td: LS.get('tdKey', ''), fh: LS.get('fhKey', '') },
     data: null, an: null, news: null, snaps: { XAU: [], XAG: [] }, seen: new Set(LS.get('seen', [])), log: LS.get('log', []),
-    sound: LS.get('sound', true), notify: false, oppMin: +LS.get('oppMin2', 0.4), scanBoth: LS.get('scanBoth', true), lastOpp: {}, voice: LS.get('voice', false), minSev: +LS.get('minSev', 2), stream: null, wsStatus: 'off',
+    sound: LS.get('sound', true), notify: false, oppMin: +LS.get('oppMin3', 0.5), popOn: LS.get('popOn2', false), qOn: LS.get('qOn', true), q: {}, scGap: +LS.get('scGap', 20), myTrade: LS.get('mytrade', null), other: null, lastScalpPop: 0, tbAlarmT: null, scanBoth: LS.get('scanBoth', true), lastOpp: {}, voice: LS.get('voice', false), minSev: +LS.get('minSev', 2), stream: null, wsStatus: 'off',
     scalp: LS.get('scalp', false), sc: null, alarmT: null, wake: null, pmex: LS.get('pmex', {}), pmMode: LS.get('pmMode', true), autoOff: {}, offNow: null, trades: [], bookHist: [], spot: null, loadId: 0, loading: false, errors: [], firstRun: {}, quoteHist: [], lastAnalysis: 0, dirty: false
   };
   let audio = null;
@@ -1803,6 +1914,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     const fresh = an.events.filter(e => Date.now() - e.t < 2.2 * (TF_MS[e.tf] || 15 * 60e3));
     handleEvents(fresh.concat(newsEvents()), silent);
     try { T.record(an, 'live'); T.evaluate(st.sym, sd.bars['5m']); } catch (e) { console.warn(e); }
+    if (!silent) runQuality(st.sym, sd.bars, sd.price); else setTimeout(() => runQuality(st.sym, sd.bars, sd.price), 0);
     if (st.scalp || st.view === 'scalp') {
       try { st.sc = E.analyzeScalp({ sym: st.sym, bars: sd.bars, price: sd.price, book: sd.book, news: st.news, marketOpen: D.spotMarketOpen() });
         if (st.sc.ok) { st.sc.dp = an.dp; T.record(st.sc, 'live', 'scalp'); T.evaluate(st.sym, sd.bars['1m'], 'scalp'); if (!silent && st.scalp) checkScalpOpp(st.sc); } } catch (e) { console.warn(e); }
@@ -1855,7 +1967,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   /* ---------------- rendering ---------------- */
   const chart = new window.MGChart($('chart'), $('tip'));
   function banner(cls, html) { const b = $('banner'); b.className = 'banner ' + (cls || ''); b.innerHTML = html; }
-  function renderAll() { renderSession(); renderScalp(); renderMacro(); renderTrack(); renderOutlook(); renderTop(); renderChart(); renderPlan(); renderProjection(); renderMTF(); renderNewsMini(); renderFeed(); renderPages(); }
+  function renderAll() { renderQuality(); renderSession(); renderScalp(); renderMacro(); renderTrack(); renderOutlook(); renderTop(); renderChart(); renderPlan(); renderProjection(); renderMTF(); renderNewsMini(); renderFeed(); renderPages(); }
   function renderMacro() {
     const m = st.macro; if (!m) return; const row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
     const ch = (x, unit, d) => `${x >= 0 ? '+' : ''}${fx(x, d)}${unit}`, col = (v, invert) => { const g = invert ? v < 0 : v > 0; return Math.abs(v) < 1e-9 ? '' : g ? 'good' : 'bad'; };
@@ -1882,13 +1994,13 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     let title, cls = '';
     if (p.state === 'NEWS LOCK' || p.state === 'NEWS SOON') title = '⚠ ' + p.headline + ' — stay out';
     else if (/^WATCH (BUY|SELL)$/.test(p.state) && isNum(p.pWin)) { const b = p.side === 'BUY'; title = `${b ? 'BUY' : 'SELL'} setup forming · ${fx(p.pWin * 100, 0)}% success if triggered (edge ${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R)`; cls = b ? 'buy' : 'sell'; }
-    else if (o.verdict === 'BUY') { title = `BUY favoured now · ${fx(o.buy.pWin * 100, 0)}% success chance`; cls = 'buy'; }
-    else if (o.verdict === 'SELL') { title = `SELL favoured now · ${fx(o.sell.pWin * 100, 0)}% success chance`; cls = 'sell'; }
+    else if (o.verdict === 'BUY') { title = `Model leans BUY · estimate ${fx(o.buy.pWin * 100, 0)}% (unproven)`; cls = 'buy'; }
+    else if (o.verdict === 'SELL') { title = `Model leans SELL · estimate ${fx(o.sell.pWin * 100, 0)}% (unproven)`; cls = 'sell'; }
     else title = 'No clear edge — WAIT for a better level';
     el.className = 'panel outlook ' + cls; $('olTitle').textContent = title;
     $('olPill').textContent = p.state; $('olPill').className = 'pill ' + (p.state === 'WATCH BUY' ? 'g' : p.state === 'WATCH SELL' ? 'r' : 'a');
     const side = (id, x, lab) => { const b = $(id); if (!x) { b.innerHTML = `<span>${lab}</span><b>—</b><small>no levels</small>`; return; } b.className = 'ol-side ' + (x.dir > 0 ? 'buy' : 'sell') + (o.verdict === (x.dir > 0 ? 'BUY' : 'SELL') ? ' best' : '');
-      b.innerHTML = `<span>${lab}</span><b>${fx(x.pWin * 100, 0)}%</b><small>success chance (target before stop)<br>Target <b class="good">${pf(x.target)}</b>${pmx(x.target)}<br>Stop <b class="bad">${pf(x.stop)}</b>${pmx(x.stop)}<br>Reward:risk ${fx(x.rr, 2)} · break-even ${fx(100 / (1 + x.rr), 0)}%<br>Edge: <b class="${x.ev > 0.05 ? 'good' : x.ev < -0.05 ? 'bad' : ''}">${x.ev >= 0 ? '+' : ''}${fx(x.ev, 2)}R per trade</b></small>`; };
+      b.innerHTML = `<span>${lab}</span><b>${fx(x.pWin * 100, 0)}%</b><small>model estimate — NOT proven (real test: 35–45%)<br>Target <b class="good">${pf(x.target)}</b>${pmx(x.target)}<br>Stop <b class="bad">${pf(x.stop)}</b>${pmx(x.stop)}<br>Reward:risk ${fx(x.rr, 2)} · break-even ${fx(100 / (1 + x.rr), 0)}%<br>Edge: <b class="${x.ev > 0.05 ? 'good' : x.ev < -0.05 ? 'bad' : ''}">${x.ev >= 0 ? '+' : ''}${fx(x.ev, 2)}R per trade</b></small>`; };
     side('olBuy', o.buy, 'IF YOU BUY NOW'); side('olSell', o.sell, 'IF YOU SELL NOW');
     const L = [], lab = T => T < 60 ? T + ' min' : T / 60 + ' hour' + (T > 60 ? 's' : '');
     for (const h of pj.horizons.filter(h => h.T !== 30)) L.push(`Next <b>${lab(h.T)}</b>: likely between <b>${pf(h.lo68)}</b> and <b>${pf(h.hi68)}</b> · ${fx(h.pUp * 100, 0)}% chance higher`);
@@ -1903,12 +2015,14 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     if (st.macro && st.macro.verified) ft.push(`Macro: <b class="${st.macro.score > 0.25 ? 'good' : st.macro.score < -0.25 ? 'bad' : ''}">${esc(st.macro.read)}</b>`);
     { const tr = T.stats(); if (tr.done) ft.push(`Live track record: ${fx(tr.winRate * 100, 0)}% hit on ${tr.done} signals (${tr.netR >= 0 ? '+' : ''}${fx(tr.netR, 1)}R)`); }
     if (bt && bt.ok) ft.push(`Engine accuracy on recent data: ${fx(bt.hitRate * 100, 0)}% (${bt.signals} signals)`);
+    ft.unshift('<b class="warn">Signal test (2 Dec 2026, real COMEX data): on 60 days the BUY/SELL calls had no edge beyond the overall trend, and scalp calls hit 35–38% vs 44% claimed. Use this screen for levels, news and risk — not as a trade caller.</b>');
     ft.push('Success % = model odds of hitting target before stop at current volatility. A trade is worth taking only when success % is above its break-even % (positive edge) — not a guarantee');
     $('olFoot').innerHTML = ft.join(' · ');
   }
   function checkOpportunity(an, sym) {
     const p = an && an.plan; if (!p || !p.entry || !/^WATCH (BUY|SELL)$/.test(p.state) || !isNum(p.pWin)) return;
-    if (p.pWin < st.oppMin || p.ev < 0.12) return;
+    if (!st.popOn || st.myTrade) return; // paused while the user's own trade is monitored
+    if (p.pWin < st.oppMin || p.ev < 0.18) return;
     const S = an.tfs['15m'], a = S ? S.atr[S.last] : 0, k = sym + p.side, last = st.lastOpp[k];
     if (last && Date.now() - last.t < 30 * 60e3 && Math.abs(last.entry - p.entry) < a) return;
     st.lastOpp[k] = { t: Date.now(), entry: p.entry };
@@ -1921,23 +2035,28 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   function showOpp(an, sym, isTest, kind) {
     const p = an.plan, dp = an.dp, nm = sym === 'XAU' ? 'Gold' : 'Silver', o = st.pmMode ? null : st.pmex[sym], pm = v => o ? `<span class="pm">PMEX ≈ ${fx(v + o.off, dp)}</span>` : '';
     $('opp').querySelector('.mbox').className = 'mbox ' + (p.side === 'BUY' ? 'buy' : 'sell');
-    $('oppTitle').textContent = `${kind === 'scalp' ? '⚡ SCALP ' : ''}${p.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${fx(p.pWin * 100, 0)}% success chance`;
-    $('oppSub').textContent = `${p.trigger} · R:R ${fx(p.rr, 2)} · edge ${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R${p.timeStop ? ` · time-stop ${p.timeStop} min` : ''}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`;
+    if (kind === 'quality') { $('oppTitle').textContent = p.title; } else $('oppTitle').textContent = `${kind === 'scalp' ? '⚡ SCALP ' : ''}${p.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${fx(p.pWin * 100, 0)}% model estimate (unproven)`;
+    if (kind === 'quality') $('oppSub').textContent = `${p.trigger} · ${p.sub}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`; else $('oppSub').textContent = `${p.trigger} · R:R ${fx(p.rr, 2)} · edge ${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R${p.timeStop ? ` · time-stop ${p.timeStop} min` : ''}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`;
     $('oppLv').innerHTML = `<div><span>Entry / trigger</span><b>${fx(p.entry, dp)}${pm(p.entry)}</b></div><div><span>Stop-loss</span><b class="bad">${fx(p.stop, dp)}${pm(p.stop)}</b></div><div><span>Target 1</span><b class="good">${fx(p.t1, dp)}${pm(p.t1)}</b></div><div><span>Target 2</span><b class="good">${fx(p.t2, dp)}${pm(p.t2)}</b></div>`;
-    $('oppWhy').innerHTML = p.reasons.map(r => `<li>${esc(r)}</li>`).join('');
+    const pr = kind === 'quality' ? { ok: true, label: 'TESTED SETUP · NOT A GUARANTEE', text: '' } : proofOf(kind === 'scalp' ? 'scalp' : 'swing'); $('oppProof').textContent = pr.label; $('oppProof').className = 'unproven' + (pr.ok ? ' ok' : '');
+    $('oppWhy').innerHTML = p.reasons.map(r => `<li>${esc(r)}</li>`).join('') + (pr.ok ? '' : `<li class="warn">Not yet proven: ${esc(pr.text)}. Practise on paper or use the smallest size.</li>`);
+    st.oppPlan = { sym, kind: kind === 'quality' ? 'swing' : kind || 'swing', side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, timeStop: p.timeStop || null, pWin: p.pWin, comp: an.composite, conf: an.confidence };
     $('opp').dataset.sym = sym; $('opp').classList.add('show');
-    const item = { key: `OPP:${sym}:${p.side}:${Date.now()}`, type: kind === 'scalp' ? 'SCALP_OPPORTUNITY' : 'OPPORTUNITY', dir: p.side === 'BUY' ? 1 : -1, sev: 3, tf: 'PLAN', t: Date.now(), text: `${p.side} ${nm} ${fx(p.pWin * 100, 0)}% success · entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · T1 ${fx(p.t1, dp)}`, sym, at: Date.now(), price: an.price };
+    const item = { key: `OPP:${sym}:${p.side}:${Date.now()}`, type: kind === 'scalp' ? 'SCALP_OPPORTUNITY' : 'OPPORTUNITY', dir: p.side === 'BUY' ? 1 : -1, sev: 3, tf: 'PLAN', t: Date.now(), text: `${p.side} ${nm} ${fx(p.pWin * 100, 0)}% success · entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · T1 ${fx(p.t1, dp)}`, sym, at: Date.now(), price: an.price, plan: { side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2, rr: p.rr, pWin: p.pWin, ev: p.ev, trigger: p.trigger, timeStop: p.timeStop || null, reasons: p.reasons }, comp: an.composite, conf: an.confidence, align: an.alignment, pmex: !!(st.pmMode && st.offNow) };
     if (!isTest) { st.log.unshift(item); LS.set('log', st.log.slice(0, 300)); renderFeed(); }
     alarmStart(item.dir);
     if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 120, 300, 120, 300]);
-    if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(`${kind === 'scalp' ? '⚡ SCALP ' : '🚨 '}${p.side} ${nm} — ${fx(p.pWin * 100, 0)}% success`, { body: item.text, icon: 'icon-192.png', tag: 'opp-' + sym + (kind || ''), requireInteraction: true, renotify: true, vibrate: [300, 120, 300, 120, 300] }); } catch { } }
+    if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(kind === 'quality' ? p.title : `${kind === 'scalp' ? '⚡ SCALP ' : '🚨 '}${p.side} ${nm} — model ${fx(p.pWin * 100, 0)}% (unproven)`, { body: item.text, icon: 'icon-192.png', tag: 'opp-' + sym + (kind || ''), requireInteraction: true, renotify: true, vibrate: [300, 120, 300, 120, 300] }); } catch { } }
     if (st.voice && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(`${nm} ${p.side} opportunity. ${fx(p.pWin * 100, 0)} percent success chance.`));
   }
   function checkScalpOpp(sc) {
     const p = sc.plan; if (!/^SCALP (BUY|SELL)$/.test(p.state) || p.pWin < st.oppMin) return;
-    const k = 'sc' + sc.sym + p.side, last = st.lastOpp[k];
-    if (last && Date.now() - last.t < 10 * 60e3 && Math.abs(last.entry - p.entry) < sc.atr) return;
-    st.lastOpp[k] = { t: Date.now(), entry: p.entry }; showOpp(sc, sc.sym, false, 'scalp');
+    if (!st.popOn || st.myTrade) return;
+    const now = Date.now(), k = 'sc' + sc.sym + p.side, last = st.lastOpp[k];
+    if (now - st.lastScalpPop < st.scGap * 60e3) return;           // global cooldown (all scalps)
+    if (last && now - last.t < Math.max(30, st.scGap) * 60e3) return; // same metal + side
+    const lo = st.lastOpp['sc' + sc.sym + (p.side === 'BUY' ? 'SELL' : 'BUY')]; if (lo && now - lo.t < 45 * 60e3) return; // no flip-flopping
+    st.lastOpp[k] = { t: now, entry: p.entry }; st.lastScalpPop = now; showOpp(sc, sc.sym, false, 'scalp');
   }
   const spreadNote = side => { const m = st.pmex[st.sym]; return st.pmMode && m && isNum(m.spread) && side === 'BUY' ? ` · MT5 BUY price ≈ entry + spread ${fx(m.spread, 2)}` : ''; };
   function renderSession() {
@@ -2007,6 +2126,7 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     try { const d0 = await D.binance.load(other); computeAutoOffset(other, d0.bars['5m']); const oo = st.pmMode ? activeOffset(other) : null, d = shifted(d0, oo ? oo.off : 0); const an = E.analyze({ sym: other, bars: d.bars, price: d.price, book: d.book, oi: d.oi, takerRatio: d.takerRatio, news: st.news, macro: M.summarize(other, d0.bars['5m']), marketOpen: D.spotMarketOpen(), source: d.source }, st.snaps[other]);
       try { T.record(an, 'scan'); T.evaluate(other, d.bars['5m']); } catch { }
       st.snaps[other].push({ time: Date.now(), composite: an.composite }); while (st.snaps[other].length && Date.now() - st.snaps[other][0].time > 40 * 60e3) st.snaps[other].shift();
+      st.other = { sym: other, price: d.price, an, t: Date.now() }; runQuality(other, d.bars, d.price);
       checkOpportunity(an, other); } catch (e) { }
   }
   function renderTop() {
@@ -2175,7 +2295,9 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   async function wakeOn() { try { st.wake = await navigator.wakeLock.request('screen'); st.wake.addEventListener('release', () => { if (!document.hidden) $('wakeBtn').classList.remove('on'); }); $('wakeBtn').classList.add('on'); $('wakeBtn').textContent = '☀ Screen stays on'; } catch { toast('Screen-on not supported in this browser'); } }
   $('wakeBtn').addEventListener('click', async () => { if (st.wake) { try { await st.wake.release(); } catch { } st.wake = null; LS.set('wake', false); $('wakeBtn').classList.remove('on'); $('wakeBtn').textContent = '☀ Screen on'; } else { LS.set('wake', true); wakeOn(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && LS.get('wake', false) && 'wakeLock' in navigator) wakeOn(); });
-  $('oppMin').value = String(st.oppMin); $('oppMin').addEventListener('change', e => { st.oppMin = +e.target.value; LS.set('oppMin2', st.oppMin); });
+  $('oppMin').value = String(st.oppMin); $('oppMin').addEventListener('change', e => { st.oppMin = +e.target.value; LS.set('oppMin3', st.oppMin); });
+  $('popOn').checked = st.popOn; $('popOn').addEventListener('change', e => { st.popOn = e.target.checked; LS.set('popOn2', st.popOn); toast(st.popOn ? 'Opportunity popups ON' : 'Opportunity popups OFF — alerts still go to the log'); });
+  $('scGap').value = String(st.scGap); $('scGap').addEventListener('change', e => { st.scGap = +e.target.value; LS.set('scGap', st.scGap); });
   $('scanBoth').checked = st.scanBoth; $('scanBoth').addEventListener('change', e => { st.scanBoth = e.target.checked; LS.set('scanBoth', st.scanBoth); });
   $('testAlert').addEventListener('click', testOpp);
   $('oppX').addEventListener('click', () => { alarmStop(); $('opp').classList.remove('show'); });
@@ -2240,6 +2362,190 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
   });
   $('jExport').addEventListener('click', () => { const cols = ['date', 'symbol', 'side', 'entry', 'exit', 'pnl', 'setup', 'notes']; const safe = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; const csv = [cols.join(','), ...jGet().map(r => cols.map(c => safe(r[c])).join(','))].join('\r\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'MetalGuardian_Journal.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); });
 
+  /* ---------------- V6: proof label, "I took this trade" monitor, export ---------------- */
+  function proofOf(kind) {
+    const t = T.stats(kind), need = 30;
+    if (t.done >= need && t.netR > 0) return { ok: true, label: `PROVEN · ${t.done} tested`, text: '' };
+    return { ok: false, label: `UNPROVEN · ${t.done}/${need} tested`, text: t.done ? `live record ${fx(t.winRate * 100, 0)}% hit, ${t.netR >= 0 ? '+' : ''}${fx(t.netR, 1)}R on ${t.done} signals` : 'no closed signals yet on this device' };
+  }
+  const dpOf = s => s === 'XAG' ? 3 : 2, nmOf = s => s === 'XAU' ? 'Gold' : 'Silver';
+  function openTake(pre) {
+    const p = pre || {}, sym = p.sym || st.sym, dp = dpOf(sym), cur = curPrice(sym);
+    $('takeTitle').textContent = p.side ? `${p.kind === 'scalp' ? 'Scalp ' : ''}${p.side} ${nmOf(sym)}` : 'Enter your trade';
+    $('tkSym').value = sym; $('tkSide').value = p.side || 'BUY';
+    $('tkEntry').value = isNum(cur && cur.price) ? cur.price.toFixed(dp) : isNum(p.entry) ? p.entry.toFixed(dp) : '';
+    $('tkStop').value = isNum(p.stop) ? p.stop.toFixed(dp) : ''; $('tkT1').value = isNum(p.t1) ? p.t1.toFixed(dp) : '';
+    $('tkNote').innerHTML = `Prices shown ${st.pmMode && st.offNow ? 'in <b>PMEX terms</b> (MT5 SELL price)' : 'in <b>Binance terms</b> — turn ON PMEX price mode if you enter MT5 prices'}. Entry is pre-filled with the current price; change it to your real fill.`;
+    $('take').dataset.kind = p.kind || 'manual'; st.takePre = p; $('take').classList.add('show');
+  }
+  function curPrice(sym) {
+    if (st.data && st.sym === sym && st.data.provider !== 'spot') return { price: st.data.price + (st.offNow ? st.offNow.off : 0), live: true, an: st.an };
+    if (st.other && st.other.sym === sym) return { price: st.other.price, live: false, an: st.other.an, age: Date.now() - st.other.t };
+    return null;
+  }
+  $('tkX').addEventListener('click', () => $('take').classList.remove('show'));
+  $('tkSave').addEventListener('click', () => {
+    const sym = $('tkSym').value, side = $('tkSide').value, entry = +$('tkEntry').value, stop = +$('tkStop').value, t1 = +$('tkT1').value, dir = side === 'BUY' ? 1 : -1;
+    if (!(entry > 0) || !(stop > 0)) return toast('Entry and stop-loss are required. A trade without a stop-loss cannot be monitored safely.');
+    if ((entry - stop) * dir <= 0) return toast(`For a ${side} the stop-loss must be ${dir > 0 ? 'below' : 'above'} the entry.`);
+    if (t1 > 0 && (t1 - entry) * dir <= 0) return toast(`For a ${side} the target must be ${dir > 0 ? 'above' : 'below'} the entry.`);
+    const pre = st.takePre || {}, kind = $('take').dataset.kind;
+    st.myTrade = { id: Date.now().toString(36), sym, side, entry, stop, t1: t1 > 0 ? t1 : null, lots: +$('tkLots').value || 1, kind, timeStop: kind === 'scalp' ? pre.timeStop || 30 : null, t: Date.now(), pmex: !!(st.pmMode && st.offNow),
+      signal: pre.side ? { side: pre.side, entry: pre.entry, stop: pre.stop, t1: pre.t1, pWin: pre.pWin, comp: pre.comp, conf: pre.conf } : null, fired: {}, peakR: 0, worstR: 0, notes: [] };
+    LS.set('mytrade', st.myTrade); $('take').classList.remove('show'); alarmStop(); $('opp').classList.remove('show');
+    if (sym !== st.sym) { const b = document.querySelector(`[data-sym=${sym}]`); if (b) b.click(); }
+    tradeNote('START', `Monitoring started: ${side} ${nmOf(sym)} @ ${fx(entry, dpOf(sym))}, SL ${fx(stop, dpOf(sym))}${t1 > 0 ? `, target ${fx(t1, dpOf(sym))}` : ''}`);
+    toast('✅ Trade monitoring ON. New opportunity popups are paused until you close it.'); renderTradeBar();
+  });
+  function tradeNote(code, text, why) { const tr = st.myTrade; if (!tr) return; tr.notes.push({ t: Date.now(), code, text, why: why || [] }); if (tr.notes.length > 80) tr.notes.shift(); LS.set('mytrade', tr); }
+  /* Why is the market moving against the trade? Collect concrete opposing evidence from the latest analysis. */
+  function explainAgainst(tr, an) {
+    const dir = tr.side === 'BUY' ? 1 : -1, out = [];
+    if (!an) return ['Live analysis for this metal is not loaded yet.'];
+    if (isNum(an.composite) && an.composite * dir < -0.1) out.push(`Overall analysis turned ${dir > 0 ? 'bearish' : 'bullish'} (score ${an.composite > 0 ? '+' : ''}${fx(an.composite * 100, 0)}).`);
+    const votes = [];
+    for (const tf of ['5m', '15m', '1h']) { const s = an.per && an.per[tf]; if (!s || !s.votes) continue; for (const v of s.votes) if (Math.sign(v.v) === -dir && Math.abs(v.v) >= 0.5) votes.push({ tf, v }); }
+    votes.sort((a, b) => Math.abs(b.v.v) * b.v.w - Math.abs(a.v.v) * a.v.w);
+    const seen = new Set(); for (const x of votes) { if (seen.has(x.v.name) || out.length >= 5) continue; seen.add(x.v.name); out.push(`${x.tf}: ${x.v.name} is ${dir > 0 ? 'bearish' : 'bullish'}${x.v.text ? ` (${x.v.text})` : ''}.`); }
+    const f = an.flow; if (f && f.available && isNum(f.buyPct) && (dir > 0 ? f.buyPct < 47 : f.buyPct > 53)) out.push(`Order flow: ${dir > 0 ? 'sellers' : 'buyers'} in control (${fx(dir > 0 ? 100 - f.buyPct : f.buyPct, 0)}% of volume, last 2h).`);
+    if (f && f.cvdDiv && ((f.cvdDiv === 'bearish') === (dir > 0))) out.push(`Volume divergence is ${f.cvdDiv}.`);
+    const m = an.macro || st.macro; if (m && isNum(m.score) && m.score * dir < -0.2) out.push(`Macro headwind: ${m.read}.`);
+    const recent = (an.events || []).filter(e => e.dir === -dir && Date.now() - e.t < 45 * 60e3).slice(-3); for (const e of recent) out.push(`Recent: ${e.text}.`);
+    const n = st.news; if (n && n.next && n.next.t - Date.now() > 0 && n.next.t - Date.now() < 45 * 60e3) out.push(`${n.next.title} in ${Math.ceil((n.next.t - Date.now()) / 60e3)} min — expect a sharp move/spread widening.`);
+    if (n && n.verified && n.bias * dir < -0.15) out.push(`News tone is ${dir > 0 ? 'bearish' : 'bullish'} for metals.`);
+    if (!out.length) out.push('No strong opposing signal — this looks like normal noise against the entry so far. Respect the stop-loss.');
+    return out;
+  }
+  function tradeAlert(level, title, body, why) {
+    const tr = st.myTrade; tradeNote(level, title + ' — ' + body, why);
+    const item = { key: `MYTRADE:${tr.id}:${level}:${Date.now()}`, type: 'MY_TRADE', dir: level === 'good' ? 1 : -1, sev: 3, tf: 'TRADE', t: Date.now(), at: Date.now(), sym: tr.sym, text: `${title} — ${body}`, why, price: (curPrice(tr.sym) || {}).price };
+    st.log.unshift(item); LS.set('log', st.log.slice(0, 300)); renderFeed();
+    st.tbWhy = { title, body, why, level, t: Date.now() };
+    toast(`<b>${esc(title)}</b><br>${esc(body)}`);
+    tbAlarm(level === 'good' ? 1 : -1, level === 'bad' ? 120e3 : 20e3);
+    if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([400, 150, 400, 150, 400]);
+    if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(`${level === 'good' ? '✅' : '⚠️'} ${nmOf(tr.sym)} ${tr.side}: ${title}`, { body: body + (why && why.length ? '\n' + why.slice(0, 3).join('\n') : ''), icon: 'icon-192.png', tag: 'mytrade', requireInteraction: level === 'bad', renotify: true }); } catch { } }
+    if (st.voice && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(`${nmOf(tr.sym)} trade. ${title}`));
+    renderTradeBar();
+  }
+  function tbAlarm(dir, ms) { tbAlarmStop(); if (!st.sound) return; const t0 = Date.now(); melody(dir); st.tbAlarmT = setInterval(() => { if (Date.now() - t0 > ms) return tbAlarmStop(); melody(dir); }, 3500); }
+  function tbAlarmStop() { if (st.tbAlarmT) clearInterval(st.tbAlarmT); st.tbAlarmT = null; }
+  $('tbar').addEventListener('click', e => { if (!e.target.closest('button')) tbAlarmStop(); });
+  function monitorTrade() {
+    const tr = st.myTrade; if (!tr) return; const cp = curPrice(tr.sym); if (!cp || !isNum(cp.price)) { renderTradeBar(); return; }
+    const dir = tr.side === 'BUY' ? 1 : -1, risk = Math.abs(tr.entry - tr.stop), px = cp.price, r = (px - tr.entry) * dir / risk, dp = dpOf(tr.sym), F = tr.fired, once = k => F[k] ? false : (F[k] = Date.now(), true);
+    tr.lastR = r; tr.lastPx = px; tr.peakR = Math.max(tr.peakR || 0, r); tr.worstR = Math.min(tr.worstR || 0, r);
+    const an = cp.an && cp.an.sym === tr.sym ? cp.an : null, why = () => explainAgainst(tr, an);
+    const deeper = { sl: ['m80', 'm50', 'm25'], m80: ['m50', 'm25'], m50: ['m25'] }, mark = k => { for (const x of deeper[k] || []) F[x] = F[x] || Date.now(); };
+    if ((px - tr.stop) * dir <= 0) mark('sl'); else if (r <= -0.8) mark('m80'); else if (r <= -0.5) mark('m50');
+    if ((px - tr.stop) * dir <= 0 && once('sl')) tradeAlert('bad', 'STOP-LOSS HIT', `Price ${fx(px, dp)} crossed your SL ${fx(tr.stop, dp)}. If MT5 has not closed it, close it now — do not move the stop.`, why());
+    else if (r <= -0.8 && once('m80')) tradeAlert('bad', 'Stop-loss ke bilkul qareeb (−0.8R)', `Price ${fx(px, dp)} · SL ${fx(tr.stop, dp)} only ${fx(Math.abs(px - tr.stop), dp)} away. Decide now: keep the SL as it is, or exit early. Never widen it.`, why());
+    else if (r <= -0.5 && once('m50')) tradeAlert('bad', 'Trade aadhe stop-loss tak (−0.5R)', `Price ${fx(px, dp)} is halfway to your SL ${fx(tr.stop, dp)}. Reasons below — if most point against you, consider a smaller loss now.`, why());
+    else if (r <= -0.25 && once('m25')) tradeAlert('warn', 'Trade loss mein ja rahi hai (−0.25R)', `Price ${fx(px, dp)} vs entry ${fx(tr.entry, dp)}. Why the market is going against you:`, why());
+    if (tr.t1 && (px - tr.t1) * dir >= 0 && once('t1')) tradeAlert('good', 'TARGET HIT 🎯', `Price ${fx(px, dp)} reached your target ${fx(tr.t1, dp)}. Book profit (or at least half) and move SL to entry.`, []);
+    else if (r >= 1 && once('p1')) tradeAlert('good', '+1R profit', `Price ${fx(px, dp)}. Consider moving your SL to entry (${fx(tr.entry, dp)}) so this trade cannot become a loss.`, []);
+    if (tr.peakR >= 0.8 && r <= 0.1 && !F.sl && once('giveback')) tradeAlert('warn', 'Profit wapas ja raha hai', `Trade was +${fx(tr.peakR, 1)}R, now ${r >= 0 ? '+' : ''}${fx(r, 2)}R. Consider exiting at break-even.`, why());
+    if (an && cp.live) { // analysis flipped against the position (re-arms every 20 min)
+      const against = an.composite * dir <= -0.22, last = F.rev || 0;
+      if (against && Date.now() - last > 20 * 60e3) { F.rev = Date.now(); tradeAlert(r < 0 ? 'bad' : 'warn', 'Analysis ab aap ki trade ke khilaaf hai', `${nmOf(tr.sym)} score ${an.composite > 0 ? '+' : ''}${fx(an.composite * 100, 0)} now points ${dir > 0 ? 'DOWN' : 'UP'} · trade at ${r >= 0 ? '+' : ''}${fx(r, 2)}R.`, why()); }
+    }
+    if (tr.timeStop && Date.now() - tr.t > tr.timeStop * 60e3 && r < 0.3 && once('time')) tradeAlert('warn', `Time-stop (${tr.timeStop} min)`, `Scalp has not reached target in time (${r >= 0 ? '+' : ''}${fx(r, 2)}R). Scalps that stall usually fail — consider closing.`, why());
+    if (Date.now() - (tr.saved || 0) > 30e3) { tr.saved = Date.now(); LS.set('mytrade', tr); }
+    renderTradeBar();
+  }
+  function renderTradeBar() {
+    const tr = st.myTrade, bar = $('tbar'); if (!tr) { bar.className = 'tradebar'; return; }
+    const dp = dpOf(tr.sym), dir = tr.side === 'BUY' ? 1 : -1, cp = curPrice(tr.sym), r = tr.lastR, px = cp ? cp.price : tr.lastPx;
+    const mins = Math.round((Date.now() - tr.t) / 60e3), usd = isNum(px) ? (px - tr.entry) * dir : NaN;
+    $('tbKick').textContent = `MY TRADE · MONITORING${tr.pmex ? ' · PMEX prices' : ''}${cp && !cp.live ? ` · ⚠ open ${nmOf(tr.sym)} for live tracking (last ${Math.round((cp.age || 0) / 60e3)} min ago)` : ''}`;
+    $('tbHead').innerHTML = `<span class="${dir > 0 ? 'good' : 'bad'}">${tr.side}</span> ${nmOf(tr.sym)} @ ${fx(tr.entry, dp)} · now ${fx(px, dp)}`;
+    $('tbSub').innerHTML = `SL ${fx(tr.stop, dp)} (${isNum(px) ? fx(Math.abs(px - tr.stop), dp) + ' away' : '—'})${tr.t1 ? ` · Target ${fx(tr.t1, dp)} (${isNum(px) ? fx(Math.abs(tr.t1 - px), dp) + ' away' : '—'})` : ''} · open ${mins} min${tr.timeStop ? ` / time-stop ${tr.timeStop} min` : ''} · best ${fx(tr.peakR || 0, 2)}R · worst ${fx(tr.worstR || 0, 2)}R`;
+    $('tbPl').innerHTML = isNum(r) ? `<span class="${r >= 0 ? 'good' : 'bad'}">${r >= 0 ? '+' : ''}${fx(usd, dp)} /oz<br><small>${r >= 0 ? '+' : ''}${fx(r, 2)} R</small></span>` : '—';
+    const w = st.tbWhy && Date.now() - st.tbWhy.t < 30 * 60e3 ? st.tbWhy : null;
+    $('tbWhy').innerHTML = w ? `<li><b>${esc(w.title)}</b> (${pkt(w.t)}) — ${esc(w.body)}</li>` + (w.why || []).map(x => `<li>${esc(x)}</li>`).join('') : '';
+    bar.className = 'tradebar on ' + (isNum(r) ? (r <= -0.5 ? 'bad' : r < -0.15 ? 'warn' : r > 0.3 ? 'good' : '') : '');
+  }
+  $('tbEdit').addEventListener('click', () => { const tr = st.myTrade; if (!tr) return; st.takePre = { ...tr }; $('take').dataset.kind = tr.kind; $('takeTitle').textContent = 'Edit monitored trade';
+    $('tkSym').value = tr.sym; $('tkSide').value = tr.side; $('tkEntry').value = tr.entry; $('tkStop').value = tr.stop; $('tkT1').value = tr.t1 || ''; $('tkLots').value = tr.lots; $('take').classList.add('show');
+    const keep = { fired: tr.fired, notes: tr.notes, t: tr.t, id: tr.id, peakR: tr.peakR, worstR: tr.worstR, signal: tr.signal }; st.keepTrade = keep; });
+  // when editing, preserve history of the monitored trade (fired alerts are reset only for levels that moved)
+  $('tkSave').addEventListener('click', () => { const k = st.keepTrade; if (!k || !st.myTrade) return; st.keepTrade = null; const tr = st.myTrade; tr.id = k.id; tr.t = k.t; tr.notes = k.notes.concat(tr.notes); tr.peakR = k.peakR; tr.worstR = k.worstR; tr.signal = k.signal; LS.set('mytrade', tr); });
+  $('tkX').addEventListener('click', () => { st.keepTrade = null; });
+  $('tbClose').addEventListener('click', () => { const tr = st.myTrade; if (!tr) return; tbAlarmStop(); const cp = curPrice(tr.sym); $('tcExit').value = cp && isNum(cp.price) ? cp.price.toFixed(dpOf(tr.sym)) : ''; $('tcPnl').value = ''; $('tclose').classList.add('show'); });
+  $('tcX').addEventListener('click', () => $('tclose').classList.remove('show'));
+  $('tcSave').addEventListener('click', () => {
+    const tr = st.myTrade; if (!tr) return; const ex = +$('tcExit').value, dir = tr.side === 'BUY' ? 1 : -1, risk = Math.abs(tr.entry - tr.stop);
+    tr.closed = Date.now(); tr.exit = ex > 0 ? ex : null; tr.resultR = ex > 0 ? (ex - tr.entry) * dir / risk : null; tr.pnl = $('tcPnl').value === '' ? null : +$('tcPnl').value;
+    const hist = LS.get('mytrades', []); hist.push(tr); LS.set('mytrades', hist.slice(-300));
+    if (ex > 0) { const j = jGet(); j.push({ symbol: tr.sym === 'XAU' ? 'GO1OZ' : 'SILVER', side: tr.side, setup: tr.kind === 'scalp' ? 'Scalp (monitored)' : 'App signal (monitored)', entry: tr.entry, exit: ex, pnl: tr.pnl, notes: `SL ${tr.stop}${tr.t1 ? ' · TP ' + tr.t1 : ''} · result ${tr.resultR >= 0 ? '+' : ''}${fx(tr.resultR, 2)}R · ${Math.round((tr.closed - tr.t) / 60e3)} min`, date: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), engine: tr.signal ? { state: 'signal ' + tr.signal.side, comp: (tr.signal.comp || 0) * 100, agree: true } : null }); localStorage.setItem('mg5_journal', JSON.stringify(j.slice(-1000))); renderJournal(); }
+    st.myTrade = null; LS.set('mytrade', null); st.tbWhy = null; $('tclose').classList.remove('show'); renderTradeBar();
+    toast('Trade closed. Monitoring OFF — new signals will appear again.');
+  });
+  $('oppTake').addEventListener('click', () => { alarmStop(); $('opp').classList.remove('show'); openTake(st.oppPlan); });
+  $('planTake').addEventListener('click', () => { const an = st.an, p = an && an.plan; openTake(p && p.entry ? { sym: st.sym, kind: 'swing', side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, pWin: p.pWin, comp: an.composite, conf: an.confidence } : { sym: st.sym, kind: 'manual' }); });
+  $('scTake').addEventListener('click', () => { const sc = st.sc, p = sc && sc.plan; openTake(p && p.entry ? { sym: st.sym, kind: 'scalp', side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, timeStop: p.timeStop, pWin: p.pWin, comp: sc.composite, conf: sc.confidence } : { sym: st.sym, kind: 'scalp' }); });
+  /* Export everything stored on this device for review (no API keys). */
+  $('expAll').addEventListener('click', () => {
+    const days = +$('expRange').value, PK = 5 * 3600e3, since = days ? Math.floor((Date.now() + PK) / 864e5) * 864e5 - PK - (days - 1) * 864e5 : 0;
+    const keep = (a, f) => (a || []).filter(x => (x[f] || 0) >= since);
+    const an = st.an, snap = an ? { sym: an.sym, price: an.price, composite: an.composite, confidence: an.confidence, alignment: an.alignment, regime: an.regime, plan: an.plan, per: Object.fromEntries(Object.entries(an.per || {}).map(([k, v]) => [k, +v.score.toFixed(3)])), flow: an.flow, backtest: an.backtest && { ok: an.backtest.ok, hitRate: an.backtest.hitRate, signals: an.backtest.signals } } : null;
+    const out = { app: 'MetalGuardian Pro', version: '6.0', exportedAt: new Date().toISOString(), exportedPKT: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), rangeDays: days || 'all',
+      settings: { pmMode: st.pmMode, pmexCalibration: st.pmex, autoOffset: st.autoOff, oppMin: st.oppMin, popOn: st.popOn, scGap: st.scGap, scalp: st.scalp, provider: st.prov, minSev: st.minSev },
+      openTrade: st.myTrade, myTrades: keep(LS.get('mytrades', []), 't'), signals: keep(LS.get('track', []), 't'), alerts: keep(st.log, 'at'), journal: jGet(),
+      trackStats: { swing: T.stats(), scalp: T.stats('scalp') }, currentAnalysis: snap, scalpNow: st.sc && st.sc.ok ? { composite: st.sc.composite, confidence: st.sc.confidence, plan: st.sc.plan, trend15: st.sc.trend15 } : null };
+    const name = `MetalGuardian_data_${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }).replace(/-/g, '')}.json`;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    $('expInfo').textContent = `Saved ${name}: ${out.signals.length} signals, ${out.alerts.length} alerts, ${out.myTrades.length} monitored trades, ${out.journal.length} journal rows. Find it in your phone's Downloads folder and upload it in the Claude chat.`;
+  });
+
+  /* ---------------- V7: QUALITY SIGNALS (tested setups only) ---------------- */
+  function runQuality(sym, sbars, priceNow) {
+    let q; try { q = E.qualitySignals({ sym, bars1h: sbars['1h'], dxy: (M.state.series && M.state.series.dxy) || [], now: Date.now(), price: priceNow }); } catch (e) { console.warn(e); return; }
+    st.q[sym] = { ...q, price: priceNow, at: Date.now() };
+    for (const s of q.signals) checkQuality(s, sym, priceNow);
+    try { T.evaluate(sym, sbars['5m'], 'quality'); } catch { }
+    renderQuality();
+  }
+  function newsBlock() { const n = st.news; if (!n) return null; if (n.lock && n.lock.active) return `NEWS LOCK — ${n.lock.title}`; if (n.next && n.next.t - Date.now() > 0 && n.next.t - Date.now() < 30 * 60e3) return `${n.next.title} in ${Math.ceil((n.next.t - Date.now()) / 60e3)} min`; return null; }
+  function checkQuality(s, sym, priceNow) {
+    const key = `${sym}:${s.id}:${s.barT}`, seen = LS.get('qseen', []); if (seen.includes(key)) return;
+    seen.push(key); LS.set('qseen', seen.slice(-300));
+    const age = Date.now() - (s.barT + 3600e3), nm = sym === 'XAU' ? 'Gold' : 'Silver', dp = dpOf(sym);
+    const logIt = (text, sev = 2) => { const item = { key: 'Q:' + key, type: 'QUALITY_SIGNAL', dir: s.dir, sev, tf: '1H', t: Date.now(), at: Date.now(), sym, text, price: priceNow }; st.log.unshift(item); LS.set('log', st.log.slice(0, 300)); renderFeed(); };
+    if (age > 90 * 60e3) return; // found late (app was closed) — the robot handles these
+    const nb = newsBlock(); if (nb) return logIt(`${s.name} (${s.side} ${nm}) skipped — ${nb}. Big news makes the pattern unreliable.`);
+    if (Math.abs(priceNow - s.entry) > 0.5 * s.atr) return logIt(`${s.name} (${s.side} ${nm}) missed — price already moved ${fx(Math.abs(priceNow - s.entry), dp)} from the signal close.`);
+    const d = s.dir, entry = priceNow, stop = entry - d * 1.5 * s.atr, t1 = entry + d * 1.5 * s.atr, t2 = entry + d * 2 * s.atr;
+    T.add({ id: key, kind: 'quality', setup: s.id, sym, side: s.side, t: Date.now(), price: priceNow, entry, stop, t1, rr: 1, pWin: s.stats ? s.stats.win : 0.5, source: 'live' });
+    const q = st.q[sym] || {}, c = q.ctx || {}, live = T.statsOf(T.list('quality', s.id).filter(r => r.sym === sym));
+    const why = s.why.slice();
+    if (isNum(c.dxyZ)) why.push(`Dollar (DXY) last 4h: ${c.dxy4h >= 0 ? '+' : ''}${fx(c.dxy4h, 2)}% (${fx(c.dxyZ, 1)}× normal) — ${Math.abs(c.dxyZ) < 1 ? 'calm' : (c.dxyZ > 0) === (d > 0) ? 'AGAINST this trade (dollar moving the wrong way)' : 'supports this trade'}.`);
+    const n = st.news; if (n && n.next) why.push(`Next big event: ${n.next.title} in ${Math.round((n.next.t - Date.now()) / 60e3)} min.`);
+    const ss = E.sessions(); why.push(`Session: ${ss.activity}.`);
+    if (s.stats) why.push(`Tested on ${s.stats.period} of real data: ${s.stats.n} trades, ${fx(s.stats.win * 100, 0)}% hit target before stop (avg ${s.stats.avgR >= 0 ? '+' : ''}${fx(s.stats.avgR, 2)}R after spread). Not a guarantee.`);
+    why.push(`Live record on this device: ${live.done ? `${live.wins}/${live.done} won (${fx(live.winRate * 100, 0)}%), ${live.netR >= 0 ? '+' : ''}${fx(live.netR, 1)}R` : 'no closed trades yet'}.`);
+    const plan = { side: s.side, entry, stop, t1, t2, rr: 1, pWin: s.stats ? s.stats.win : 0.5, ev: s.stats ? s.stats.avgR : 0, trigger: `1-hour candle closed ${pkt(s.barT + 3600e3)} PKT · hold up to ${s.holdH} h`, reasons: why, title: `★ ${s.side} ${nm} — ${s.name}`, sub: `Stop ${fx(1.5 * s.atr, dp)} away · target ${fx(1.5 * s.atr, dp)} away (1:1) · ${s.stats ? `tested ${fx(s.stats.win * 100, 0)}% on ${s.stats.n} trades` : ''}` };
+    logIt(`★ ${s.side} ${nm}: ${s.name} · entry ${fx(entry, dp)} · SL ${fx(stop, dp)} · TP ${fx(t1, dp)}`, 3);
+    if (!st.qOn || st.myTrade) return;
+    showOpp({ dp, price: priceNow, plan, composite: null, confidence: null }, sym, false, 'quality');
+  }
+  function renderQuality() {
+    const el = $('qBox'); if (!el) return; const row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`; let h = '';
+    for (const sym of ['XAU', 'XAG']) {
+      const q = st.q[sym], nm = sym === 'XAU' ? 'Gold' : 'Silver', live = T.statsOf(T.list('quality').filter(r => r.sym === sym)), bt = E.Q_STATS.PIN[sym];
+      const status = !q ? 'waiting for data…' : !q.ok ? q.reason : q.signals.length ? `<b class="${q.signals[0].dir > 0 ? 'good' : 'bad'}">${q.signals[0].side} — ${esc(q.signals[0].name)}</b>` : esc(q.ctx.pinCheck || '—');
+      h += row(`${nm} · now`, status);
+      h += row(`${nm} · tested record`, `${bt.n} trades, ${fx(bt.win * 100, 0)}% win, ${bt.avgR >= 0 ? '+' : ''}${fx(bt.avgR, 2)}R avg (${bt.period})`);
+      h += row(`${nm} · live record here`, live.done ? `${live.wins}/${live.done} won · ${live.netR >= 0 ? '+' : ''}${fx(live.netR, 1)}R${live.open ? ` · ${live.open} open` : ''}` : `${live.open ? live.open + ' open · ' : ''}no closed signals yet`);
+    }
+    const c = (st.q.XAU || {}).ctx || {}; if (isNum(c.dxyZ)) h += row('Dollar (DXY) last 4h', `${c.dxy4h >= 0 ? '+' : ''}${fx(c.dxy4h, 2)}% · ${fx(Math.abs(c.dxyZ), 1)}× normal ${Math.abs(c.dxyZ) >= 2 ? '<span class="warn">· DOLLAR SHOCK — expect a strong gold move</span>' : ''}`);
+    const nb = newsBlock(); if (nb) h += row('News filter', `<span class="warn">${esc(nb)} — new signals paused</span>`);
+    const next = Math.ceil(Date.now() / 3600e3) * 3600e3; h += row('Next check', `${pkt(next)} PKT (every 1-hour candle close)`);
+    el.innerHTML = h; $('qPill').textContent = st.qOn ? 'POPUPS ON' : 'POPUPS OFF'; $('qPill').className = 'pill ' + (st.qOn ? 'g' : 'a');
+  }
+  window.__mgTest = { checkQuality: (s, sym, p) => checkQuality(s, sym, p) }; // used by automated tests only
+  $('qOn').checked = st.qOn; $('qOn').addEventListener('change', e => { st.qOn = e.target.checked; LS.set('qOn', st.qOn); renderQuality(); });
+
   /* ---------------- scheduler ---------------- */
   function loop() {
     const d = st.data, now = Date.now();
@@ -2247,10 +2553,11 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:12px 24px;bor
     if (d && d.provider !== 'spot' && st.dirty && now - st.lastAnalysis > (st.scalp ? 4000 : 8000)) analyzeNow();
     else if (d) renderTop();
     if (d && d.provider === 'binance') liveDetect();
+    monitorTrade();
     if (st.view === 'flow' && d) renderFlow();
   }
   function start() {
-    nav('overview'); risk(); renderJournal(); renderFeed();
+    nav('overview'); risk(); renderJournal(); renderFeed(); renderTradeBar();
     load(); pollSpot(); refreshNews();
     setInterval(loop, 2000); setInterval(renderSession, 30000);
     if (LS.get('wake', false) && 'wakeLock' in navigator) document.addEventListener('pointerdown', () => { if (!st.wake) wakeOn(); }, { once: true });
