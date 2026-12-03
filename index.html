@@ -431,8 +431,8 @@ body.chartmax{overflow:hidden}
       <div class="aiin"><label class="aiimg" title="Attach MT5 screenshot">📎<input type="file" id="aiFile" accept="image/*" hidden></label><textarea id="aiText" rows="2" placeholder="Apna sawal likhein… (Roman Urdu / English)"></textarea><button class="btn gold" id="aiSend">Send</button></div>
       <p class="hint" id="aiImgInfo"></p></section>
     <section class="panel aiset"><h2>Connect the AI</h2>
-      <p class="hint">The analyst needs an AI key (stored only on this phone, sent only to the AI company). <b>Free option:</b> Google Gemini key from <b>aistudio.google.com</b> → "Get API key" (starts with <code>AIza</code>). <b>Paid option:</b> Claude key from <b>console.anthropic.com</b> (starts with <code>sk-ant-</code>).</p>
-      <div class="form one"><label>AI key<input type="password" id="aiKey" autocomplete="off" placeholder="AIza… or sk-ant-…"></label>
+      <p class="hint">The analyst needs an AI key (stored only on this phone, sent only to the AI company). <b>Free option:</b> Google Gemini key from <b>aistudio.google.com</b> → "Get API key" (starts with <code>AIza</code> or <code>AQ.</code>). <b>Paid option:</b> Claude key from <b>console.anthropic.com</b> (starts with <code>sk-ant-</code>).</p>
+      <div class="form one"><label>AI key<input type="password" id="aiKey" autocomplete="off" placeholder="Google key (AIza… / AQ.…) or Claude sk-ant-…"></label>
       <label>Model (leave as is)<input type="text" id="aiModel" placeholder="auto"></label></div>
       <div class="row"><button class="btn ghost" id="aiTest">Test key</button><button class="btn ghost" id="aiNew">New chat</button></div>
       <p class="hint" id="aiStatus">Not connected.</p>
@@ -2771,7 +2771,7 @@ RULES (strict):
     return JSON.stringify(ctx, (k, v) => typeof v === 'number' ? +v.toFixed(4) : v);
   }
   const ai = { hist: LS.get('aiHist', []), busy: false, img: null };
-  function aiProvider(key) { return /^sk-ant-/.test(key) ? 'claude' : /^AIza/.test(key) ? 'gemini' : null; }
+  function aiProvider(key) { key = (key || '').trim(); return /^sk-ant-/.test(key) ? 'claude' : key.length >= 20 ? 'gemini' : null; } // Google keys: AIza… or the newer AQ.… format
   async function aiCall(msgs) {
     const key = (LS.get('aiKey', '') || '').trim(), prov = aiProvider(key); if (!prov) throw new Error('AI key missing or not recognised — add a Gemini (AIza…) or Claude (sk-ant-…) key on this page.');
     const sys = AI_SYS + '\n\nLIVE DATA (JSON, from the app right now):\n' + aiContext();
@@ -2784,14 +2784,16 @@ RULES (strict):
       return { text: j.content.map(c => c.text || '').join(''), model };
     }
     const tryModel = async mdl => {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, generationConfig: { temperature: 0.3, maxOutputTokens: 1500 }, contents: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [...(m.img ? [{ inline_data: { mime_type: m.img.type, data: m.img.data } }] : []), { text: m.text || 'Is screenshot ko dekh kar batayein.' }] })) }) });
-      const j = await r.json(); return { ok: r.ok, status: r.status, j };
+      const body = JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, generationConfig: { temperature: 0.3, maxOutputTokens: 1500 }, contents: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [...(m.img ? [{ inline_data: { mime_type: m.img.type, data: m.img.data } }] : []), { text: m.text || 'Is screenshot ko dekh kar batayein.' }] })) });
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`;
+      let r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body }).catch(() => null);
+      if (!r || r.status === 401 || r.status === 403) r = await fetch(url + '?key=' + encodeURIComponent(key), { method: 'POST', headers: { 'content-type': 'application/json' }, body }); // older key style
+      const j = await r.json().catch(() => ({})); return { ok: r.ok, status: r.status, j };
     };
     let cands = model ? [model] : [LS.get('aiAuto', '') || 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-2.5-flash'].filter(Boolean), last;
     for (const m of cands) { last = await tryModel(m); if (last.ok) { if (!model) LS.set('aiAuto', m); model = m; break; } if (last.status !== 404 && last.status !== 400) break; }
     if (!last.ok && (last.status === 404) && !LS.get('aiModel', '')) { // discover a working flash model
-      const lr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}&pageSize=200`); const lj = await lr.json();
+      const lr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200`, { headers: { 'x-goog-api-key': key } }); const lj = await lr.json();
       const m = ((lj.models || []).map(x => x.name.replace('models/', '')).filter(n => /flash/.test(n) && !/tts|image|live|lite|audio/.test(n)).sort().reverse())[0];
       if (m) { last = await tryModel(m); if (last.ok) { LS.set('aiAuto', m); model = m; } }
     }
