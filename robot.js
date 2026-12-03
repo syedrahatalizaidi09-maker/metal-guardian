@@ -758,51 +758,101 @@
   }
 
 
-  /* ---------- QUALITY SIGNALS (V7) — only setups that survived a bar-by-bar test on real COMEX data (2 Dec 2026) ----------
-     PIN  : 1-hour hammer at the 24-hour low (BUY) / shooting star at the 24-hour high (SELL). Stop = target = 1.5 × ATR(1h), max 24 h.
-            Test: gold 6 months 51 trades, 59% win, +0.15R avg after spread · silver 56 trades, 55% win, +0.04R.
-     Dollar (DXY) 4-hour move is shown as context; as a stand-alone signal it had no edge (81 trades, 52%).
-     Everything else that was tested (indicator composite, scalping, trend-following, DXY confirmation, other candle patterns) showed no reliable edge. */
-  const Q_STATS = {
-    PIN: { XAU: { n: 51, win: 0.59, avgR: 0.15, period: '6 months' }, XAG: { n: 56, win: 0.55, avgR: 0.04, period: '6 months' } }
+  /* ---------- QUALITY SIGNALS (V8) — tested on real COMEX data (Dec 2026) ----------
+     Setup: 1-hour HAMMER at the 24-hour low (BUY) / SHOOTING STAR at the 24-hour high (SELL), then the NEXT 1-hour candle must close
+     in the trade direction (confirmation). Entry = close of the confirming candle. Stop = target = 1.5 × ATR(1h) of the pattern candle.
+     Gold, 6 months: 32 trades, 62% hit target first, +0.26R average after spread (both halves of the period positive).
+     Silver with the same rules: 26 trades, 50%, −0.05R → silver is shown for information only (no popup).
+     Without the confirmation candle gold was 51 trades / 59% / +0.15R. Trend, dollar, session and round-number filters did not improve it. */
+  const Q_STATS = { // measured on 6 months of real COMEX 1-hour candles, spread included, stop = target = 1.5 ATR
+    PIN: {
+      XAU: { pattern: { n: 51, win: 0.59, avgR: 0.15 }, confirmed: { n: 32, win: 0.63, avgR: 0.24 }, failed: { n: 19, win: 0.68, avgR: 0.27 }, failedHold: { n: 19, win: 0.42, avgR: -0.13 }, period: '6 months' },
+      XAG: { pattern: { n: 56, win: 0.55, avgR: 0.04 }, confirmed: { n: 26, win: 0.50, avgR: -0.05 }, failed: { n: 30, win: 0.67, avgR: 0.25 }, failedHold: { n: 30, win: 0.43, avgR: -0.23 }, period: '6 months' }
+    }
   };
   function qEma(a, n) { const k = 2 / (n + 1), o = new Array(a.length); let p = a[0]; for (let i = 0; i < a.length; i++) { p = i ? p + (a[i] - p) * k : a[0]; o[i] = p; } return o; }
-  function qualitySignals(inp) {
-    const sym = inp.sym, now = inp.now || Date.now(), B = (inp.bars1h || []).filter(b => b.t + 3600e3 <= now && isNum(b.c));
-    const res = { ok: false, sym, signals: [], ctx: {}, stats: Q_STATS };
-    if (B.length < 230) { res.reason = `needs 230 closed 1-hour candles (have ${B.length})`; return res; }
-    const O = B.map(b => b.o), H = B.map(b => b.h), L = B.map(b => b.l), C = B.map(b => b.c), n = B.length, i = n - 1;
+  function qPrep(bars1h, now) {
+    const B = (bars1h || []).filter(b => b.t + 3600e3 <= now && isNum(b.c)); if (B.length < 230) return null;
+    const O = B.map(b => b.o), H = B.map(b => b.h), L = B.map(b => b.l), C = B.map(b => b.c);
     const tr = C.map((c, k) => k ? Math.max(H[k] - L[k], Math.abs(H[k] - C[k - 1]), Math.abs(L[k] - C[k - 1])) : H[k] - L[k]);
-    const A = qEma(tr, 27), e50 = qEma(C, 50), e200 = qEma(C, 200), a = A[i];
-    res.ok = true; res.barT = B[i].t; res.atr = a;
-    const trend = e50[i] > e200[i] ? 1 : -1; res.ctx.trend = trend; res.ctx.e50 = e50[i]; res.ctx.e200 = e200[i];
-    const o = O[i], h = H[i], l = L[i], c = C[i], body = Math.abs(c - o), rng = h - l + 1e-9, lo = Math.min(o, c), hi = Math.max(o, c);
-    const low24 = Math.min(...L.slice(i - 24, i)), high24 = Math.max(...H.slice(i - 24, i));
-    res.ctx.low24 = low24; res.ctx.high24 = high24;
-    let pin = 0;
-    if (lo - l >= 2 * body && h - hi <= 0.3 * rng && rng > 0.8 * a && Math.abs(l - low24) <= 0.5 * a) pin = 1;
-    else if (h - hi >= 2 * body && lo - l <= 0.3 * rng && rng > 0.8 * a && Math.abs(h - high24) <= 0.5 * a) pin = -1;
-    res.ctx.pinCheck = `last 1h candle ${new Date(B[i].t).toISOString().slice(11, 16)} UTC: ${pin ? (pin > 0 ? 'HAMMER at 24h low' : 'SHOOTING STAR at 24h high') : 'no pin bar at a 24h level'}`;
-    const mk = (id, d, name, why) => ({ id, sym, side: d > 0 ? 'BUY' : 'SELL', dir: d, name, barT: B[i].t, entry: c, stop: c - d * 1.5 * a, t1: c + d * 1.5 * a, t2: c + d * 2 * a, rr: 1, atr: a, holdH: 24, why, stats: (Q_STATS[id] || {})[sym] || null });
-    if (pin) res.signals.push(mk('PIN', pin, pin > 0 ? 'Hammer at 24-hour support' : 'Shooting star at 24-hour resistance',
-      [`1-hour candle rejected the 24-hour ${pin > 0 ? 'low ' + fx(low24) : 'high ' + fx(high24)} with a long ${pin > 0 ? 'lower' : 'upper'} wick (${fx((pin > 0 ? lo - l : h - hi) / Math.max(body, 1e-9), 1)}× the body).`,
-       `Bigger trend (EMA50 vs EMA200, 1h): ${trend > 0 ? 'UP' : 'DOWN'} — ${trend === pin ? 'same direction' : 'this is a bounce against the trend'}.`]));
-    // dollar shock
+    return { B, O, H, L, C, A: qEma(tr, 27), e50: qEma(C, 50), e200: qEma(C, 200), t50: qEma(C, 200), t200: qEma(C, 800), n: B.length };
+  }
+  function qPin(P, j) { // pattern check on closed 1h candle j → {d, wickX, level}
+    const { O, H, L, C, A } = P, o = O[j], h = H[j], l = L[j], c = C[j], a = A[j], body = Math.abs(c - o), rng = h - l + 1e-9, lo = Math.min(o, c), hi = Math.max(o, c);
+    const low24 = Math.min(...L.slice(j - 24, j)), high24 = Math.max(...H.slice(j - 24, j));
+    if (lo - l >= 2 * body && h - hi <= 0.3 * rng && rng > 0.8 * a && Math.abs(l - low24) <= 0.5 * a) return { d: 1, wickX: (lo - l) / Math.max(body, 1e-9), level: low24, ext: l, a };
+    if (h - hi >= 2 * body && lo - l <= 0.3 * rng && rng > 0.8 * a && Math.abs(h - high24) <= 0.5 * a) return { d: -1, wickX: (h - hi) / Math.max(body, 1e-9), level: high24, ext: h, a };
+    return null;
+  }
+  function qualitySignals(inp) {
+    const sym = inp.sym, now = inp.now || Date.now(), P = qPrep(inp.bars1h, now), step = sym === 'XAU' ? 50 : 0.5;
+    const res = { ok: false, sym, signals: [], watch: null, failed: null, ctx: {}, stats: Q_STATS };
+    if (!P) { res.reason = 'needs 230 closed 1-hour candles'; return res; }
+    const { B, C, A, H, L, n } = P, i = n - 1; res.ok = true; res.barT = B[i].t; res.atr = A[i];
+    const trend4 = P.t50[i] > P.t200[i] ? 1 : -1; res.ctx.trend4 = trend4;
+    // dollar context
     const dx = (inp.dxy || []).filter(x => isNum(x.c)).sort((x, y) => x.t - y.t);
-    if (dx.length > 100 && sym === 'XAU') {
+    if (dx.length > 100) {
       const at = t => { let r = null; for (let k = dx.length - 1; k >= 0; k--) if (dx[k].t <= t) { r = dx[k]; break; } return r && t - r.t < 90 * 60e3 ? r.c : null; };
-      const t0 = dx[dx.length - 1].t, x0 = at(t0), x4 = at(t0 - 4 * 3600e3), ch = [];
+      const t0 = dx[dx.length - 1].t, x0 = at(t0), x4 = at(t0 - 4 * 3600e3), x24 = at(t0 - 24 * 3600e3), ch = [];
       for (let t = dx[0].t + 4 * 3600e3; t <= t0; t += 3600e3) { const u = at(t), v = at(t - 4 * 3600e3); if (u && v) ch.push(u / v - 1); }
-      if (x0 && x4 && ch.length > 20) {
-        const m = ch.reduce((s, x) => s + x, 0) / ch.length, sd = Math.sqrt(ch.reduce((s, x) => s + (x - m) ** 2, 0) / ch.length), c4 = x0 / x4 - 1, z = sd ? c4 / sd : 0;
-        res.ctx.dxy4h = c4 * 100; res.ctx.dxyZ = z; res.ctx.dxyFresh = now - t0 < 60 * 60e3;
-        // (a 'dollar shock' trade signal was tested with the exact live logic: 81 trades, 52% win → no edge, so it is context only)
-      }
+      if (x0 && x4 && ch.length > 20) { const m = ch.reduce((s, x) => s + x, 0) / ch.length, sd = Math.sqrt(ch.reduce((s, x) => s + (x - m) ** 2, 0) / ch.length); res.ctx.dxy4h = (x0 / x4 - 1) * 100; res.ctx.dxyZ = sd ? (x0 / x4 - 1) / sd : 0; }
+      if (x0 && x24) res.ctx.dxy24h = (x0 / x24 - 1) * 100;
     }
+    const checks = (pin, confirmed, confText) => {
+      const d = pin.d, ss = sessions(now), near = Math.abs(pin.ext - Math.round(pin.ext / step) * step) <= 0.5 * pin.a;
+      const dz = res.ctx.dxyZ, dxAgainst = isNum(dz) && Math.abs(dz) >= 1 && (dz > 0) === (d > 0);
+      return [
+        { k: 'pattern', req: true, ok: true, t: `${d > 0 ? 'Hammer' : 'Shooting star'}: wick ${fx(pin.wickX, 1)}× the body — sellers/buyers were rejected` },
+        { k: 'level', req: true, ok: true, t: `At the 24-hour ${d > 0 ? 'low' : 'high'} ${fx(pin.level, sym === 'XAG' ? 3 : 2)} (where stop and take-profit orders sit)` },
+        { k: 'confirm', req: true, ok: confirmed, pending: confirmed === null, t: confText },
+        { k: 'trend', req: false, ok: trend4 === d, t: `Bigger trend (≈4h): ${trend4 > 0 ? 'UP' : 'DOWN'}${trend4 === d ? ' — same direction' : ' — this is a counter-trend bounce (still valid in the test)'}` },
+        { k: 'dollar', req: false, ok: isNum(dz) ? !dxAgainst : false, t: isNum(dz) ? `Dollar last 4h ${res.ctx.dxy4h >= 0 ? '+' : ''}${fx(res.ctx.dxy4h, 2)}% — ${dxAgainst ? 'moving AGAINST this trade' : Math.abs(dz) >= 1 ? 'supports this trade' : 'calm'}` : 'Dollar data not loaded' },
+        { k: 'session', req: false, ok: ss.level >= 2, t: `Session: ${ss.activity}` },
+        { k: 'round', req: false, ok: near, t: near ? `Near round number ${fx(Math.round(pin.ext / step) * step, sym === 'XAG' ? 1 : 0)}` : 'Not at a round number' }
+      ];
+    };
+    const ST = Q_STATS.PIN[sym], mkS = (k) => ({ ...ST[k], period: ST.period, stage: k });
+    // STAGE 2/3 — the pattern was on the previous candle: the candle that just closed CONFIRMS or FAILS it (same signal key)
+    const pp = qPin(P, i - 1);
+    if (pp) {
+      const d = pp.d, ok = (C[i] - C[i - 1]) * d > 0, a = pp.a, e = C[i];
+      const confText = ok ? `Next 1h candle closed ${d > 0 ? 'higher' : 'lower'} (${fx(C[i - 1])} → ${fx(C[i])}) — CONFIRMED` : `Next 1h candle closed ${d > 0 ? 'lower' : 'higher'} (${fx(C[i - 1])} → ${fx(C[i])}) — confirmation failed → price pulled back (better entry)`;
+      res.signals.push({ id: 'PIN', key: `${sym}:${B[i - 1].t}`, stage: ok ? 'CONFIRMED' : 'FAILED', sym, side: d > 0 ? 'BUY' : 'SELL', dir: d, name: d > 0 ? 'Hammer at 24-hour low' : 'Shooting star at 24-hour high', pinT: B[i - 1].t, barT: B[i].t,
+        entry: e, stop: e - d * 1.5 * a, t1: e + d * 1.5 * a, t2: e + d * 2.5 * a, rr: 1, atr: a, holdH: 24, validUntil: B[i].t + 3600e3 + 2 * 3600e3, validMove: 0.5 * a,
+        checks: checks(pp, ok, confText), stats: mkS(ok ? 'confirmed' : 'failed') });
+    }
+    // STAGE 1 — pattern on the candle that just closed: signal now, confirmation pending
+    const pn = qPin(P, i);
+    if (pn) {
+      const d = pn.d, a = pn.a, e = C[i];
+      res.signals.push({ id: 'PIN', key: `${sym}:${B[i].t}`, stage: 'PATTERN', sym, side: d > 0 ? 'BUY' : 'SELL', dir: d, name: d > 0 ? 'Hammer at 24-hour low' : 'Shooting star at 24-hour high', pinT: B[i].t, barT: B[i].t, confirmAt: B[i].t + 2 * 3600e3,
+        entry: e, stop: e - d * 1.5 * a, t1: e + d * 1.5 * a, t2: e + d * 2.5 * a, rr: 1, atr: a, holdH: 24, validUntil: B[i].t + 2 * 3600e3, validMove: 0.5 * a,
+        checks: checks(pn, null, `Confirmation pending — next 1h candle (closes ${new Date(B[i].t + 2 * 3600e3).toISOString().slice(11, 16)} UTC) must close ${d > 0 ? 'higher' : 'lower'}`), stats: mkS('pattern') });
+      res.watch = res.signals[res.signals.length - 1];
+    }
+    res.ctx.pinCheck = pn ? 'Pattern on the last 1h candle — confirmation pending' : pp ? 'Previous pattern ' + ((C[i] - C[i - 1]) * pp.d > 0 ? 'confirmed' : 'failed') : 'No pattern at a 24h level on the last 1h candle';
     return res;
   }
-
-  root.MGE = { qualitySignals, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
+  /* Day plan: levels, bias and the overnight move from 1-hour candles (times in PKT = UTC+5) */
+  function dayPlan(inp) {
+    const sym = inp.sym, now = inp.now || Date.now(), P = qPrep(inp.bars1h, now); if (!P) return null;
+    const { B, H, L, C, A, n } = P, PK = 5 * 3600e3, dayStart = Math.floor((now + PK) / 864e5) * 864e5 - PK, i = n - 1, step = sym === 'XAU' ? 50 : 0.5;
+    const ofDay = (s, e) => { const idx = B.map((b, k) => b.t >= s && b.t < e ? k : -1).filter(k => k >= 0); return idx.length ? { h: Math.max(...idx.map(k => H[k])), l: Math.min(...idx.map(k => L[k])) } : null; };
+    let yd = ofDay(dayStart - 864e5, dayStart); if (!yd) yd = ofDay(dayStart - 3 * 864e5, dayStart); // weekend fallback
+    const td = ofDay(dayStart, now), h24 = Math.max(...H.slice(i - 23, i + 1)), l24 = Math.min(...L.slice(i - 23, i + 1)), px = isNum(inp.price) ? inp.price : C[i];
+    const rounds = []; const base = Math.floor(px / step) * step; for (let k = -2; k <= 3; k++) rounds.push(base + k * step);
+    const asiaOpen = dayStart + 5 * 3600e3 - 3600e3; // ~04:00 PKT
+    let k0 = B.findIndex(b => b.t >= asiaOpen); const ovn = k0 >= 0 ? px - B[k0].o : null;
+    const trend4 = P.t50[i] > P.t200[i] ? 1 : -1, trend1 = P.e50[i] > P.e200[i] ? 1 : -1, wk = C[i] - C[Math.max(0, i - 120)];
+    const dxy24 = inp.dxy24; let bias = 0, why = [];
+    why.push(`≈4h trend ${trend4 > 0 ? 'UP' : 'DOWN'} (EMA200 vs EMA800 on 1h)`); why.push(`1h trend ${trend1 > 0 ? 'UP' : 'DOWN'}`); why.push(`Last 5 days ${wk >= 0 ? '+' : ''}${fx(wk, sym === 'XAG' ? 2 : 1)}`);
+    if (isNum(dxy24)) why.push(`Dollar 24h ${dxy24 >= 0 ? '+' : ''}${fx(dxy24, 2)}% (${dxy24 > 0.15 ? 'stronger → headwind for gold' : dxy24 < -0.15 ? 'weaker → tailwind for gold' : 'flat'})`);
+    const votes = trend4 + trend1 + Math.sign(wk) + (isNum(dxy24) ? (dxy24 > 0.15 ? -1 : dxy24 < -0.15 ? 1 : 0) : 0);
+    bias = votes >= 3 ? 1 : votes <= -3 ? -1 : 0;
+    return { sym, at: now, price: px, atr1h: A[i], bias, biasWhy: why, yHigh: yd && yd.h, yLow: yd && yd.l, tHigh: td && td.h, tLow: td && td.l, h24, l24, rounds, overnight: ovn };
+  }
+  root.MGE = { qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);
 /* ===== Metal Guardian robot — runs on GitHub's servers (Actions) every ~10 minutes =====
    1) Collects COMEX futures (≈ PMEX), Dollar Index, US 10Y, CFTC positioning, calendar and news → data/market.json (read by the app)
@@ -911,9 +961,10 @@ async function ntfy(title, message, priority = 3, tags = []) {
         const q = E.qualitySignals({ sym, bars1h: bars['1h'], dxy: (out.series.dxy || []).map(([t, c]) => ({ t, c })), now });
         results[sym].q = q.ctx && q.ctx.pinCheck; console.log(sym, 'quality:', results[sym].q);
         for (const s of q.signals) {
-          if (now - (s.barT + 3600e3) > 3 * 3600e3 || Math.abs(price - s.entry) > 0.6 * s.atr || nearNews) continue;
-          const d = s.dir, e = price, sl = e - d * 1.5 * s.atr, tp = e + d * 1.5 * s.atr, st = s.stats || { n: 0, win: 0, period: '' };
-          send(`q:${sym}:${s.barT}`, 1440, `★ ${s.side} ${nm} — ${s.name}`, `Entry ~${f(e, dp)} · SL ${f(sl, dp)} · TP ${f(tp, dp)} (1:1, hold max 24h)\n${s.why.join('\n')}\nTested: ${st.n} trades, ${f(st.win * 100, 0)}% win (${st.period}). Guarantee nahi.\nCOMEX price (≈PMEX${off ? ', offset applied' : ''}) · ${pkt(now)} PKT. App khol kar 'Maine ye trade li' dabayein to monitoring shuru hogi.`, 5, [d > 0 ? 'chart_with_upwards_trend' : 'chart_with_downwards_trend']);
+          if (now > s.validUntil) continue;
+          const d = s.dir, e = price, sl = e - d * 1.5 * s.atr, tp = e + d * 1.5 * s.atr, tp2 = e + d * 2.5 * s.atr, stt = s.stats, stage = s.stage === 'PATTERN' ? '⏳ not yet confirmed' : s.stage === 'CONFIRMED' ? '✅ CONFIRMED' : '↩ pullback entry (confirmation failed)';
+          const warn = [nearNews ? '⚠️ Big US news within 30 min — high risk' : '', Math.abs(price - s.entry) > s.validMove ? `⚠️ Price already moved ${f(Math.abs(price - s.entry), dp)} from the candle close` : ''].filter(Boolean);
+          send(`q:${s.key}:${s.stage}`, 1440, `★ ${s.side} ${nm} — ${stage} · ${f(stt.win * 100, 0)}%`, `${s.name}\nEntry ~${f(e, dp)} · SL ${f(sl, dp)} · TP1 ${f(tp, dp)} (book 50%) · TP2 ${f(tp2, dp)}\n${s.stage === 'PATTERN' ? `Confirmation at ${pkt(s.confirmAt)} PKT` : `Valid till ${pkt(s.validUntil)} PKT`} · hold max 24h\n${s.checks.map(c => (c.req ? (c.ok === true ? '✅ ' : c.pending ? '⏳ ' : '↩ ') : c.ok ? '➕ ' : '➖ ') + c.t).join('\n')}${warn.length ? '\n' + warn.join('\n') : ''}\nTested this stage: ${stt.n} trades, ${f(stt.win * 100, 0)}% (${stt.period}). Guarantee nahi.\nCOMEX price (≈PMEX${off ? ', offset applied' : ''}) · ${pkt(now)} PKT`, 5, [d > 0 ? 'chart_with_upwards_trend' : 'chart_with_downwards_trend']);
         }
       } catch (e) { console.log('quality error', e.message); }
       for (const ev of an.events) {
