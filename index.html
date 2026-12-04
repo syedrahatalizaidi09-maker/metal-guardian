@@ -166,6 +166,109 @@ body.chartmax{overflow:hidden}
 .mklv{display:grid;gap:2px;font-size:13px}.mklv>div{display:flex;justify-content:space-between;gap:8px;padding:3px 6px;border-radius:6px}
 .mklv>div.vp{background:rgba(230,184,92,.08)}.mklv>div.now{background:rgba(255,255,255,.08);font-weight:600}
 .mklv .r{color:var(--red,#ef6f82)}.mklv .s{color:var(--green,#3fcf9b)}
+/* ===== V12: clearer mobile dashboard ===== */
+:root{--au:#f0c35a;--au2:#3a2c0c;--ag:#c9d3e0;--ag2:#232c38}
+body{zoom:var(--fz,1)}
+.chip.fz{min-width:38px;font-weight:700}.chip.bell{position:relative}.chip.bell i{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;font-style:normal;font-size:11px;border-radius:10px;padding:0 6px;line-height:18px}
+.mtag{display:inline-block;font-weight:800;letter-spacing:.08em;font-size:12px;padding:3px 10px;border-radius:20px}
+.m-XAU .mtag,.mtag.m-XAU{background:var(--au);color:#2a1d00}.m-XAG .mtag,.mtag.m-XAG{background:var(--ag);color:#141b25}
+.home{border-width:2px}.home.m-XAU{border-color:var(--au);background:linear-gradient(160deg,var(--au2),var(--panel) 70%)}.home.m-XAG{border-color:var(--ag);background:linear-gradient(160deg,var(--ag2),var(--panel) 70%)}
+.hm-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#hmVerdict{font-size:21px;line-height:1.3;margin:10px 0 12px}#hmVerdict .up{color:var(--green)}#hmVerdict .dn{color:var(--red)}
+.hm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hm-grid>div{background:#0007;border:1px solid var(--edge);border-radius:12px;padding:10px 12px}
+.hm-grid small{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}.hm-grid b{display:block;font-size:17px;margin-top:2px}.hm-grid p{margin:3px 0 0;font-size:13.5px;color:#d5e1ee}
+.hm-grid .wide{grid-column:1/-1}
+.sigrow{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:10px 12px;border-radius:12px;margin:8px 0;border:1px solid var(--edge);border-left:6px solid var(--au);background:#0b1626;cursor:pointer}
+.sigrow.m-XAG{border-left-color:var(--ag)}.sigrow .sd{font-size:18px;font-weight:800}.sigrow .sd.buy{color:var(--green)}.sigrow .sd.sell{color:var(--red)}
+.sigrow .lv{grid-column:1/-1;font-size:14.5px}.sigrow .lv b{margin-right:10px}.sigrow .stt{font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:#1b2b42}
+.sigrow .stt.act{background:#0f3d2c;color:var(--green)}.sigrow .stt.win{background:#0f3d2c;color:var(--green)}.sigrow .stt.loss{background:#3d0f18;color:var(--red)}.sigrow.off{opacity:.5}
+.sigrow .acts{grid-column:1/-1;display:flex;gap:6px}.sigrow .acts .btn{padding:6px 10px;font-size:13px}
+/* collapsible panels */
+.panel.coll>.phead{cursor:pointer}.panel.coll>.phead h2:after{content:'  ▾';color:var(--muted);font-size:14px}.panel.coll.closed>.phead h2:after{content:'  ▸'}
+.panel.coll.closed>:not(.phead){display:none!important}
+.xbtn{background:none;border:1px solid var(--edge2);border-radius:8px;color:var(--muted);padding:2px 8px;margin-left:6px;cursor:pointer;font-size:14px}
+/* reader */
+.reader{position:fixed;inset:0;z-index:300;background:var(--bg);display:none;flex-direction:column}.reader.show{display:flex}
+.rd-bar{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--edge);background:var(--panel)}.rd-bar b{flex:1;font-size:15px}
+.rd-body{flex:1;overflow:auto;padding:14px;font-size:calc(16px*var(--rz,1.15));line-height:1.6}.rd-body .panel{border:0;background:none;padding:0}.rd-body .xbtn{display:none}
+/* opportunity popup */
+#opp .mbox{border-width:3px;max-height:92vh;overflow:auto}#opp.m-XAU .mbox{border-color:var(--au)}#opp.m-XAG .mbox{border-color:var(--ag)}
+.opphero{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.oppside{font-size:26px;font-weight:900;letter-spacing:.02em}.oppside.buy{color:var(--green)}.oppside.sell{color:var(--red)}
+#oppTitle{font-size:17px;margin:8px 0}
+.opptbl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.opptbl>div{border-radius:12px;padding:10px 12px;background:#0b1626;border:1px solid var(--edge)}
+.opptbl small{display:block;color:var(--muted);font-size:12px;text-transform:uppercase}.opptbl b{font-size:22px}.opptbl .e{grid-column:1/-1;text-align:center}.opptbl .e b{font-size:26px}
+.opptbl .sl{border-color:#7a2a36}.opptbl .sl b{color:var(--red)}.opptbl .tp{border-color:#22694f}.opptbl .tp b{color:var(--green)}.opptbl em{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.oppnext{font-size:15px;background:#0007;border-radius:10px;padding:8px 10px}.oppmore summary{cursor:pointer;color:var(--gold);margin:8px 0;font-weight:700}
+/* trade bar */
+.tradebar{border-left-width:6px}.tradebar.m-XAU{border-left-color:var(--au)}.tradebar.m-XAG{border-left-color:var(--ag)}
+.tb-money{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:8px 0}.tb-money .tb-pl{font-size:28px;text-align:left;line-height:1.15}.tb-money .tb-pl small{display:block;font-size:13px;font-weight:600;color:#c9d6e6}
+.tb-prog{flex:1 1 220px}.tb-prog .bar{position:relative;height:12px;border-radius:8px;background:#0007;border:1px solid var(--edge2);overflow:hidden}
+.tb-prog .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#2fa77a,#3fcf9b);border-radius:8px}.tb-prog .bar i.neg{background:linear-gradient(90deg,#a43c4e,#ef6f82)}
+.tb-prog .bar em{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff8}.tb-prog small{display:block;margin-top:4px;font-size:13px;color:#d5e1ee}
+.tblive{list-style:none;padding:0;margin:6px 0;font-size:14px}.tblive li{padding:4px 0;border-bottom:1px dashed #ffffff14}
+/* inbox */
+.inbox .ib{border:1px solid var(--edge);border-left:5px solid var(--edge2);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--panel)}
+.inbox .ib.loud{border-left-color:var(--red)}.inbox .ib.alert{border-left-color:var(--amber)}.inbox .ib.unread{box-shadow:0 0 0 1px var(--gold) inset}
+.inbox .ib b{display:block;font-size:15px}.inbox .ib p{white-space:pre-line;margin:4px 0 0;font-size:14px;color:#d5e1ee}.inbox .ib small{color:var(--muted)}
+.inboxf{margin:6px 0}.inboxf .chip.on{border-color:var(--gold);color:var(--gold2)}
+.shotbtn{cursor:pointer}
+/* AI chat readability */
+.aim{font-size:calc(15px*var(--az,1));line-height:1.55;white-space:pre-wrap}
+@media(max-width:700px){#hmVerdict{font-size:19px}.hm-grid b{font-size:16px}}
+body:not([data-view=overview]) .tradebar .tblive,body:not([data-view=overview]) .tradebar .reasons,body:not([data-view=overview]) .tradebar #tbSub,body:not([data-view=overview]) .tradebar .tb-r,body:not([data-view=overview]) .tradebar .tb-prog{display:none}
+
+/* V12.1 */
+.btn.sumbig{width:100%;margin:8px 0;padding:12px;font-size:16px;font-weight:700;background:#16304d;border:1px solid var(--blue);color:#d8e8ff;border-radius:12px}
+#toast{cursor:pointer}#toast .tapd{display:block;margin-top:6px;color:var(--gold2);font-weight:700}
+.modal.alarm .mbox{animation:blinkbox .9s infinite}
+@keyframes blinkbox{0%,100%{box-shadow:0 0 0 0 rgba(233,194,122,.0),0 20px 60px #000}50%{box-shadow:0 0 0 8px rgba(233,194,122,.75),0 0 40px rgba(233,194,122,.6)}}
+#opp.alarm .oppside{animation:blinktxt .9s infinite}@keyframes blinktxt{50%{opacity:.35}}
+.tradebar.blink{animation:blinkbox .9s infinite}
+.home{cursor:pointer}.panel.coll:not(.closed){cursor:zoom-in}
+.detail h3{margin:18px 0 6px;color:var(--gold2);font-size:1.15em}.detail h4{margin:10px 0 4px}.detail ul{padding-left:20px;margin:4px 0}.detail li{margin:6px 0}.detail details summary{color:var(--gold);cursor:pointer;margin:6px 0}
+
+/* V12.2 dashboard designs */
+.dashpick{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:13px;color:var(--muted)}.dashpick .chip.on{border-color:var(--gold);color:var(--gold2)}
+.dashtabs,.duo,.newscard{display:none}
+body.dash-B .dashtabs{display:flex;position:sticky;top:0;z-index:20;gap:6px;background:var(--bg);padding:6px 0;margin-bottom:8px}
+.dashtabs button{flex:1;border:1px solid var(--edge2);background:var(--panel);color:var(--muted);border-radius:12px;padding:10px 4px;font-weight:700;font-size:14px}.dashtabs button.on{background:#1d2f48;color:var(--gold2);border-color:var(--gold)}
+body.dash-B #v-overview > section:not([data-tabon]){display:none!important}
+body.dash-B #v-overview > section.newscard[data-tabon]{display:block}
+body.dash-C .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.duo-m{border-radius:16px;padding:12px;border:2px solid var(--edge2);background:var(--panel);cursor:pointer}.duo-m.m-XAU{border-color:var(--au);background:linear-gradient(160deg,var(--au2),var(--panel) 75%)}.duo-m.m-XAG{border-color:var(--ag);background:linear-gradient(160deg,var(--ag2),var(--panel) 75%)}
+.duo-m.cur{box-shadow:0 0 0 3px #fff3}.duo-m .px{font-size:22px;font-weight:800;margin:6px 0 2px}.duo-m .rg{font-size:14px;font-weight:700}.duo-m small{display:block;color:#c9d6e6;font-size:12.5px;margin-top:4px}.duo-m .act{margin-top:6px;font-size:13px;font-weight:800;color:var(--green)}
+body.dash-C #homeCard .hm-top{display:none}
+body.dash-B #v-overview > div:not([data-tabon]):not(.dashpick):not(.dashtabs){display:none!important}
+
+.sesscard>div{border:1px solid var(--edge);border-radius:10px;padding:7px 10px;margin:6px 0;font-size:14px;line-height:1.45}.sesscard>div.on{border-color:#2c8a5e;background:#0d2a2280}.sesscard>div.pre{border-color:#8a6a24}.sesscard>div.post{border-color:#3a4a64}
+.sesscard small{color:var(--muted)}.sesscard span{font-size:13.5px}.sesscard p{margin:4px 0 0;font-size:12.5px}
+
+/* AI chat bubbles with avatars */
+.aimsgs{display:flex;flex-direction:column;gap:12px}
+.airow{display:flex;gap:8px;align-items:flex-start}.airow.u{flex-direction:row-reverse}
+.airow .av{flex:0 0 36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;background:#1d3557;border:1px solid #2c4d7a}.airow.a .av{background:#2a2010;border-color:var(--gold)}
+.airow .aib{max-width:84%;display:flex;flex-direction:column}.airow.u .aib{align-items:flex-end}
+.aiwho{font-size:11.5px;color:var(--muted);margin:0 4px 3px}
+.airow .aim{white-space:normal;max-width:100%}.airow.u .aim{background:#1d3557;border-radius:16px 4px 16px 16px}.airow.a .aim{background:#122033;border:1px solid #23395a;border-radius:4px 16px 16px 16px}
+.aim h4{margin:10px 0 4px;color:var(--gold2);font-size:1.02em}.aim h4:first-child{margin-top:0}.aim .bul{padding-left:6px;margin:3px 0}.aim .sp{height:6px}.aim .aimodel{display:block;margin-top:6px;font-size:11px}
+.dots{display:inline-flex;gap:4px;margin-right:6px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}@keyframes dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
+/* quick strip */
+.qstrip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.qstrip::-webkit-scrollbar{display:none}
+.qc{flex:0 0 auto;border:1px solid var(--edge2);background:var(--panel);color:var(--text);border-radius:20px;padding:7px 12px;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:6px}
+.qc.sess{border-color:#2c8a5e}.qc.hot{border-color:var(--green);color:var(--green);animation:blinktxt 1.2s infinite}
+.qc .live{width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 0 #ef444499;animation:livep 1.4s infinite}@keyframes livep{0%{box-shadow:0 0 0 0 #ef444499}70%{box-shadow:0 0 0 8px #ef444400}100%{box-shadow:0 0 0 0 #ef444400}}
+.home #hmVerdict{font-size:18px;margin:8px 0}.home .hm-grid>div{padding:8px 10px}
+body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .home{padding:10px 12px}body.dash-C .hm-grid{grid-template-columns:1fr}
+
+/* compact icon header */
+.top .top-right{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.top .top-right::-webkit-scrollbar{display:none}
+.top .top-right .chip{min-width:40px;height:40px;padding:0 10px;font-size:18px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;white-space:nowrap}
+.top .top-right .chip.fz{font-size:15px}.top .top-right .chip.on{border-color:var(--green);box-shadow:0 0 0 2px #3fcf9b33 inset;background:#0f2b22}
+#wakeBtn.on{color:#ffd76a;text-shadow:0 0 10px #ffd76a}
+.top .sess{display:none}
+@media(max-width:700px){.top{gap:8px}.top .top-mid{font-size:11px}}
+.dashpick.bottom{margin-top:16px;justify-content:center;opacity:.8}
 
 </style>
 </head>
@@ -181,6 +284,7 @@ body.chartmax{overflow:hidden}
     <button class="adv" data-view="flow">⇅ <span>Order flow</span></button>
     <button data-view="ai">🤖 <span>AI Analyst</span></button>
     <button data-view="news">✦ <span>News & events</span><i id="newsDot"></i></button>
+    <button data-view="inbox">🔔 <span>Alerts inbox</span></button>
     <button data-view="alerts">◉ <span>Alert log</span><i id="alertCount"></i></button>
     <button data-view="risk">⛨ <span>Risk calculator</span></button>
     <button data-view="journal">▤ <span>Trade journal</span></button>
@@ -197,15 +301,31 @@ body.chartmax{overflow:hidden}
   <div class="metals"><button class="metal active" data-sym="XAU"><em class="au">Au</em><span><b>Gold</b><small>XAU/USD</small></span></button><button class="metal" data-sym="XAG"><em class="ag">Ag</em><span><b>Silver</b><small>XAG/USD</small></span></button></div>
   <div class="top-mid"><span class="pulse" id="pulse"></span><span id="feedStatus">CONNECTING</span><small id="feedAge"></small></div>
   <div class="sess" id="sessBadge" title="Trading sessions">—</div>
-  <div class="top-right"><button class="chip adv" id="scalpBtn" title="Scalp mode: 2–30 minute trade signals">⚡ Scalp off</button><button class="chip" id="wakeBtn" title="Keep the screen on so the app keeps running">☀ Screen on</button><button class="chip" id="soundBtn" title="Sound alerts">🔈 Sound off</button><button class="chip" id="notifBtn" title="Browser notifications">🔔 Notify</button><button class="chip gold" id="refreshBtn">↻ Refresh</button><span class="clock" id="clock">--:-- PKT</span></div>
+  <div class="top-right"><button class="chip fz" id="fzDn" title="Text chhota karein">A−</button><button class="chip fz" id="fzUp" title="Text bada karein">A+</button><button class="chip bell" id="inboxBtn" title="Alerts inbox">🔔<i id="inboxN" style="display:none">0</i></button><button class="chip adv" id="scalpBtn" title="Scalp mode">⚡ Scalp off</button><button class="chip" id="wakeBtn" title="Screen ON rakhein">☀</button><button class="chip" id="soundBtn" title="Sound">🔇</button><button class="chip" id="notifBtn" title="Notifications">📳</button><button class="chip gold" id="refreshBtn" title="Refresh">⟳</button><span class="clock" id="clock">--:-- PKT</span></div>
 </header>
 
 <div class="banner" id="banner">Loading market data…</div>
-<div class="tradebar" id="tbar"><div class="tb-l"><small class="kick" id="tbKick">MY TRADE · MONITORING</small><b id="tbHead">—</b><p class="tbadv" id="tbAdvice"></p><p id="tbSub">—</p><ul class="reasons" id="tbWhy"></ul></div><div class="tb-r"><div class="tb-pl" id="tbPl">—</div><button class="btn take" id="tbExt" style="display:none">Apply new TP</button><button class="btn ghost" id="tbEdit">Edit SL/TP</button><button class="btn gold" id="tbClose">Close trade / stop monitoring</button></div></div>
+<div class="tradebar" id="tbar"><div class="tb-l"><small class="kick" id="tbKick">MY TRADE · MONITORING</small><b id="tbHead">—</b>
+  <div class="tb-money"><div class="tb-pl" id="tbPl">—</div><div class="tb-prog"><div class="bar"><i id="tbBar"></i><em id="tbMark1"></em></div><small id="tbPts">—</small></div></div>
+  <p class="tbadv" id="tbAdvice"></p><ul class="tblive" id="tbLive"></ul><p id="tbSub" class="muted">—</p><ul class="reasons" id="tbWhy"></ul></div>
+  <div class="tb-r"><button class="btn take" id="tbExt" style="display:none">Apply new TP</button><button class="btn sumbig" id="tbSum">📋 Full summary</button><button class="btn ghost" id="tbShot">📷 MT5 screenshot</button><button class="btn ghost" id="tbEdit">Edit SL/TP</button><button class="btn gold" id="tbClose">Close trade / stop monitoring</button></div></div>
 
 <div class="content">
 <!-- ============ OVERVIEW ============ -->
 <section class="page active" id="v-overview">
+  <div class="dashtabs" id="dashTabs"><button data-tab="now" class="on">📡 Now</button><button data-tab="sig">⚡ Signals</button><button data-tab="news">📰 News</button><button data-tab="more">📋 Details</button></div>
+  <div class="qstrip" id="qStrip"></div>
+  <section class="duo" id="duoCard"><div class="duo-m" data-duo="XAU"></div><div class="duo-m" data-duo="XAG"></div></section>
+  <section class="panel newscard" id="newsCard"><div class="phead"><div><small class="kick">AAJ · USD → GOLD</small><h2>📰 Zaroori news</h2></div></div><div id="newsCardBody" class="detail"></div></section>
+  <section class="panel home" id="homeCard">
+    <div class="hm-top"><span class="mtag" id="hmMetal">GOLD</span><span class="pill" id="hmPill">—</span></div>
+    <h2 id="hmVerdict">Market padh rahe hain…</h2>
+    <div class="hm-grid" id="hmGrid"></div>
+  </section>
+  <section class="panel sigcol" id="sigCol">
+    <div class="phead"><div><small class="kick">GOLD + SILVER · AAJ</small><h2>⚡ Signals</h2></div><span class="pill" id="sigN">—</span></div>
+    <div id="sigList"><p class="hint">Abhi tak koi signal nahi. Signal aate hi yahan aur popup + alarm dono aayenge.</p></div>
+  </section>
   <section class="panel mkpanel" id="mkPanel">
     <div class="phead"><div><small class="kick">📡 MARKET ABHI · LIVE NARRATOR</small><h2 id="mkTitle">Market padh rahe hain…</h2></div><span class="pill" id="mkPill">—</span></div>
     <div class="mkscalp" id="mkScalp"></div>
@@ -311,6 +431,7 @@ body.chartmax{overflow:hidden}
       <div id="trackList" class="jlist"></div>
     </section>
   </div>
+
 </section>
 
 <!-- ============ SCALP ============ -->
@@ -378,6 +499,11 @@ body.chartmax{overflow:hidden}
 </section>
 
 <!-- ============ ALERTS ============ -->
+<section class="page" id="v-inbox">
+  <div class="phead pagehead"><h1>🔔 Alerts inbox</h1><div class="row"><button class="btn ghost" id="inboxRead">Mark all read</button><button class="btn ghost" id="inboxClear">Clear</button></div></div>
+  <div class="row inboxf"><button class="chip on" data-ibf="all">All</button><button class="chip" data-ibf="loud">Important</button><button class="chip" data-ibf="XAU">Gold</button><button class="chip" data-ibf="XAG">Silver</button></div>
+  <div id="inboxList" class="inbox"></div>
+</section>
 <section class="page" id="v-alerts">
   <div class="ph"><h1>Alert <em>log</em></h1><p>Everything the detector fired, newest first. Severity 3 = major shift.</p></div>
   <section class="panel"><div class="form inline"><label>Minimum severity for sound/notify<select id="minSev"><option value="1">1 — all</option><option value="2" selected>2 — important</option><option value="3">3 — major only</option></select></label><label class="ck"><input type="checkbox" id="voiceOn"> Voice announcement (sev 3)</label><label class="ck"><input type="checkbox" id="qOn" checked> ★ Quality signal popups (tested setup) ON</label><label class="ck"><input type="checkbox" id="popOn"> BUY/SELL opportunity popups (OFF by default — not proven, see Accuracy check)</label><label>Opportunity popup when success chance ≥ (and edge &gt; +0.18R)<select id="oppMin"><option value="0.45">45%</option><option value="0.5" selected>50%</option><option value="0.55">55%</option><option value="0.6">60%</option></select></label><label>Scalp popups: at most one every<select id="scGap"><option value="15">15 min</option><option value="20" selected>20 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label><label class="ck"><input type="checkbox" id="scanBoth" checked> Scan Gold & Silver together</label><button class="btn gold" id="testAlert">🔔 Test alert</button><button class="btn ghost" id="clearLog">Clear log</button></div>
@@ -486,15 +612,23 @@ body.chartmax{overflow:hidden}
 <button class="sumfab" id="sumBtn" title="Short summary">📋 Summary</button><button class="aifab" id="aiFab" title="Ask the AI analyst">🤖</button>
 <div class="modal" id="sum" role="dialog" aria-modal="true"><div class="mbox"><small class="kick">QUICK SUMMARY</small><h2 id="sumTitle">—</h2><div id="sumBody" class="sumbody"></div><div class="row"><button class="btn gold" id="sumCopy">Copy</button><button class="btn ghost" id="sumX">Close</button></div></div></div>
 <div class="modal" id="opp" role="dialog" aria-modal="true" aria-labelledby="oppTitle"><div class="mbox">
-  <small class="kick">⚡ NEW TRADE OPPORTUNITY <span class="unproven" id="oppProof">UNPROVEN</span></small><h2 id="oppTitle">—</h2><p id="oppSub" class="muted"></p>
-  <div class="levels" id="oppLv"></div><ul class="reasons" id="oppWhy"></ul>
-  <div class="gate"><b>CONFIRM BEFORE ACTING</b><p>Probabilities are model estimates, not guarantees. Check PMEX price, spread and news. Risk max 0.5–1% per trade.</p></div>
-  <div class="row"><button class="btn take" id="oppTake">✅ Maine ye trade li</button><button class="btn gold" id="oppGo">Open & size it</button><button class="btn ghost" id="oppX">Dismiss (stop alarm)</button></div></div></div>
+  <div class="opphero"><span class="mtag" id="oppMetal">GOLD</span><b class="oppside" id="oppSide">▲ BUY</b><span class="unproven" id="oppProof">UNPROVEN</span></div>
+  <h2 id="oppTitle">—</h2>
+  <div class="opptbl" id="oppLv"></div>
+  <p class="oppnext" id="oppNext"></p>
+  <p id="oppSub" class="muted"></p>
+  <details class="oppmore"><summary>Kyun? Poori tafseel ▾</summary><ul class="reasons" id="oppWhy"></ul>
+  <div class="gate"><b>CONFIRM BEFORE ACTING</b><p>Success % test se hai, guarantee nahi. PMEX price, spread aur news check karein. Ek trade mein max 0.5–1% risk.</p></div></details>
+  <button class="btn sumbig" id="oppSum">📋 Full summary</button>
+  <div class="row"><button class="btn take" id="oppTake">✅ I took this trade</button><button class="btn gold" id="oppGo">View chart</button><button class="btn ghost" id="oppX">Dismiss</button></div></div></div>
+<div class="reader" id="reader"><div class="rd-bar"><button class="btn ghost" id="rdBack">← Back</button><b id="rdTitle">—</b><span><button class="chip" id="rdDn">A−</button><button class="chip" id="rdUp">A+</button></span></div><div class="rd-body" id="rdBody"></div></div>
+<input type="file" id="tbShotIn" accept="image/*" hidden>
 <div class="modal" id="take" role="dialog" aria-modal="true" aria-labelledby="takeTitle"><div class="mbox">
   <small class="kick">✅ I TOOK THIS TRADE</small><h2 id="takeTitle">—</h2><p class="muted">Use the same prices you see in the app (PMEX mode ON = MT5 SELL prices). Put your <b>actual fill price</b> as entry. While this trade is monitored, new opportunity popups are paused.</p>
   <div class="form two"><label>Metal<select id="tkSym"><option value="XAU">Gold</option><option value="XAG">Silver</option></select></label><label>Side (BUY / SELL)<select id="tkSide"><option value="BUY">▲ BUY</option><option value="SELL">▼ SELL</option></select></label>
   <label>Entry (your fill)<input type="number" id="tkEntry" step="any" inputmode="decimal"></label><label>Stop-loss<input type="number" id="tkStop" step="any" inputmode="decimal"></label>
   <label>Target 1 (book 50%)<input type="number" id="tkT1" step="any" inputmode="decimal"></label><label>Target 2 (rest)<input type="number" id="tkT2" step="any" inputmode="decimal"></label><label>Lots (optional)<input type="number" id="tkLots" step="1" min="1" value="1"></label></div>
+  <label class="form">Contract size (oz per lot)<input type="number" id="tkOz" step="any" inputmode="decimal"></label><div class="row"><label class="btn ghost shotbtn">📷 Fill from MT5 screenshot<input type="file" id="tkShot" accept="image/*" hidden></label></div><p class="hint" id="tkShotInfo">Screenshot se entry, SL, TP aur PMEX ki qeemat khud bhar jayegi (AI key chahiye). Bharne ke baad numbers check kar lein.</p>
   <p class="hint" id="tkNote"></p>
   <div class="row"><button class="btn take" id="tkSave">Start monitoring</button><button class="btn ghost" id="tkX">Cancel</button></div></div></div>
 <div class="modal" id="tclose" role="dialog" aria-modal="true"><div class="mbox">
@@ -2051,17 +2185,17 @@ body.chartmax{overflow:hidden}
   let audio = null;
 
   /* ---------------- navigation ---------------- */
-  function nav(v) {
+  let nav = function (v) {
     document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'v-' + v));
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
-    $('side').classList.remove('open'); window.scrollTo({ top: 0 }); st.view = v; renderPages();
+    $('side').classList.remove('open'); window.scrollTo({ top: 0 }); st.view = v; document.body.dataset.view = v; renderPages();
     if (v === 'alerts') { $('alertCount').classList.remove('on'); }
     if (v === 'scalp' && st.data) { st.lastAnalysis = 0; st.dirty = true; }
-  }
+  };
   document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => nav(b.dataset.view)));
   document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); nav(g.dataset.go); } });
   $('menuBtn').addEventListener('click', () => $('side').classList.toggle('open'));
-  const toast = m => { const t = $('toast'); t.innerHTML = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 5000); };
+  const toast = m => { st.toastCtx = null; const t = $('toast'); t.innerHTML = m + '<small class="tapd">👆 Tap — poori detail</small>'; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 8000); };
   function setStatus(code, txt, sub) { $('feedStatus').textContent = txt; $('sideStatus').textContent = txt; $('feedAge').textContent = sub || ''; for (const id of ['pulse', 'sideDot']) $(id).className = (id === 'pulse' ? 'pulse ' : 'dot ') + (code === 'ok' ? 'ok' : code === 'bad' ? 'bad' : ''); }
 
   /* ---------------- data loading ---------------- */
@@ -2154,7 +2288,7 @@ body.chartmax{overflow:hidden}
   }
   function newsEvents() {
     const n = st.news, out = [], now = Date.now(); if (!n) return out;
-    for (const h of n.breaking.slice(0, 5)) out.push({ key: 'NEWS:' + h.title.slice(0, 80), type: 'NEWS', dir: Math.sign(h.s), sev: Math.abs(h.s) >= 0.6 ? 3 : 2, tf: 'NEWS', t: h.t, text: `BREAKING: ${h.title} (${h.source}) → ${h.s > 0.15 ? 'bullish' : h.s < -0.15 ? 'bearish' : 'unclear'} for metals` });
+    for (const h of n.breaking.slice(0, 5)) out.push({ h, key: 'NEWS:' + h.title.slice(0, 80), type: 'NEWS', dir: Math.sign(h.s), sev: Math.abs(h.s) >= 0.6 ? 3 : 2, tf: 'NEWS', t: h.t, text: `BREAKING: ${h.title} (${h.source}) → ${h.s > 0.15 ? 'bullish' : h.s < -0.15 ? 'bearish' : 'unclear'} for metals` });
     for (const sp of (n.surprises || [])) out.push({ key: `SURP:${sp.title}:${sp.t}`, type: 'DATA_SURPRISE', dir: sp.sp.dir, sev: 3, tf: 'NEWS', t: now, text: `${sp.title}: ${sp.sp.text}` });
     for (const e of n.upcoming.filter(e => e.impact === 'High')) {
       const dt = e.t - now;
@@ -2175,10 +2309,17 @@ body.chartmax{overflow:hidden}
     }
     if (added) { st.log = st.log.slice(0, 300); LS.set('log', st.log); LS.set('seen', [...st.seen].slice(-800)); renderFeed(); if (st.view !== 'alerts') { const c = $('alertCount'); c.textContent = '•'; c.classList.add('on'); } }
   }
+  /* ---- V12: alerts inbox — every popup / notification is kept here so a missed one can be read later ---- */
+  st.inbox = LS.get('inbox', []);
+  function inboxAdd(lvl, sym, title, body) {
+    st.inbox.unshift({ t: Date.now(), lvl, sym: sym || '', title: String(title || ''), body: String(body || ''), read: false });
+    st.inbox = st.inbox.slice(0, 200); LS.set('inbox', st.inbox); renderInboxBadge();
+  }
+  function renderInboxBadge() { const n = st.inbox.filter(x => !x.read).length, b = $('inboxN'); if (b) { b.textContent = n > 99 ? '99+' : n; b.style.display = n ? '' : 'none'; } }
   const LOUD_TYPES = new Set(['SUDDEN_MOVE', 'NEWS', 'DATA_SURPRISE', 'EVENT_SOON', 'EVENT_REACTION', 'MARKET', 'SESSION', 'NEWS_RELEASE', 'ZONE_SCALP']);
   function fire(e) {
     if (!LOUD_TYPES.has(e.type) || e.sev < 2) return; // V11: indicator events / volume / book are log-only (no popups)
-    toast(`<b>${esc(e.sym)} · ${esc(e.type.replace(/_/g, ' '))}</b><br>${esc(e.text)}`);
+    toast(`<b>${esc(e.sym)} · ${esc(e.type.replace(/_/g, ' '))}</b><br>${esc(e.text)}`); inboxAdd('soft', e.sym, `${nmOf(e.sym)}: ${e.type.replace(/_/g, ' ')}`, e.text + (e.h ? '\n' + headlineImpact(e.h).join('\n') : '')); st.toastCtx = e.h ? { news: e.h } : null;
     if (e.sev < st.minSev) return;
     if (st.sound) tone(e.dir, e.sev); if (navigator.vibrate && e.sev >= 3 && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([120, 60, 120]);
     if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(`${e.sym === 'XAU' ? 'Gold' : 'Silver'}: ${e.type.replace(/_/g, ' ')}`, { body: e.text, icon: 'icon-192.png', tag: e.key }); } catch { } }
@@ -2189,7 +2330,7 @@ body.chartmax{overflow:hidden}
     if (!audio || NAT) return; const notes = dir > 0 ? [784, 988, 1175, 1568] : dir < 0 ? [1568, 1175, 988, 784] : [988, 988, 988, 988];
     notes.forEach((f, k) => { const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + k * 0.13; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.45, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12); o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.13); });
   }
-  function alarmStart(dir) { alarmStop(); if (!st.sound) return; const t0 = Date.now(); melody(dir); st.alarmT = setInterval(() => { if (Date.now() - t0 > 180e3) return alarmStop(); melody(dir); if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 120, 300]); }, 3500); $('opp').classList.add('alarm'); }
+  function alarmStart(dir) { alarmStop(); $('opp').classList.add('alarm'); if (!st.sound) return; const t0 = Date.now(); melody(dir); st.alarmT = setInterval(() => { if (Date.now() - t0 > 180e3) return alarmStop(); melody(dir); if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 120, 300]); }, 3500); $('opp').classList.add('alarm'); }
   function alarmStop() { if (st.alarmT) clearInterval(st.alarmT); st.alarmT = null; $('opp').classList.remove('alarm'); }
   function tone(dir, sev) {
     if (!audio || NAT) return; const seq = dir > 0 ? [523, 659] : dir < 0 ? [659, 523] : [700, 700]; const n = sev >= 3 ? 2 : 1; // soft ping (alarms are separate)
@@ -2199,7 +2340,7 @@ body.chartmax{overflow:hidden}
   /* ---------------- rendering ---------------- */
   const chart = new window.MGChart($('chart'), $('tip'));
   function banner(cls, html) { const b = $('banner'); b.className = 'banner ' + (cls || ''); b.innerHTML = html; }
-  function renderAll() { renderMarket(); renderQuality(); renderPlan(); renderSession(); renderScalp(); renderMacro(); renderTrack(); renderOutlook(); renderTop(); renderChart(); renderPlan(); renderProjection(); renderMTF(); renderNewsMini(); renderFeed(); renderPages(); }
+  function renderAll() { renderHome(); renderSignals(); renderMarket(); renderQuality(); renderPlan(); renderSession(); renderScalp(); renderMacro(); renderTrack(); renderOutlook(); renderTop(); renderChart(); renderPlan(); renderProjection(); renderMTF(); renderNewsMini(); renderFeed(); renderPages(); }
   function renderMacro() {
     const m = st.macro; if (!m) return; const row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
     const ch = (x, unit, d) => `${x >= 0 ? '+' : ''}${fx(x, d)}${unit}`, col = (v, invert) => { const g = invert ? v < 0 : v > 0; return Math.abs(v) < 1e-9 ? '' : g ? 'good' : 'bad'; };
@@ -2266,17 +2407,20 @@ body.chartmax{overflow:hidden}
   }
   function showOpp(an, sym, isTest, kind) {
     const p = an.plan, dp = an.dp, nm = sym === 'XAU' ? 'Gold' : 'Silver', o = st.pmMode ? null : st.pmex[sym], pm = v => o ? `<span class="pm">PMEX ≈ ${fx(v + o.off, dp)}</span>` : '';
-    $('opp').querySelector('.mbox').className = 'mbox ' + (p.side === 'BUY' ? 'buy' : 'sell');
+    $('opp').querySelector('.mbox').className = 'mbox ' + (p.side === 'BUY' ? 'buy' : 'sell'); $('opp').className = 'modal m-' + sym + ($('opp').classList.contains('show') ? ' show' : '');
+    $('oppMetal').textContent = sym === 'XAU' ? 'GOLD' : 'SILVER'; $('oppMetal').className = 'mtag m-' + sym; $('oppSide').textContent = p.side === 'BUY' ? '▲ BUY' : '▼ SELL'; $('oppSide').className = 'oppside ' + (p.side === 'BUY' ? 'buy' : 'sell');
+    { const mk = st.mk[sym], d = p.side === 'BUY' ? 1 : -1; $('oppNext').innerHTML = mk ? `🕐 <b>Agla 1 ghanta:</b> ${fx(mk.ms.exp1h.lo, dp)} – ${fx(mk.ms.exp1h.hi, dp)} · rujhaan ${mk.ms.trend > 0 ? '<b class="good">UPAR</b>' : '<b class="bad">NEECHE</b>'}${mk.ms.trend === d ? ' — signal rujhaan ke saath ✅' : ' — signal rujhaan ke khilaf ⚠️'}` : ''; }
     if (/^(quality|zone)$/.test(kind)) { $('oppTitle').textContent = p.title; } else $('oppTitle').textContent = `${kind === 'scalp' ? '⚡ SCALP ' : ''}${p.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${fx(p.pWin * 100, 0)}% model estimate (unproven)`;
     if (/^(quality|zone)$/.test(kind)) $('oppSub').textContent = `${p.trigger} · ${p.sub}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`; else $('oppSub').textContent = `${p.trigger} · R:R ${fx(p.rr, 2)} · edge ${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R${p.timeStop ? ` · time-stop ${p.timeStop} min` : ''}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`;
-    $('oppLv').innerHTML = `<div><span>Entry / trigger</span><b>${fx(p.entry, dp)}${pm(p.entry)}</b></div><div><span>Stop-loss</span><b class="bad">${fx(p.stop, dp)}${pm(p.stop)}</b></div><div><span>Target 1</span><b class="good">${fx(p.t1, dp)}${pm(p.t1)}</b></div><div><span>Target 2</span><b class="good">${fx(p.t2, dp)}${pm(p.t2)}</b></div>`;
+    { const pmx = st.pmMode && activeOffset(sym) ? 'PMEX qeemat' : 'Binance qeemat ⚠️', d = p.side === 'BUY' ? 1 : -1, dist = v => isNum(v) && isNum(p.entry) ? `${Math.abs(v - p.entry) >= 0 ? (sym === 'XAU' ? '$' + fx(Math.abs(v - p.entry), 1) : fx(Math.abs(v - p.entry) * 100, 0) + '¢') : ''}` : '';
+      $('oppLv').innerHTML = `<div class="e"><small>Entry · ${pmx}</small><b>${fx(p.entry, dp)}</b>${pm(p.entry)}</div><div class="sl"><small>Stop-loss</small><b>${fx(p.stop, dp)}</b><em>${dist(p.stop)} risk</em></div><div class="tp"><small>TP1 (50% band)</small><b>${fx(p.t1, dp)}</b><em>+${dist(p.t1)}</em></div>${isNum(p.t2) ? `<div class="tp"><small>TP2 (baqi)</small><b>${fx(p.t2, dp)}</b><em>+${dist(p.t2)}</em></div>` : ''}${p.validUntil || /valid till/.test(p.sub || '') ? '' : ''}`; }
     const pr = /^(quality|zone)$/.test(kind) ? { ok: !!p.good, label: p.badge || 'TESTED SETUP', text: '' } : proofOf(kind === 'scalp' ? 'scalp' : 'swing'); $('oppProof').textContent = pr.label; $('oppProof').className = 'unproven' + (pr.ok ? ' ok' : '');
     $('oppWhy').innerHTML = p.reasons.map(r => `<li>${esc(r)}</li>`).join('') + (pr.ok || /^(quality|zone)$/.test(kind) ? '' : `<li class="warn">Not yet proven: ${esc(pr.text)}. Practise on paper or use the smallest size.</li>`);
-    st.oppPlan = { sym, kind: kind || 'swing', side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2, holdH: p.holdH, sigKey: p.sigKey, timeStop: p.timeStop || null, pWin: p.pWin, comp: an.composite, conf: an.confidence };
+    st.oppFull = { reasons: p.reasons, badge: p.badge, sub: p.sub }; st.oppPlan = { sym, kind: kind || 'swing', side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2, holdH: p.holdH, sigKey: p.sigKey, timeStop: p.timeStop || null, pWin: p.pWin, comp: an.composite, conf: an.confidence };
     $('opp').dataset.sym = sym; $('opp').classList.add('show');
     const item = { key: `OPP:${sym}:${p.side}:${Date.now()}`, type: kind === 'scalp' ? 'SCALP_OPPORTUNITY' : 'OPPORTUNITY', dir: p.side === 'BUY' ? 1 : -1, sev: 3, tf: 'PLAN', t: Date.now(), text: `${p.side} ${nm} ${fx(p.pWin * 100, 0)}% success · entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · T1 ${fx(p.t1, dp)}`, sym, at: Date.now(), price: an.price, plan: { side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2, rr: p.rr, pWin: p.pWin, ev: p.ev, trigger: p.trigger, timeStop: p.timeStop || null, reasons: p.reasons }, comp: an.composite, conf: an.confidence, align: an.alignment, pmex: !!(st.pmMode && st.offNow) };
-    if (!isTest) { st.log.unshift(item); LS.set('log', st.log.slice(0, 300)); renderFeed(); }
-    alarmStart(item.dir);
+    if (!isTest) { st.log.unshift(item); LS.set('log', st.log.slice(0, 300)); renderFeed(); inboxAdd('loud', sym, p.title || `${p.side} ${nm}`, `${p.side} ${nm} · Entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · TP1 ${fx(p.t1, dp)} · TP2 ${fx(p.t2, dp)}\n• ${(p.reasons || []).slice(0, 4).join('\n• ')}`); }
+    if (!isTest) alarmStart(item.dir);
     if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 120, 300, 120, 300]);
     if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(/^(quality|zone)$/.test(kind) ? p.title : `${kind === 'scalp' ? '⚡ SCALP ' : '🚨 '}${p.side} ${nm} — model ${fx(p.pWin * 100, 0)}% (unproven)`, { body: item.text, icon: 'icon-192.png', tag: 'opp-' + sym + (kind || ''), requireInteraction: true, renotify: true, vibrate: [300, 120, 300, 120, 300] }); } catch { } }
     if (st.voice && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(`${nm} ${p.side} opportunity. ${fx(p.pWin * 100, 0)} percent success chance.`));
@@ -2517,8 +2661,8 @@ body.chartmax{overflow:hidden}
   $('refreshBtn').addEventListener('click', () => { st.loading = false; load(); refreshNews(); });
   const unlockAudio = () => { if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (audio && audio.state === 'suspended') audio.resume(); };
   document.addEventListener('pointerdown', unlockAudio, { passive: true });
-  const soundLabel = () => { $('soundBtn').textContent = st.sound ? '🔊 Sound on' : '🔈 Sound off'; $('soundBtn').classList.toggle('on', st.sound); }; soundLabel();
-  $('soundBtn').addEventListener('click', () => { st.sound = !st.sound; LS.set('sound', st.sound); soundLabel(); if (st.sound && !audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (audio && audio.state === 'suspended') audio.resume(); $('soundBtn').textContent = st.sound ? '🔊 Sound on' : '🔈 Sound off'; $('soundBtn').classList.toggle('on', st.sound); if (st.sound) tone(1, 2); });
+  const soundLabel = () => { $('soundBtn').textContent = st.sound ? '🔊' : '🔇'; $('soundBtn').classList.toggle('on', st.sound); }; soundLabel();
+  $('soundBtn').addEventListener('click', () => { st.sound = !st.sound; LS.set('sound', st.sound); soundLabel(); if (st.sound && !audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (audio && audio.state === 'suspended') audio.resume(); $('soundBtn').textContent = st.sound ? '🔊' : '🔇'; $('soundBtn').classList.toggle('on', st.sound); if (st.sound) tone(1, 2); });
   $('notifBtn').addEventListener('click', async () => { if (!('Notification' in window)) return toast('Notifications not supported in this browser'); const p = await Notification.requestPermission(); st.notify = p === 'granted'; $('notifBtn').classList.toggle('on', st.notify); toast(st.notify ? 'Notifications enabled (work while this tab stays open)' : 'Notification permission denied'); });
   $('minSev').value = st.minSev; $('minSev').addEventListener('change', e => { st.minSev = +e.target.value; LS.set('minSev', st.minSev); });
   $('voiceOn').checked = st.voice; $('voiceOn').addEventListener('change', e => { st.voice = e.target.checked; LS.set('voice', st.voice); });
@@ -2527,8 +2671,8 @@ body.chartmax{overflow:hidden}
   $('sum').addEventListener('click', e => { if (e.target.id === 'sum') $('sum').classList.remove('show'); });
   $('sumCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('sumTitle').textContent + '\n' + $('sumBody').innerText); toast('Summary copied'); } catch { toast('Copy not allowed here'); } });
   $('scalpBtn').addEventListener('click', () => { st.scalp = !st.scalp; LS.set('scalp', st.scalp); toast(st.scalp ? '⚡ Scalp mode ON — 2–30 min scalp signals with alarm' : 'Scalp mode OFF'); if (st.scalp) nav('scalp'); analyzeNow(); });
-  async function wakeOn() { try { st.wake = await navigator.wakeLock.request('screen'); st.wake.addEventListener('release', () => { if (!document.hidden) $('wakeBtn').classList.remove('on'); }); $('wakeBtn').classList.add('on'); $('wakeBtn').textContent = '☀ Screen stays on'; } catch { toast('Screen-on not supported in this browser'); } }
-  $('wakeBtn').addEventListener('click', async () => { if (st.wake) { try { await st.wake.release(); } catch { } st.wake = null; LS.set('wake', false); $('wakeBtn').classList.remove('on'); $('wakeBtn').textContent = '☀ Screen on'; } else { LS.set('wake', true); wakeOn(); } });
+  async function wakeOn() { if (NAT && NAT.keepScreen) { try { NAT.keepScreen(true); } catch { } st.wake = { release: async () => { try { NAT.keepScreen(false); } catch { } } }; $('wakeBtn').classList.add('on'); toast('☀ Screen ON rahegi — dobara dabayein to normal'); return; } try { st.wake = await navigator.wakeLock.request('screen'); st.wake.addEventListener('release', () => { if (!document.hidden) $('wakeBtn').classList.remove('on'); }); $('wakeBtn').classList.add('on'); $('wakeBtn').textContent = '☀'; } catch { toast('Screen-on not supported in this browser'); } }
+  $('wakeBtn').addEventListener('click', async () => { if (st.wake) { try { await st.wake.release(); } catch { } st.wake = null; LS.set('wake', false); $('wakeBtn').classList.remove('on'); $('wakeBtn').textContent = '☀'; } else { LS.set('wake', true); wakeOn(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && LS.get('wake', false) && 'wakeLock' in navigator) wakeOn(); });
   $('oppMin').value = String(st.oppMin); $('oppMin').addEventListener('change', e => { st.oppMin = +e.target.value; LS.set('oppMin3', st.oppMin); });
   $('popOn').checked = st.popOn; $('popOn').addEventListener('change', e => { st.popOn = e.target.checked; LS.set('popOn2', st.popOn); toast(st.popOn ? 'Opportunity popups ON' : 'Opportunity popups OFF — alerts still go to the log'); });
@@ -2634,6 +2778,7 @@ body.chartmax{overflow:hidden}
     const sp = (v, k) => isNum(v) ? v.toFixed(dp) : isNum(dl[k]) ? dl[k].toFixed(dp) : '';
     $('tkStop').value = sp(p.stop, 'stop'); $('tkT1').value = sp(p.t1, 't1'); $('tkT2').value = sp(p.t2, 't2');
     $('tkNote').innerHTML = `Prices ${st.pmMode && st.offNow ? 'in <b>PMEX terms</b> (MT5 SELL price)' : 'in <b>Binance terms</b> — turn ON PMEX price mode if you enter MT5 prices'}. Entry = current price — change it to your real fill. ${p.stop ? '' : 'Stop/targets pre-filled at 1.5 / 1.5 / 2.5 × the 1-hour ATR — edit them to your own levels.'}`;
+    $('tkOz').value = ozDef(sym); $('tkShotInfo').textContent = 'Screenshot se entry, SL, TP aur PMEX ki qeemat khud bhar jayegi (AI key chahiye). Bharne ke baad numbers check kar lein.';
     $('take').dataset.kind = p.kind || 'manual'; st.takePre = p; st.tkEdited = !!p.stop; $('take').classList.add('show');
   }
   $('tkSide').addEventListener('change', () => { // switching BUY ↔ SELL flips the default stop/targets so a SELL is never rejected
@@ -2644,19 +2789,20 @@ body.chartmax{overflow:hidden}
   $('takeBuy').addEventListener('click', () => openTake({ sym: st.sym, side: 'BUY', kind: 'manual' }));
   $('takeSell').addEventListener('click', () => openTake({ sym: st.sym, side: 'SELL', kind: 'manual' }));
   function curPrice(sym) {
+    if (st.otherPx && st.otherPx.sym === sym && st.sym !== sym && Date.now() - st.otherPx.t < 30e3) return { price: st.otherPx.price, live: true, an: st.other && st.other.sym === sym ? st.other.an : null };
     if (st.data && st.sym === sym && st.data.provider !== 'spot') return { price: st.data.price + (st.offNow ? st.offNow.off : 0), live: true, an: st.an };
     if (st.other && st.other.sym === sym) return { price: st.other.price, live: false, an: st.other.an, age: Date.now() - st.other.t };
     return null;
   }
   $('tkX').addEventListener('click', () => $('take').classList.remove('show'));
-  $('tkSave').addEventListener('click', () => {
+  $('tkSave').addEventListener('click', () => { LS.set('oz_' + $('tkSym').value, +$('tkOz').value || ozDef($('tkSym').value));
     const sym = $('tkSym').value, side = $('tkSide').value, entry = +$('tkEntry').value, stop = +$('tkStop').value, t1 = +$('tkT1').value, t2 = +$('tkT2').value, dir = side === 'BUY' ? 1 : -1;
     if (!(entry > 0) || !(stop > 0)) return toast('Entry and stop-loss are required. A trade without a stop-loss cannot be monitored safely.');
     if ((entry - stop) * dir <= 0) return toast(`${side}: stop-loss must be ${dir > 0 ? 'BELOW' : 'ABOVE'} the entry.`);
     if (t1 > 0 && (t1 - entry) * dir <= 0) return toast(`${side}: target 1 must be ${dir > 0 ? 'ABOVE' : 'BELOW'} the entry.`);
     if (t2 > 0 && (t2 - (t1 || entry)) * dir <= 0) return toast(`${side}: target 2 must be beyond target 1.`);
     const pre = st.takePre || {}, kind = $('take').dataset.kind, k = st.keepTrade;
-    st.myTrade = { id: Date.now().toString(36), sym, side, entry, stop, origStop: stop, t1: t1 > 0 ? t1 : null, t2: t2 > 0 ? t2 : null, lots: +$('tkLots').value || 1, kind, holdH: kind === 'quality' ? 24 : null, timeStop: kind === 'scalp' ? pre.timeStop || 30 : kind === 'zone' ? 90 : null, t: Date.now(), pmex: !!(st.pmMode && st.offNow),
+    st.myTrade = { id: Date.now().toString(36), sym, side, entry, stop, origStop: stop, t1: t1 > 0 ? t1 : null, t2: t2 > 0 ? t2 : null, lots: +$('tkLots').value || 1, oz: +$('tkOz').value || ozDef(sym), kind, holdH: kind === 'quality' ? 24 : null, timeStop: kind === 'scalp' ? pre.timeStop || 30 : kind === 'zone' ? 90 : null, t: Date.now(), pmex: !!(st.pmMode && st.offNow),
       signal: pre.side ? { side: pre.side, entry: pre.entry, stop: pre.stop, t1: pre.t1, pWin: pre.pWin } : null, sigKey: pre.sigKey || null, fired: {}, peakR: 0, worstR: 0, notes: [] };
     if (k) { const tr = st.myTrade; tr.id = k.id; tr.t = k.t; tr.notes = k.notes; tr.peakR = k.peakR; tr.worstR = k.worstR; tr.signal = k.signal; tr.kind = k.kind; tr.holdH = k.holdH; tr.origStop = k.origStop || k.stop; tr.fired = { ...k.fired }; tr.sigKey = k.sigKey; tr.sigFailed = k.sigFailed; st.keepTrade = null; tradeNote('EDIT', `Edited: SL ${fx(stop, dpOf(sym))}${t1 ? ', TP1 ' + fx(t1, dpOf(sym)) : ''}${t2 ? ', TP2 ' + fx(t2, dpOf(sym)) : ''}`); }
     LS.set('mytrade', st.myTrade); $('take').classList.remove('show'); alarmStop(); $('opp').classList.remove('show');
@@ -2685,9 +2831,9 @@ body.chartmax{overflow:hidden}
     const tr = st.myTrade; tradeNote(level, title + ' — ' + body, why);
     const item = { key: `MYTRADE:${tr.id}:${level}:${Date.now()}`, type: 'MY_TRADE', dir: level === 'good' ? 1 : -1, sev: 3, tf: 'TRADE', t: Date.now(), at: Date.now(), sym: tr.sym, text: `${title} — ${body}`, why, price: (curPrice(tr.sym) || {}).price };
     st.log.unshift(item); LS.set('log', st.log.slice(0, 300)); renderFeed();
-    st.tbWhy = { title, body, why, level, t: Date.now() };
+    st.tbWhy = { title, body, why, level, t: Date.now() }; inboxAdd('loud', tr.sym, `${level === 'good' ? '✅' : '⚠️'} ${nmOf(tr.sym)} ${tr.side} trade: ${title}`, body + (why && why.length ? '\n• ' + why.slice(0, 4).join('\n• ') : ''));
     toast(`<b>${esc(title)}</b><br>${esc(body)}`);
-    tbAlarm(level === 'good' ? 1 : -1, level === 'bad' ? 120e3 : 20e3);
+    tbAlarm(level === 'good' ? 1 : -1, level === 'bad' ? 120e3 : 20e3); $('tbar').classList.add('blink'); st.tbBlink = true;
     if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([400, 150, 400, 150, 400]);
     if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(`${level === 'good' ? '✅' : '⚠️'} ${nmOf(tr.sym)} ${tr.side}: ${title}`, { body: body + (why && why.length ? '\n' + why.slice(0, 3).join('\n') : ''), icon: 'icon-192.png', tag: 'mytrade', requireInteraction: true, renotify: true }); } catch { } }
     if (st.voice && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(`${nmOf(tr.sym)} trade. ${title}`));
@@ -2715,7 +2861,7 @@ body.chartmax{overflow:hidden}
     return { code: 'HOLD', lv: '', t: `HOLD — plan intact. Stop ${fx(tr.effStop ?? tr.stop, dp)}${F.be ? ' (moved to entry)' : ''} (${fx(Math.abs(px - (tr.effStop ?? tr.stop)), dp)} away)${tr.t1 ? ` · TP1 ${fx(tr.t1, dp)} (${fx(Math.abs(tr.t1 - px), dp)} away)` : ''}${tr.holdH ? ` · ${fx(Math.max(0, tr.holdH - hrs), 1)} h left` : ''}.` };
   }
   function monitorTrade() {
-    const tr = st.myTrade; if (!tr) return; const cp = curPrice(tr.sym); if (!cp || !isNum(cp.price)) { renderTradeBar(); return; }
+    const tr = st.myTrade; if (!tr) return; const cp = curPrice(tr.sym); if (!cp || !isNum(cp.price) || Math.abs(cp.price / tr.entry - 1) > 0.15) { renderTradeBar(); return; } // >15% away = wrong metal / data glitch → ignore
     const dir = tr.side === 'BUY' ? 1 : -1, risk = Math.abs(tr.entry - (tr.origStop || tr.stop)) || Math.abs(tr.entry - tr.stop), px = cp.price, r = (px - tr.entry) * dir / risk, dp = dpOf(tr.sym), F = tr.fired, once = k => F[k] ? false : (F[k] = Date.now(), true);
     tr.lastR = r; tr.lastPx = px; tr.peakR = Math.max(tr.peakR || 0, r); tr.worstR = Math.min(tr.worstR || 0, r);
     const an = cp.an && cp.an.sym === tr.sym ? cp.an : null, why = () => explainAgainst(tr, an), sl = F.be ? tr.entry : tr.stop; tr.effStop = sl;
@@ -2730,6 +2876,8 @@ body.chartmax{overflow:hidden}
     if (tr.t2 && (px - tr.t2) * dir >= 0 && once('t2') && !offerExtend(tr, px, 't2')) tradeAlert('good', 'TP2 HIT 🎯🎯 — close the rest', `Price ${fx(px, dp)} reached TP2 ${fx(tr.t2, dp)}. Close the remaining position and press "Close trade" here.`, []);
     if (tr.peakR >= 0.8 && r <= 0.1 && !F.sl && !F.t1 && once('giveback')) tradeAlert('warn', 'Profit wapas ja raha hai', `Trade was +${fx(tr.peakR, 1)}R, now ${r >= 0 ? '+' : ''}${fx(r, 2)}R. Consider exiting at break-even.`, why());
     if (tr.timeStop && Date.now() - tr.t > tr.timeStop * 60e3 && r < 0.3 && once('time')) tradeAlert('warn', `Time-stop (${tr.timeStop} min)`, `Scalp has not reached target in time (${r >= 0 ? '+' : ''}${fx(r, 2)}R). Consider closing.`, why());
+    if (tr.t1 && !F.t1) { const pr = (px - tr.entry) * dir / ((tr.t1 - tr.entry) * dir); if (pr >= 0.7 && once('nearT1')) tradeAlert('good', `TP1 QAREEB 🎯 — ${fx(pr * 100, 0)}% raasta tay`, `Price ${fx(px, dpOf(tr.sym))}, TP1 ${fx(tr.t1, dpOf(tr.sym))} sirf ${fx(Math.abs(tr.t1 - px), dpOf(tr.sym))} door. Tayyar rahein: TP1 par 50% band karein, stop entry par.${momentumWith(tr.sym, dir) ? ' Momentum saath hai — TP barhane ka popup aa sakta hai.' : ''}`, []); }
+    if (tr.t2 && F.t1 && !F.t2) { const pr = (px - tr.t1) * dir / ((tr.t2 - tr.t1) * dir); if (pr >= 0.7 && once('nearT2')) tradeAlert('good', `TP2 ki taraf 🎯🎯 — ${fx(pr * 100, 0)}% raasta tay`, `TP2 ${fx(tr.t2, dpOf(tr.sym))} sirf ${fx(Math.abs(tr.t2 - px), dpOf(tr.sym))} door.${momentumWith(tr.sym, dir) ? ' Momentum zinda hai — TP2 par app naya TP batayegi.' : ' Momentum kam — TP2 par baqi band karein.'}`, []); }
     mkTradeCheck(tr, px, r);
     const adv = advise(tr, px, r, an); tr.advice = adv;
     const loud = ['TIME', 'NEWS_BOOK', 'NEWS_RISK', 'OPPOSITE', 'CUT', 'CLOSE_T2'];
@@ -2739,17 +2887,29 @@ body.chartmax{overflow:hidden}
   }
   function renderTradeBar() {
     const tr = st.myTrade, bar = $('tbar'); if (!tr) { bar.className = 'tradebar'; return; }
-    const dp = dpOf(tr.sym), dir = tr.side === 'BUY' ? 1 : -1, cp = curPrice(tr.sym), r = tr.lastR, px = cp ? cp.price : tr.lastPx;
-    const mins = Math.round((Date.now() - tr.t) / 60e3), usd = isNum(px) ? (px - tr.entry) * dir : NaN, a = acct();
-    $('tbKick').textContent = `MY ${tr.side} TRADE · MONITORING${tr.pmex ? ' · PMEX prices' : ''}${cp && !cp.live ? ` · ⚠ open ${nmOf(tr.sym)} for live tracking (last ${Math.round((cp.age || 0) / 60e3)} min ago)` : ''}`;
-    $('tbHead').innerHTML = `<span class="${dir > 0 ? 'good' : 'bad'}">${dir > 0 ? '▲ BUY' : '▼ SELL'}</span> ${nmOf(tr.sym)} @ ${fx(tr.entry, dp)} · now ${fx(px, dp)}`;
+    const dp = dpOf(tr.sym), dir = tr.side === 'BUY' ? 1 : -1, cp0 = curPrice(tr.sym), cp = cp0 && isNum(cp0.price) && Math.abs(cp0.price / tr.entry - 1) <= 0.15 ? cp0 : null, r = tr.lastR, px = cp ? cp.price : tr.lastPx, a = acct();
+    const mins = Math.round((Date.now() - tr.t) / 60e3), usdv = isNum(px) ? (px - tr.entry) * dir : NaN, oz = tr.oz || ozDef(tr.sym), lots = tr.lots || 1, pkr = usdv * oz * lots * a.fx;
+    const unit = tr.sym === 'XAU' ? 1 : 0.01, uname = tr.sym === 'XAU' ? 'points ($)' : 'cents', P = v => fx(v / unit, tr.sym === 'XAU' ? 1 : 0);
+    $('tbKick').textContent = `MERI ${tr.side} TRADE · LIVE MONITORING${st.pmMode && activeOffset(tr.sym) ? ' · PMEX qeemat' : ' · ⚠ Binance qeemat'}${cp && !cp.live ? ` · ⚠ qeemat ${Math.round((cp.age || 0) / 60e3)} min purani` : ''}`;
+    $('tbHead').innerHTML = `<span class="mtag m-${tr.sym}">${MN(tr.sym)}</span> <span class="${dir > 0 ? 'good' : 'bad'}">${dir > 0 ? '▲ BUY' : '▼ SELL'}</span> @ ${fx(tr.entry, dp)} → abhi <b>${fx(px, dp)}</b>`;
+    $('tbPl').innerHTML = isNum(usdv) ? `<span class="${usdv >= 0 ? 'good' : 'bad'}">${usdv >= 0 ? '+' : '−'} Rs ${Math.abs(Math.round(pkr)).toLocaleString()} ${usdv >= 0 ? 'PROFIT' : 'LOSS'}</span><small>${usdv >= 0 ? '+' : '−'}${P(Math.abs(usdv))} ${uname} · ${lots} lot × ${oz} oz · ${isNum(r) ? (r >= 0 ? '+' : '') + fx(r, 2) + 'R' : ''}</small>` : '—';
+    const tgt = tr.fired.t1 && tr.t2 ? tr.t2 : tr.t1 || tr.t2, base = tr.fired.t1 && tr.t2 ? tr.entry : tr.entry;
+    if (tgt && isNum(usdv)) { const tot = (tgt - base) * dir, cov = usdv, left = tot - cov, pct = Math.max(-100, Math.min(100, cov / tot * 100)), risk = Math.abs(tr.entry - tr.stop), lp = usdv < 0 ? Math.min(100, -usdv / risk * 100) : 0;
+      $('tbBar').style.width = (usdv >= 0 ? Math.max(0, pct) : lp) + '%'; $('tbBar').className = usdv >= 0 ? '' : 'neg'; $('tbMark1').style.left = tr.t2 && !tr.fired.t1 && tr.t1 ? Math.min(100, ((tr.t1 - tr.entry) * dir) / ((tr.t2 - tr.entry) * dir) * 100) + '%' : '-10px';
+      $('tbPts').innerHTML = usdv >= 0 ? `🎯 ${tr.fired.t1 ? 'TP2' : 'TP1'} target: <b>${P(tot)}</b> ${uname} · cover: <b class="good">${P(cov)}</b> (${fx(pct, 0)}%) · baqi: <b>${P(Math.max(0, left))}</b>` : `🛑 Loss ki taraf: SL tak ${P(risk)} ${uname} mein se <b class="bad">${P(-usdv)}</b> ja chuke (${fx(lp, 0)}%) · TP1 tak ${P(tot - cov)} baqi`; }
+    else { $('tbBar').style.width = '0'; $('tbPts').textContent = 'TP set nahi — Edit SL/TP se TP lagayein'; }
     $('tbAdvice').innerHTML = tr.advice ? `<b class="${tr.advice.lv}">👉 ${esc(tr.advice.t)}</b>` : '';
-    $('tbSub').innerHTML = `SL ${fx(tr.stop, dp)}${tr.t1 ? ` · TP1 ${fx(tr.t1, dp)}${tr.fired.t1 ? ' ✓' : ''}` : ''}${tr.t2 ? ` · TP2 ${fx(tr.t2, dp)}` : ''} · open ${mins < 120 ? mins + ' min' : fx(mins / 60, 1) + ' h'} · best ${fx(tr.peakR || 0, 2)}R · worst ${fx(tr.worstR || 0, 2)}R`;
-    $('tbPl').innerHTML = isNum(r) ? `<span class="${r >= 0 ? 'good' : 'bad'}">${r >= 0 ? '+' : ''}${fx(usd, dp)} /oz${tr.sym === 'XAU' ? `<br><small>≈ PKR ${Math.round(usd * a.fx * (tr.lots || 1)).toLocaleString()} (${tr.lots || 1} lot)</small>` : ''}<br><small>${r >= 0 ? '+' : ''}${fx(r, 2)} R</small></span>` : '—';
+    const mk = st.mk[tr.sym], live = [];
+    if (mk) { const ms = mk.ms, fav = v => v * dir > 0; live.push(`📈 Pichle 15 min: <b class="${fav(ms.d15) ? 'good' : 'bad'}">${ms.d15 >= 0 ? '+' : ''}${fx(ms.d15, dp)}</b> — ${fav(ms.d15) ? 'aap ke favour mein' : Math.abs(ms.d15) < 0.2 * ms.atr15 ? 'qareeban barabar' : 'aap ke khilaf'}`);
+      live.push(`⚡ Momentum: <b>${esc(REG[ms.regime][0])}</b> — ${ms.trend === dir ? 'bara rujhaan aap ke saath ✅' : 'bara rujhaan aap ke khilaf ⚠️'}${ms.breakout ? ` · breakout ${ms.breakout.dir > 0 ? 'upar' : 'neeche'}` : ''}`);
+      live.push(`🕐 Agla 1 ghanta (aam range): ${fx(ms.exp1h.lo, dp)} – ${fx(ms.exp1h.hi, dp)}${tgt ? ((tgt - ms.exp1h.lo) * (tgt - ms.exp1h.hi) <= 0 ? ' · target is range ke andar hai' : ' · target is range se bahar — waqt lag sakta hai') : ''}`); }
+    if (isNum(px)) live.push(`🎯 ${tr.t1 && !tr.fired.t1 ? `TP1 ${fx(tr.t1, dp)} tak ${P(Math.abs(tr.t1 - px))}` : tr.t2 ? `TP2 ${fx(tr.t2, dp)} tak ${P(Math.abs(tr.t2 - px))}` : ''} · SL ${fx(tr.effStop ?? tr.stop, dp)} tak ${P(Math.abs(px - (tr.effStop ?? tr.stop)))} ${uname}`);
+    $('tbLive').innerHTML = live.map(x => `<li>${x}</li>`).join('');
+    $('tbSub').innerHTML = `SL ${fx(tr.stop, dp)}${tr.t1 ? ` · TP1 ${fx(tr.t1, dp)}${tr.fired.t1 ? ' ✓' : ''}` : ''}${tr.t2 ? ` · TP2 ${fx(tr.t2, dp)}` : ''} · ${mins < 120 ? mins + ' min' : fx(mins / 60, 1) + ' ghante'} se khuli`;
     const w = st.tbWhy && Date.now() - st.tbWhy.t < 30 * 60e3 ? st.tbWhy : null;
     $('tbWhy').innerHTML = w ? `<li><b>${esc(w.title)}</b> (${pkt(w.t)}) — ${esc(w.body)}</li>` + (w.why || []).map(x => `<li>${esc(x)}</li>`).join('') : '';
     $('tbExt').style.display = tr.extOffer ? '' : 'none'; if (tr.extOffer) $('tbExt').textContent = `Apply new TP ${fx(tr.extOffer.t2, dp)}`;
-    bar.className = 'tradebar on ' + (isNum(r) ? (r <= -0.5 ? 'bad' : r < -0.15 ? 'warn' : r > 0.3 ? 'good' : '') : '');
+    bar.className = 'tradebar on m-' + tr.sym + (st.tbBlink ? ' blink' : '') + ' ' + (isNum(r) ? (r <= -0.5 ? 'bad' : r < -0.15 ? 'warn' : r > 0.3 ? 'good' : '') : '');
   }
   $('tbExt').addEventListener('click', () => { const tr = st.myTrade; if (!tr || !tr.extOffer) return; const o = tr.extOffer, dp = dpOf(tr.sym); tr.t2 = o.t2; tr.stop = o.stop; tr.effStop = o.stop; tr.fired.be = tr.fired.be || Date.now(); delete tr.fired.t2; delete tr.fired.adv_CLOSE_T2; tr.extOffer = null; tradeNote('EXTEND', `TP extended to ${fx(o.t2, dp)}, stop ${fx(o.stop, dp)}`); LS.set('mytrade', tr); tbAlarmStop(); toast(`✅ Naya TP ${fx(o.t2, dp)} · stop ${fx(o.stop, dp)} — MT5 mein bhi badlein`); renderTradeBar(); });
   $('tbEdit').addEventListener('click', () => { const tr = st.myTrade; if (!tr) return; st.takePre = { ...tr }; $('take').dataset.kind = tr.kind; $('takeTitle').textContent = `Edit ${tr.side} trade`;
@@ -2795,7 +2955,7 @@ body.chartmax{overflow:hidden}
     try { T.evaluate(sym, sbars['5m'], 'quality'); } catch { }
     renderPlan(); renderQuality();
   }
-  function softAlert(title, body) { toast(`<b>${esc(title)}</b><br>${esc(body)}`); if (st.sound) tone(0, 2); if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(title, { body, icon: 'icon-192.png', tag: 'watch' }); } catch { } } }
+  function softAlert(title, body) { inboxAdd('soft', st.sym, title, body); toast(`<b>${esc(title)}</b><br>${esc(body)}`); if (st.sound) tone(0, 2); if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(title, { body, icon: 'icon-192.png', tag: 'watch' }); } catch { } } }
   function newsBlock(at = Date.now(), win = 30) {
     const n = st.news; if (!n) return null; if (n.lock && n.lock.active) return `NEWS LOCK — ${n.lock.title}`;
     const ev = (n.calendar || N.state.calendar || []).filter(e => e.impact === 'High' && (e.country === 'US' || e.country === 'USD') && Math.abs(e.t - at) <= win * 60e3);
@@ -2827,7 +2987,8 @@ body.chartmax{overflow:hidden}
     const verified = s.checks.filter(c => c.req && c.ok === true).length + (nb ? 0 : 1);
     const plan = { side: s.side, entry, stop: sl, t1, t2, rr: 1, pWin: stt.win, ev: stt.avgR, holdH: s.holdH, reasons: why, sigKey: s.key, badge: `${sg.badge} · ${rate(stt)}`, good: stt.avgR > 0.1,
       trigger: s.stage === 'PATTERN' ? `Confirmation at ${pkt(s.confirmAt)} PKT — the popup updates then` : `Valid until ${pkt(s.validUntil)} PKT`, title: `★ ${s.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${s.name}`, sub: `Verified ${verified}/4 · enter within ±${fx(s.validMove, dp)} of ${fx(s.entry, dp)} · hold max ${s.holdH} h` };
-    if (!st.qOn) return;
+    sigAdd({ key: 'Q:' + s.key, sigKey: s.key, sym, kind: 'quality', kindTxt: `★ ${sg.short}`, side: s.side, entry, stop: sl, t1, t2, validUntil: s.validUntil, plan: { ...plan } });
+    if (!st.qOn || sigOff('Q:' + s.key)) return;
     showOpp({ dp, price: priceNow, plan, composite: null, confidence: null }, sym, false, 'quality');
   }
   function renderQuality() {
@@ -2868,12 +3029,12 @@ body.chartmax{overflow:hidden}
     window.addEventListener('resize', redraw); }
   /* ---------------- AI ANALYST (Gemini or Claude, key stored only on this device) ---------------- */
   const AI_SYS = `You are a senior gold & silver trading analyst helping ONE retail trader in Pakistan who trades PMEX contracts (GO1OZ gold = 1 oz) on MT5.
-Reply in simple Roman Urdu (English trading terms are fine). Be direct, specific and short: first the answer/decision, then 3–6 bullet reasons with numbers, then the risk.
+Reply in simple Roman Urdu (English trading terms are fine). Give a COMPLETE analyst answer every time, in this order with short headings: 1) Seedha jawab / faisla, 2) Market abhi (trend, momentum, session, numbers), 3) Agle 1 ghante aur 4 ghante ka andaza (range, levels, kis taraf zyada imkaan aur kyun), 4) News ka asar (USD → gold), 5) Abhi kya karein (entry / SL / TP in the same price terms as the app, or what to wait for), 6) Risk. Use bullets and real numbers. Never cut the answer short.
 RULES (strict):
-0. Never answer only "no signal / wait". ALWAYS give: (a) current situation from marketNow (trend/range/breakout/tezi/mandi with numbers), (b) likely movement in the next 1h and 4h using expectedRange, levels and ifThenScenarios, with your probability judgment and the evidence, (c) upcoming/just-released news and its USD → gold impact, (d) what to do now (scalp zone to wait for, with entry/SL/TP). Label probabilities as judgment unless they are tested stats.
+0. You are the analyst: think like a professional trader looking at this data. NEVER say things like "app ke rules ke mutabiq main sirf ye bata sakta hoon" or refuse to analyse — always give your full professional reading and label it as your judgment. Never answer only "no signal / wait". ALWAYS give: (a) current situation from marketNow (trend/range/breakout/tezi/mandi with numbers), (b) likely movement in the next 1h and 4h using expectedRange, levels and ifThenScenarios, with your probability judgment and the evidence, (c) upcoming/just-released news and its USD → gold impact, (d) what to do now (scalp zone to wait for, with entry/SL/TP). Label probabilities as judgment unless they are tested stats.
 1. Use ONLY the numbers in the LIVE DATA block for prices, levels, signals, success rates and the trade. Never invent prices, news or statistics. If something is missing, say "ye data app mein nahi hai".
 2. Separate facts (from data) from your judgment ("meri raye"). Never promise profit or certainty; markets are uncertain. Quote the tested success rate of the relevant signal stage when you talk about a signal.
-3. Tested facts of this app (6 months of real data): only the 1-hour pin bar at the 24h level has an edge; indicator composites, scalping, and trend/dollar filters showed no reliable edge. Most retail day traders lose money.
+3. Tested facts of this app: the 1-hour pin bar at the 24h level (★ signals) and the gold zone scalp (5-min rejection at yesterday's volume levels, with the trend: ~55% at +$10, ~45% at +$15) have a small edge; silver zone scalps, counter-trend trades and indicator composites did not. Use them as evidence, not as limits on your analysis.
 4. Risk rules you must defend: max ~1% of account per trade, never move a stop further away, never average down a losing trade, book 50% at TP1 and move stop to entry, avoid entries ±30 min around big US news.
 5. For an open trade give ONE clear action now (HOLD / MOVE STOP / BOOK PARTIAL / CLOSE) with the price level, and when to re-check.
 6. If the user wants to break the risk rules, explain the risk plainly but respect that the decision is theirs.
@@ -2903,12 +3064,12 @@ RULES (strict):
     if (prov === 'claude') {
       model = model || 'claude-sonnet-5-5';
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model, max_tokens: 1200, system: sys, messages: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.img ? [{ type: 'image', source: { type: 'base64', media_type: m.img.type, data: m.img.data } }, { type: 'text', text: m.text || 'Is screenshot ko dekh kar batayein.' }] : m.text })) }) });
+        body: JSON.stringify({ model, max_tokens: 3000, system: sys, messages: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.img ? [{ type: 'image', source: { type: 'base64', media_type: m.img.type, data: m.img.data } }, { type: 'text', text: m.text || 'Is screenshot ko dekh kar batayein.' }] : m.text })) }) });
       const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || 'Claude error ' + r.status);
       return { text: j.content.map(c => c.text || '').join(''), model };
     }
     const tryModel = async mdl => {
-      const body = JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, generationConfig: { temperature: 0.3, maxOutputTokens: 1500 }, contents: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [...(m.img ? [{ inline_data: { mime_type: m.img.type, data: m.img.data } }] : []), { text: m.text || 'Is screenshot ko dekh kar batayein.' }] })) });
+      const body = JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, generationConfig: { temperature: 0.3, maxOutputTokens: 3500 }, contents: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [...(m.img ? [{ inline_data: { mime_type: m.img.type, data: m.img.data } }] : []), { text: m.text || 'Is screenshot ko dekh kar batayein.' }] })) });
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`;
       let r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body }).catch(() => null);
       if (!r || r.status === 401 || r.status === 403) r = await fetch(url + '?key=' + encodeURIComponent(key), { method: 'POST', headers: { 'content-type': 'application/json' }, body }); // older key style
@@ -2930,11 +3091,20 @@ RULES (strict):
     if (!last.ok) throw new Error(busy(last) ? 'Google ke saare free models is waqt busy hain (high demand). 1–2 minute baad dobara try karein.' : (last.j.error && last.j.error.message) || 'Gemini error ' + last.status);
     const c = last.j.candidates && last.j.candidates[0]; return { text: c && c.content ? c.content.parts.map(p => p.text || '').join('') : '(no answer — try again)', model };
   }
+  /* simple formatting for analyst replies: headings, bold, bullets */
+  function aiFmt(t) {
+    return esc(t).split('\n').map(l => { let x = l.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      if (/^\s*#{1,4}\s+/.test(x)) return `<h4>${x.replace(/^\s*#{1,4}\s+/, '')}</h4>`;
+      if (/^\s*\d\)\s|^\s*\d\.\s+[A-Z]/.test(l) && l.length < 70) return `<h4>${x}</h4>`;
+      if (/^\s*[-•*]\s+/.test(x)) return `<div class="bul">• ${x.replace(/^\s*[-•*]\s+/, '')}</div>`;
+      return x ? `<div>${x}</div>` : '<div class="sp"></div>'; }).join('');
+  }
   function aiRender() {
     const el = $('aiMsgs'); if (!el) return;
-    el.innerHTML = ai.hist.length ? ai.hist.map(m => `<div class="aim ${m.role === 'user' ? 'u' : m.err ? 'e' : 'a'}">${esc(m.text || '')}${m.img ? `<img src="data:${m.img.type};base64,${m.img.data}" alt="">` : ''}${m.model ? `<small class="muted"> · ${esc(m.model)} · ${pkt(m.t)}</small>` : ''}</div>`).join('') + (ai.busy ? '<div class="aim a">Analyst soch raha hai… (live data ke saath)</div>' : '')
-      : '<div class="aim a">Assalam o alaikum! Main aap ka analyst hoon. Mujhe app ka live data (prices, plan, levels, signals, aap ki trade, news, dollar) har sawal ke saath milta hai. Neeche koi sawal chunein ya likhein. Pehle dayein taraf AI key lagayein.</div>';
-    el.scrollTop = el.scrollHeight;
+    const row = (who, cls, inner, t) => `<div class="airow ${who}"><div class="av">${who === 'u' ? '👤' : '🤖'}</div><div class="aib"><small class="aiwho">${who === 'u' ? 'Aap' : 'AI Analyst'}${t ? ' · ' + pkt(t) : ''}</small><div class="aim ${cls}">${inner}</div></div></div>`;
+    el.innerHTML = ai.hist.length ? ai.hist.map(m => row(m.role === 'user' ? 'u' : 'a', m.role === 'user' ? 'u' : m.err ? 'e' : 'a', (m.role === 'user' ? esc(m.text || '') : aiFmt(m.text || '')) + (m.img ? `<img src="data:${m.img.type};base64,${m.img.data}" alt="">` : '') + (m.model ? `<small class="muted aimodel">${esc(m.model)}</small>` : ''), m.t)).join('') + (ai.busy ? row('a', 'a typing', '<span class="dots"><i></i><i></i><i></i></span> Analyst live data dekh kar likh raha hai…') : '')
+      : row('a', 'a', 'Assalam o alaikum! Main aap ka analyst hoon. Mujhe app ka live data (prices, plan, levels, signals, aap ki trade, news, dollar) har sawal ke saath milta hai. Neeche koi sawal chunein ya likhein. Pehle dayein taraf AI key lagayein.');
+    el.scrollTop = el.scrollHeight; { const last = el.lastElementChild; if (last && st.view === 'ai') setTimeout(() => last.scrollIntoView({ block: ai.busy ? 'end' : 'start', behavior: 'smooth' }), 30); }
     const key = LS.get('aiKey', ''), prov = aiProvider(key || ''); $('aiStatus').textContent = prov ? `Connected key: ${prov === 'gemini' ? 'Google Gemini' : 'Claude'}${LS.get('aiAuto', '') && prov === 'gemini' ? ' · model ' + LS.get('aiAuto', '') : ''}` : 'Not connected — add a key above.';
   }
   async function aiSend(text) {
@@ -2961,6 +3131,292 @@ RULES (strict):
   document.body.classList.toggle('simple', !st.adv);
   { const day = dayState(); Object.assign(st.dp, day.plan); } // restore today's plan instantly after a reload
 
+  /* ===================== V12: clear dashboard, signals column, live trade card, reader, back button, screenshot ===================== */
+  const MN = s => s === 'XAU' ? 'GOLD' : 'SILVER';
+  /* text size (whole app) */
+  let FZ = +LS.get('fz', 1) || 1; const setFz = v => { FZ = Math.min(1.7, Math.max(0.85, Math.round(v * 100) / 100)); document.body.style.setProperty('--fz', FZ); LS.set('fz', FZ); };
+  setFz(FZ); $('fzUp').addEventListener('click', () => setFz(FZ + 0.1)); $('fzDn').addEventListener('click', () => setFz(FZ - 0.1));
+  $('inboxBtn').addEventListener('click', () => nav('inbox'));
+  /* ---- contract size (oz per lot) ---- */
+  const ozDef = sym => +LS.get('oz_' + sym, sym === 'XAU' ? 1 : 10) || (sym === 'XAU' ? 1 : 10);
+  /* ---- signals column ---- */
+  st.sigs = LS.get('sigs', []).filter(x => Date.now() - x.t < 36 * 3600e3);
+  function sigAdd(o) { const i = st.sigs.findIndex(x => x.key === o.key); if (i >= 0) st.sigs[i] = { ...st.sigs[i], ...o, off: st.sigs[i].off }; else st.sigs.unshift({ ...o, t: Date.now() }); st.sigs = st.sigs.slice(0, 40); LS.set('sigs', st.sigs); renderSignals(); }
+  const sigOff = key => { const s = st.sigs.find(x => x.key === key); return !!(s && s.off); };
+  function sigStatus(s) {
+    if (s.off) return ['OFF (aap ne band kiya)', ''];
+    if (s.final) return s.final;
+    const cp = curPrice(s.sym), px = cp && cp.price, d = s.side === 'BUY' ? 1 : -1, now = Date.now();
+    if (isNum(px)) { if ((px - s.t1) * d >= 0) s.final = ['TP1 ✓ pahuncha', 'win']; else if ((px - s.stop) * d <= 0) s.final = ['SL ✗ laga', 'loss']; }
+    if (!s.final && s.validUntil && now > s.validUntil) s.final = ['Waqt khatam', ''];
+    if (s.final) { LS.set('sigs', st.sigs); return s.final; }
+    return [`ACTIVE${s.validUntil ? ' · ' + Math.max(0, Math.round((s.validUntil - now) / 60e3)) + ' min baqi' : ''}`, 'act'];
+  }
+  function renderSignals() {
+    const el = $('sigList'); if (!el) return; const xs = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3).slice(0, 4);
+    $('sigN').textContent = xs.length ? `${xs.filter(x => sigStatus(x)[1] === 'act').length} active · ${xs.length} aaj` : '0 aaj';
+    if (!xs.length) { el.innerHTML = '<p class="hint">Abhi tak koi signal nahi. Signal aate hi yahan dikhega, saath popup + alarm.</p>'; return; }
+    el.innerHTML = xs.map((s, i) => { const dp = dpOf(s.sym), [stt, cls] = sigStatus(s);
+      return `<div class="sigrow m-${s.sym}${s.off ? ' off' : ''}" data-sig="${i}"><span class="mtag m-${s.sym}">${MN(s.sym)}</span><span><b class="sd ${s.side === 'BUY' ? 'buy' : 'sell'}">${s.side === 'BUY' ? '▲ BUY' : '▼ SELL'}</b> <small class="muted">${pkt(s.t)} · ${esc(s.kindTxt || '')}</small></span><span class="stt ${cls}">${esc(stt)}</span>
+      <div class="lv"><b>Entry ${fx(s.entry, dp)}</b><b class="bad">SL ${fx(s.stop, dp)}</b><b class="good">TP1 ${fx(s.t1, dp)}</b>${isNum(s.t2) ? `<b class="good">TP2 ${fx(s.t2, dp)}</b>` : ''}</div>
+      <div class="acts"><button class="btn ghost" data-sa="open">Open</button><button class="btn ghost" data-sa="sum">📋 Summary</button>${cls === 'act' ? `<button class="btn take" data-sa="take">I took it</button>` : ''}${s.off ? `<button class="btn ghost" data-sa="on">Turn ON</button>` : `<button class="btn ghost" data-sa="off">Off</button>`}</div></div>`; }).join('');
+  }
+  $('sigList').addEventListener('click', e => {
+    const row = e.target.closest('[data-sig]'); if (!row) return; const xs = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3), s = xs[+row.dataset.sig]; if (!s) return; const a = e.target.dataset.sa || 'open';
+    if (a === 'off' || a === 'on') { s.off = a === 'off'; LS.set('sigs', st.sigs); renderSignals(); toast(s.off ? `${MN(s.sym)} ${s.side} signal OFF — is par mazeed popup/alarm nahi aayega` : 'Signal dobara ON'); return; }
+    if (a === 'sum') return openDetail(s.sym, { kind: 'signal', p: { ...s.plan, side: s.side, entry: s.entry, stop: s.stop, t1: s.t1, t2: s.t2 } }, `📋 ${MN(s.sym)} ${s.side} signal — poori detail`);
+    if (a === 'take') return openTake({ sym: s.sym, kind: s.kind, side: s.side, entry: s.entry, stop: s.stop, t1: s.t1, t2: s.t2, sigKey: s.sigKey, timeStop: s.timeStop });
+    if (s.plan) showOpp({ dp: dpOf(s.sym), price: s.entry, plan: s.plan }, s.sym, true, s.kind);
+  });
+  /* ---- home card: what is happening + what to do, in plain words ---- */
+  function renderHome() {
+    const sym = st.sym, el = $('homeCard'); if (!el) return; el.className = 'panel home m-' + sym; $('hmMetal').textContent = MN(sym); $('hmMetal').className = 'mtag m-' + sym;
+    const mk = st.mk[sym], dp = dpOf(sym), cp = curPrice(sym), px = cp && cp.price, k = kOf(sym), now = Date.now();
+    if (!mk) { $('hmVerdict').textContent = D.spotMarketOpen() ? 'Market padh rahe hain…' : 'Market band hai (weekend)'; $('hmGrid').innerHTML = ''; $('hmPill').textContent = '—'; return; }
+    const { ms, sc } = mk, lab = REG[ms.regime], up = /UP|TEZI/.test(ms.regime), dn = /DOWN|MANDI/.test(ms.regime);
+    const V = { TREND_UP: '<span class="up">▲ TEZI</span> — rujhaan UPAR hai. Sirf BUY ke mauqe dekhein.', TREND_DOWN: '<span class="dn">▼ MANDI</span> — rujhaan NEECHE hai. Sirf SELL ke mauqe dekhein.',
+      RANGE: `↔ RANGE — price ${fx(ms.rangeL, dp)} aur ${fx(ms.rangeH, dp)} ke beech ghoom rahi hai. Breakout ka intezar.`, BREAKOUT_UP: '<span class="up">▲ BREAKOUT</span> — range upar se toot gayi. Chase na karein, retest ka intezar.',
+      BREAKOUT_DOWN: '<span class="dn">▼ BREAKDOWN</span> — range neeche se toot gayi. Chase na karein, retest ka intezar.', TEZI: '<span class="up">⚡ TEZ KHAREEDARI</span> — price tezi se upar ja rahi hai.', MANDI: '<span class="dn">⚡ TEZ FAROKHT</span> — price tezi se neeche ja rahi hai.' };
+    $('hmVerdict').innerHTML = `${MN(sym) === 'GOLD' ? 'Gold' : 'Silver'}: ${V[ms.regime] || esc(lab[2])}`; $('hmPill').textContent = lab[0]; $('hmPill').className = 'pill ' + lab[1];
+    const o = st.pmMode ? activeOffset(sym) : null, a = st.zoneAct[sym], tr = st.myTrade, nx = st.news && st.news.next, ss = E.sessions(), on = ss.list.filter(x => x.open);
+    let todo;
+    if (tr && tr.sym === sym) todo = `Aap ki <b>${tr.side}</b> trade monitor ho rahi hai — upar wala trade card dekhein.`;
+    else if (a && a.status === 'active') todo = `<b class="${a.dir > 0 ? 'good' : 'bad'}">⚡ ${a.side} SCALP ACTIVE</b> — Entry ${fx(a.entry, dp)} · SL ${fx(a.stop, dp)} · TP1 ${fx(a.t1, dp)} · ${Math.max(0, Math.round((a.validUntil - now) / 60e3))} min baqi`;
+    else if (sym === 'XAG') todo = 'Silver par zone scalp nahi (test mein ghaata) — sirf ★ signals ka popup aayega. Intezar karein.';
+    else { const vp = mk.map ? mk.map.levels.filter(l => l.vp) : [], lv = ms.trend > 0 ? vp.filter(l => l.p < ms.price).sort((x, y) => y.p - x.p)[0] : vp.filter(l => l.p > ms.price).sort((x, y) => x.p - y.p)[0];
+      todo = lv && Math.abs(lv.p - ms.price) <= Math.max(2 * ms.atr1h, 25 * k) ? `Intezar: price <b>${fx(lv.p, dp)}</b> (${esc(lv.k)}, ${usd(sym, Math.abs(lv.p - ms.price))} door) par aa kar mude to <b>${ms.trend > 0 ? 'BUY' : 'SELL'}</b> scalp — popup khud aayega.` : 'Abhi koi setup qareeb nahi — chase na karein, intezar karein. Signal aate hi popup + alarm.'; }
+    const lean = ms.trend > 0 ? 'upar ki taraf jhukaav' : 'neeche ki taraf jhukaav', box = (t, b, p, w) => `<div class="${w ? 'wide' : 'hb-sm'}"><small>${t}</small><b>${b}</b>${p ? `<p>${p}</p>` : ''}</div>`;
+    $('hmGrid').innerHTML = box('Abhi qeemat', isNum(px) ? fx(px, dp) : '…', `${o ? 'PMEX qeemat' : '<span class="warn">Binance qeemat — PMEX calibrate karein</span>'} · 15 min: ${ms.d15 >= 0 ? '+' : ''}${fx(ms.d15, dp)}`)
+      + box('Agla 1 ghanta', `${fx(ms.exp1h.lo, dp)} – ${fx(ms.exp1h.hi, dp)}`, `aam range · ${lean} (pakka nahi)`)
+      + box('👉 Abhi kya karein', '', todo, true)
+      ;
+  }
+  /* ---- collapsible panels + reader (tap ⤢ to read big) ---- */
+  function setupPanels() {
+    const keep = new Set(['homeCard', 'sigCol']); let n = 0; const closed = LS.get('closedP', ['mkPanel', 'dayPanel', 'qPanel']);
+    document.querySelectorAll('#v-overview .panel, #v-ai .panel, #v-news .panel').forEach(p => {
+      const h = p.querySelector(':scope > .phead') || p.querySelector('.phead'); if (!p.id) p.id = 'pnl' + (n++);
+      const b = document.createElement('button'); b.className = 'xbtn'; b.textContent = '⤢'; b.title = 'Bada karke parhein';
+      b.addEventListener('click', e => { e.stopPropagation(); openReader(p.id); });
+      (h || p).appendChild(b);
+      if (!keep.has(p.id) && !p.classList.contains('chart-panel') && !p.querySelector('canvas')) p.addEventListener('click', e => { if (e.target.closest('button,a,input,select,textarea,label,summary,.phead,[data-sig]')) return; openReader(p.id); });
+      if (keep.has(p.id) || !h || p.closest('#v-ai') || p.parentElement.id === 'rdBody' || h.parentElement !== p) return;
+      p.classList.add('coll'); if (closed.includes(p.id)) p.classList.add('closed');
+      h.addEventListener('click', e => { if (e.target.closest('button,select,input,a,label')) return; p.classList.toggle('closed'); const c = [...document.querySelectorAll('.panel.coll.closed')].map(x => x.id); LS.set('closedP', c); });
+    });
+  }
+  let rdSrc = null, rdT = null; let RZ = +LS.get('rz', 1.15) || 1.15;
+  const setRz = v => { RZ = Math.min(2.2, Math.max(0.9, Math.round(v * 100) / 100)); $('rdBody').style.setProperty('--rz', RZ); LS.set('rz', RZ); };
+  function openReader(id, html, title) {
+    rdSrc = id; const src = id && $(id), fill = () => { if (!rdSrc) return; const s = $(rdSrc); if (s) { const c = s.cloneNode(true); c.classList.remove('closed'); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); $('rdBody').innerHTML = ''; $('rdBody').appendChild(c); } };
+    if (html) { $('rdBody').innerHTML = html; } else fill();
+    $('rdTitle').textContent = title || (src && (src.querySelector('h2') || {}).textContent) || 'Parhein'; setRz(RZ); $('reader').classList.add('show');
+    clearInterval(rdT); if (!html) rdT = setInterval(fill, 3000);
+  }
+  const closeReader = () => { $('reader').classList.remove('show'); clearInterval(rdT); rdSrc = null; };
+  $('rdBack').addEventListener('click', () => closeReader()); $('rdUp').addEventListener('click', () => setRz(RZ + 0.15)); $('rdDn').addEventListener('click', () => setRz(RZ - 0.15));
+  $('aiMsgs').addEventListener('click', e => { const m = e.target.closest('.aim'); if (m && !e.target.closest('img')) openReader(null, `<div class="aim">${m.innerHTML}</div>`, 'AI Analyst ka jawab'); });
+  $('inboxList') && $('inboxList').addEventListener('click', e => { const m = e.target.closest('.ib'); if (m) openReader(null, m.outerHTML, 'Alert'); });
+  /* ---- news impact in plain words (gold / silver / market) ---- */
+  function headlineImpact(h) {
+    const s0 = h.s || 0;
+    if (s0 > 0.15) return ['📈 Market: dollar par dabao / dar (risk-off) — safe-haven ki maang', '🟡 Gold: UPAR ka imkaan', '⚪ Silver: gold ke saath upar, aksar zyada tez (zyada utaar-charhaao)', `Taqat: ${Math.abs(s0) >= 0.6 ? 'BARI khabar' : 'darmiyani khabar'} — pehle 5–15 min spike ho sakta hai`];
+    if (s0 < -0.15) return ['📉 Market: dollar / yields mazboot — metals par dabao', '🟡 Gold: NEECHE ka imkaan', '⚪ Silver: gold ke saath neeche, aksar zyada tez', `Taqat: ${Math.abs(s0) >= 0.6 ? 'BARI khabar' : 'darmiyani khabar'} — pehle 5–15 min spike ho sakta hai`];
+    return ['↔ Market: is khabar ka seedha asar kam lagta hai', '🟡 Gold: halka asar', '⚪ Silver: halka asar'];
+  }
+  function eventImpact(e) { const inv = invUSD(e.title), v = newsVerdict(e);
+    return [v ? `✅ Nateeja: ${v}` : `Forecast ${e.forecast ?? '—'} · Previous ${e.previous ?? '—'}${e.actual ? ` · Actual ${e.actual}` : ''}`,
+      `Agar actual forecast se ${inv ? 'KAM' : 'ZYADA'} → USD mazboot → 🟡 Gold NEECHE · ⚪ Silver NEECHE (zyada tez)`, `Agar actual forecast se ${inv ? 'ZYADA' : 'KAM'} → USD kamzor → 🟡 Gold UPAR · ⚪ Silver UPAR (zyada tez)`, 'Release ke pehle 2–5 min dono taraf spike — entry na lein, spread barhta hai']; }
+  function openNewsDetail(n) {
+    const h = n.news, e = n.event, imp = h ? headlineImpact(h) : eventImpact(e);
+    openReader(null, `<div class="detail"><h3>📰 Khabar</h3><p><b>${esc(h ? h.title : e.title)}</b><br><small>${h ? `${esc(h.source || '')} · ${h.t ? pkt(h.t) : ''}` : `${pkt(e.t)} PKT · ${esc(e.impact || '')}`}</small></p><h3>Khulasa aur asar</h3><ul>${imp.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${detailHTML(st.sym, null)}</div>`, '📰 News — impact');
+  }
+  /* ---- session card: which session, time left / to start, pre / post, and what the market did in it ---- */
+  function sessionInfo(sym) {
+    const ss = E.sessions(), now = Date.now(), dp = dpOf(sym), mk = st.mk[sym], b5 = mk && mk.b5, out = [];
+    const NM = { ldn: 'London (UK)', ny: 'New York (US)', asia: 'Tokyo (Asia)', syd: 'Sydney' }, hm = m => `${Math.floor(m / 60)}h ${m % 60}m`;
+    for (const x of ss.list) { const dur = (x.close - x.open) * 60;
+      let stt, cls = '';
+      if (x.open) { stt = `🟢 CHAL RAHA · ${hm(x.minsToClose)} baqi${x.minsToClose <= 60 ? ' (aakhri ghanta)' : ''}`; cls = 'on'; }
+      else if (x.minsToOpen <= 60) { stt = `⏳ PRE-SESSION · ${x.minsToOpen} min mein shuru`; cls = 'pre'; }
+      else { const ago = 24 * 60 - x.minsToOpen - dur; const post = ago >= 0 && ago <= 90; stt = post ? `🔚 POST-SESSION · ${ago} min pehle band hua` : `⚪ Band · ${hm(x.minsToOpen)} mein shuru`; cls = post ? 'post' : ''; }
+      let mv = '';
+      if (x.open && b5 && b5.length && mk.ms) { const st0 = now - (dur - x.minsToClose) * 60e3, xs = b5.filter(b => b.t >= st0);
+        if (xs.length > 1) { const o = xs[0].o, c = xs[xs.length - 1].c, hi = Math.max(...xs.map(b => b.h)), lo = Math.min(...xs.map(b => b.l)), ch = c - o, a1 = mk.ms.atr1h;
+          const ch1 = Math.abs(ch) > 1.0 * a1 ? (ch > 0 ? '<b class="good">TEZI ▲</b>' : '<b class="bad">GIRAWAT ▼</b>') : hi - lo < 1.3 * a1 ? '<b>CONSOLIDATION ↔</b>' : '<b>UTAAR-CHARHAAO</b>';
+          mv = `Is session mein: ${ch1} · ${ch >= 0 ? '+' : ''}${fx(ch, dp)} (${fx(o, dp)} → ${fx(c, dp)}) · high ${fx(hi, dp)} · low ${fx(lo, dp)}`; } }
+      out.push({ key: x.key, name: NM[x.key] || x.name, stt, cls, mv, pk: `${String(Math.floor(x.pkOpen)).padStart(2, '0')}:00–${String(Math.floor(x.pkClose)).padStart(2, '0')}:00 PKT` }); }
+    const order = { on: 0, pre: 1, post: 2, '': 3 }; out.sort((a, b) => order[a.cls] - order[b.cls]);
+    return { list: out, activity: ss.activity };
+  }
+  function sessionHTML(sym) { const si = sessionInfo(sym); return `<div class="sesscard">${si.list.map(x => `<div class="${x.cls}"><b>${esc(x.name)}</b> <small>${x.pk}</small><br>${x.stt}${x.mv ? `<br><span>${x.mv}</span>` : ''}</div>`).join('')}<p class="muted">${esc(si.activity)}</p></div>`; }
+  /* ---- 📋 detail summary for a signal / trade / metal (opens big, scrollable) ---- */
+  function detailHTML(sym, focus) {
+    const dp = dpOf(sym), nm = nmOf(sym), mk = st.mk[sym], cp = curPrice(sym), px = cp && cp.price, now = Date.now(), L = [], k = kOf(sym);
+    const sec = (t, b) => L.push(`<h3>${t}</h3>${b}`), li = xs => `<ul>${xs.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`, P = v => sym === 'XAU' ? `$${fx(v, 2)}` : `${fx(v * 100, 0)} cents`;
+    const tr = st.myTrade && st.myTrade.sym === sym ? st.myTrade : null;
+    if (focus && focus.kind === 'signal' && focus.p) { const p = focus.p, d = p.side === 'BUY' ? 1 : -1, late = isNum(px) ? (px - p.entry) * d : 0;
+      sec(`🎯 Ye signal: ${p.side} ${nm}`, li([`<b>Entry ${fx(p.entry, dp)}</b> · SL <b class="bad">${fx(p.stop, dp)}</b> (${P(Math.abs(p.entry - p.stop))} risk) · TP1 <b class="good">${fx(p.t1, dp)}</b> (+${P(Math.abs(p.t1 - p.entry))})${isNum(p.t2) ? ` · TP2 <b class="good">${fx(p.t2, dp)}</b> (+${P(Math.abs(p.t2 - p.entry))})` : ''}`,
+        (() => { const ptsOf = v => Math.round(Math.abs(v) / (sym === 'XAU' ? 0.01 : 0.001)).toLocaleString(), a1 = mk ? mk.ms.atr1h : null, eta = v => a1 ? Math.max(5, Math.round(Math.pow(Math.abs(v) / a1, 2) * 60)) : null, d1 = Math.abs(p.t1 - p.entry), d2 = isNum(p.t2) ? Math.abs(p.t2 - p.entry) : null;
+          return `🎯 <b>Target:</b> TP1 ${P(d1)} (= ${ptsOf(d1)} MT5 points)${d2 ? ` · TP2 ${P(d2)} (= ${ptsOf(d2)} points)` : ''} · 🛑 Risk ${P(Math.abs(p.entry - p.stop))} (= ${ptsOf(p.entry - p.stop)} points)<br>⏱️ <b>Kitni der:</b> ${focus.p.kind === 'quality' || p.holdH ? `1-ghante ka signal — aam taur par kuch ghante; app ${p.holdH || 24} ghante baad band karne ko kahegi` : `test mein +$10 aam taur par ~25 min (10–55 min), +$15 ~50 min (20–95 min) mein pahuncha`}${eta(d1) ? ` · abhi ki raftaar (1h ATR ${P(a1)}) se TP1 ka andaza ~${eta(d1)} min${d2 ? `, TP2 ~${eta(d2)} min` : ''}` : ''}. Waqt guzarta jaye aur target na aaye to setup kamzor — app time-stop batayegi.`; })(),
+        isNum(px) ? `Abhi qeemat ${fx(px, dp)} — entry se ${late >= 0 ? P(late) + ' aage (favour mein)' : P(-late) + ' peeche'}${late > 4 * k ? ' ⚠️ entry late ho chuki' : ''}` : '',
+        p.badge ? `Test ka nateeja: ${esc(p.badge)}` : '', mk ? (mk.ms.trend === d ? '✅ Signal bare rujhaan ke saath hai' : '⚠️ Signal bare rujhaan ke khilaf hai') : '', p.sub ? esc(p.sub) : '', `💰 ${esc(riskLine(sym, Math.abs(p.entry - p.stop)))}`,
+        'Plan: TP1 par 50% band + stop entry par · baqi TP2 tak · momentum ho to app TP barhane ka popup degi']) + (p.reasons && p.reasons.length ? `<details><summary>Signal ki wajahein</summary>${li(p.reasons.map(esc))}</details>` : '')); }
+    if (tr) { const d = tr.side === 'BUY' ? 1 : -1, u = isNum(px) ? (px - tr.entry) * d : NaN, pkr = u * (tr.oz || ozDef(sym)) * (tr.lots || 1) * acct().fx, tg = tr.fired.t1 && tr.t2 ? tr.t2 : tr.t1 || tr.t2;
+      sec(`📌 Aap ki ${tr.side} ${nm} trade`, li([isNum(u) ? `<b class="${u >= 0 ? 'good' : 'bad'}">${u >= 0 ? '+' : '−'} Rs ${Math.abs(Math.round(pkr)).toLocaleString()} ${u >= 0 ? 'profit' : 'loss'}</b> · ${u >= 0 ? '+' : '−'}${P(Math.abs(u))} · ${isNum(tr.lastR) ? fx(tr.lastR, 2) + 'R' : ''}` : '',
+        `Entry ${fx(tr.entry, dp)} → abhi ${fx(px, dp)} · SL ${fx(tr.effStop ?? tr.stop, dp)} (${isNum(px) ? P(Math.abs(px - (tr.effStop ?? tr.stop))) : '—'} door)`,
+        tg && isNum(px) ? `Target ${fx(tg, dp)} tak ${P(Math.abs(tg - px))} baqi${mk ? ((tg - mk.ms.exp1h.lo) * (tg - mk.ms.exp1h.hi) <= 0 ? ' — agle 1 ghante ki aam range ke andar' : ' — agle 1 ghante ki aam range se bahar, waqt lag sakta hai') : ''}` : '',
+        tr.advice ? `👉 <b>${esc(tr.advice.t)}</b>` : '', mk ? (mk.ms.trend === d ? '✅ Bara rujhaan aap ke saath' : '⚠️ Bara rujhaan aap ke khilaf — stop ka khayal rakhein') : '', `${Math.round((now - tr.t) / 60e3)} min se khuli · best ${fx(tr.peakR || 0, 2)}R · worst ${fx(tr.worstR || 0, 2)}R`])); }
+    if (mk) { const ms = mk.ms, sc = mk.sc, ss = E.sessions(), on = ss.list.filter(x => x.open);
+      sec('📡 Abhi ki haalat', li([`<b>${esc(REG[ms.regime][2])}</b>`, esc(ms.txt), `Qeemat ${fx(ms.price, dp)} ${st.pmMode && activeOffset(sym) ? '(PMEX)' : '(Binance — PMEX calibrate karein)'} · 15 min: ${ms.d15 >= 0 ? '+' : ''}${fx(ms.d15, dp)} · 1 ghanta: ${ms.d60 >= 0 ? '+' : ''}${fx(ms.d60, dp)}`,
+        `Bara rujhaan (1h): ${ms.trend > 0 ? '<b class="good">UPAR</b>' : '<b class="bad">NEECHE</b>'}`, `Session: ${on.length ? on.map(x => `${x.name} (${Math.floor(x.minsToClose / 60)}h ${x.minsToClose % 60}m baqi)`).join(' + ') : 'koi bara session nahi'} — ${esc(ss.activity)}`]));
+      sec('🔮 Aage market', li([`Agla 1 ghanta (aam range): <b>${fx(ms.exp1h.lo, dp)} – ${fx(ms.exp1h.hi, dp)}</b>`, `Agle 4 ghante: <b>${fx(ms.exp4h.lo, dp)} – ${fx(ms.exp4h.hi, dp)}</b>`, `Jhukaav: ${ms.trend > 0 ? 'upar' : 'neeche'} ki taraf (rujhaan ki wajah se — pakka nahi)`,
+        sc && sc.R ? `Upar rukawat: <b>${fx(sc.R.lo, dp)}</b> (${esc(sc.R.names.join('/'))})` : '', sc && sc.S ? `Neeche sahara: <b>${fx(sc.S.hi, dp)}</b> (${esc(sc.S.names.join('/'))})` : '']) + `<h4>Agar–to plan</h4>${li(planLines(sym, sc, ms).map(esc))}`); }
+    sec('🕐 Sessions', sessionHTML(sym));
+    const cal = (N.state.calendar || []).filter(e => e.impact === 'High' && e.t > now - 3 * 3600e3 && e.t < now + 24 * 3600e3), hl = (N.state.headlines || []).filter(h => now - (h.t || 0) < 6 * 3600e3).slice(0, 4), nb = newsBlock(now, 30);
+    sec('📰 Zaroori news', (nb ? `<p class="bad"><b>⚠️ Abhi news ka waqt: ${esc(nb)}</b></p>` : '') + li([...cal.map(e => `<b>${pkt(e.t)}</b> ${esc(e.title)}${e.forecast ? ` · forecast ${esc(e.forecast)}` : ''}${e.actual ? ` · <b>actual ${esc(e.actual)}</b>` : ''} — ${esc(newsVerdict(e) || usdGuide(e.title))}${e.t < now ? ' (ho chuki)' : ''}`), ...hl.map(h => `🗞️ ${pkt(h.t)} ${esc(h.title)}`)]) + (cal.length || hl.length ? '' : '<p>Agle 24 ghante mein koi bari US news nahi.</p>'));
+    sec('⚠️ Risk', '<p>Har trade mein stop zaroor; ek trade mein account ka 0.5–1% se zyada risk na lein. Bari news se 30 min pehle/baad nayi entry na lein. Ye andaze hain, guarantee nahi.</p>');
+    return L.join('');
+  }
+  function openDetail(sym, focus, title) { openReader(null, `<div class="detail">${detailHTML(sym, focus)}</div>`, title || `📋 ${nmOf(sym)} — poori detail`); }
+  $('toast').addEventListener('click', () => { $('toast').classList.remove('show'); if (st.toastCtx && (st.toastCtx.news || st.toastCtx.event)) return openNewsDetail(st.toastCtx); openDetail(st.myTrade && st.tbBlink ? st.myTrade.sym : st.sym, st.myTrade && st.tbBlink ? { kind: 'trade' } : null); });
+  $('oppSum').addEventListener('click', () => { alarmStop(); const sym = $('opp').dataset.sym || st.sym; openDetail(sym, { kind: 'signal', p: st.oppPlan ? { ...st.oppPlan, ...(st.oppFull || {}) } : null }, `📋 ${nmOf(sym)} signal — poori detail`); });
+  $('tbSum').addEventListener('click', () => { const tr = st.myTrade; if (tr) openDetail(tr.sym, { kind: 'trade' }, `📋 Meri ${tr.side} ${nmOf(tr.sym)} trade — poori detail`); });
+  $('homeCard').addEventListener('click', e => { if (e.target.closest('button,a')) return; openDetail(st.sym, null); });
+  $('sumBtn').addEventListener('click', e => { e.stopImmediatePropagation(); const s = buildSummary(); openReader(null, `<div class="detail">${detailHTML(st.sym, st.myTrade && st.myTrade.sym === st.sym ? { kind: 'trade' } : null)}<hr><h3>${esc(s.title)}</h3>${s.html}</div>`, `📋 ${nmOf(st.sym)} — summary`); }, true);
+  /* ---- app health: keep memory / storage small and refresh the page by itself when it gets heavy ---- */
+  const BOOT = Date.now(); let lastTick = Date.now(), lagHits = 0, lastTouch = Date.now();
+  document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
+  function lsBytes() { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } } catch { } return n * 2; }
+  function prune(hard) {
+    st.log = st.log.slice(0, hard ? 120 : 200); LS.set('log', st.log); st.inbox = st.inbox.slice(0, hard ? 80 : 150); LS.set('inbox', st.inbox);
+    st.sigs = st.sigs.filter(x => Date.now() - x.t < 24 * 3600e3).slice(0, 30); LS.set('sigs', st.sigs);
+    LS.set('aiHist', (LS.get('aiHist', []) || []).slice(hard ? -16 : -30)); if (st.trades.length > 3000) st.trades.splice(0, st.trades.length - 3000);
+    if (hard) { LS.set('seen', [...st.seen].slice(-300)); st.seen = new Set(LS.get('seen', [])); }
+  }
+  function busyNow() { return !!(topOpen() || st.alarmT || st.tbAlarmT || st.tbBlink || (document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName)) || ai.busy); }
+  function healthCheck() {
+    const now = Date.now(), up = now - BOOT, mem = performance && performance.memory ? performance.memory.usedJSHeapSize : 0, ls = lsBytes();
+    if (ls > 3.5e6) prune(ls > 4.5e6);
+    const heavy = mem > 350e6 || lagHits >= 3, old = up > 8 * 3600e3, idle = document.hidden || now - lastTouch > 10 * 60e3;
+    st.health = { upMin: Math.round(up / 60e3), memMB: Math.round(mem / 1e6), lsKB: Math.round(ls / 1024), lag: lagHits };
+    if ((heavy || old) && idle && !busyNow()) { LS.set('autoRefresh', { t: now, why: heavy ? 'memory/lag' : '8h' }); location.reload(); }
+    lagHits = Math.max(0, lagHits - 1);
+  }
+  function lagCheck() { const now = Date.now(); if (!document.hidden && now - lastTick > 5000) lagHits++; lastTick = now; }
+  { const ar = LS.get('autoRefresh', null); if (ar && Date.now() - ar.t < 60e3) setTimeout(() => toast(`♻️ App khud fresh ho gayi (${ar.why === '8h' ? '8 ghante chalne ke baad' : 'memory/hang se bachne ke liye'}) — sab settings aur trade mehfooz hain.`), 3000); }
+  /* ---- quick strip: small live buttons; tap → full detail, Back → return ---- */
+  function newsHTML() { const now = Date.now(), cal = (N.state.calendar || []).filter(e => /High|Medium/.test(e.impact) && e.t > now - 6 * 3600e3 && e.t < now + 36 * 3600e3), hl = (N.state.headlines || []).slice(0, 8);
+    return `<h3>📅 Calendar (PKT)</h3><ul>${cal.map(e => `<li><b>${pkt(e.t)}</b> ${esc(e.title)}${e.impact === 'High' ? ' <b class="bad">BARI</b>' : ''}${e.t < now ? ' (ho chuki)' : ''}<br><small>${eventImpact(e).map(esc).join('<br>')}</small></li>`).join('') || '<li>Koi bari news nahi</li>'}</ul><h3>🗞️ Headlines</h3><ul>${hl.map(x => `<li>${x.t ? pkt(x.t) + ' · ' : ''}${esc(x.title)}<br><small>${headlineImpact(x).map(esc).join(' · ')}</small></li>`).join('') || '<li>—</li>'}</ul>`; }
+  function renderStrip() {
+    const el = $('qStrip'); if (!el) return; const si = sessionInfo(st.sym), on = si.list.find(x => x.cls === 'on'), pre = si.list.find(x => x.cls === 'pre'), nx = st.news && st.news.next, now = Date.now();
+    const act = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3 && sigStatus(x)[1] === 'act').length, tr = st.myTrade;
+    const chips = [`<button class="qc sess" data-q="sess"><i class="live"></i>${on ? `${esc(on.name.replace(/ \(.*\)/, ''))} · ${esc(on.stt.split('·')[1] || '').trim()}` : pre ? `${esc(pre.name.replace(/ \(.*\)/, ''))} ${esc(pre.stt.split('·')[1] || '').trim()}` : 'Sessions'} ▸</button>`,
+      `<button class="qc" data-q="news">📰 ${nx ? `${pkt(nx.t)} ${esc(nx.title.slice(0, 18))}` : 'News'} ▸</button>`,
+      `<button class="qc${act ? ' hot' : ''}" data-q="sig">⚡ ${act ? act + ' active' : 'Signals'} ▸</button>`,
+      tr ? `<button class="qc" data-q="trade">📌 ${tr.side} ${nmOf(tr.sym)} ▸</button>` : '', `<button class="qc" data-q="lv">📊 Levels & plan ▸</button>`];
+    el.innerHTML = chips.join('');
+  }
+  $('qStrip').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q;
+    if (q === 'sess') { const sn = sessNews({ minsToClose: 8 * 60 }); return openReader(null, `<div class="detail"><h3>🕐 Sessions (PKT)</h3>${sessionHTML(st.sym)}<h3>📰 Agle ghanton ki news</h3><p>${esc(sn).replace(/ \| /g, '<br>')}</p></div>`, '🕐 Sessions'); }
+    if (q === 'news') return openReader(null, `<div class="detail">${newsHTML()}</div>`, '📰 News aur asar');
+    if (q === 'sig') return $('sigCol').scrollIntoView({ behavior: 'smooth' });
+    if (q === 'trade' && st.myTrade) return openDetail(st.myTrade.sym, { kind: 'trade' }, '📌 Meri trade — poori detail');
+    if (q === 'lv') return openDetail(st.sym, null); });
+  /* ---- dashboard designs: A cards · B tabs · C both metals ---- */
+  let DASH = LS.get('dash', 'C'), TAB = 'now';
+  const TABMAP = { now: ['homeCard', 'mkPanel'], sig: ['sigCol', 'qPanel'], news: ['newsCard'], more: null };
+  function applyDash() {
+    document.body.classList.remove('dash-A', 'dash-B', 'dash-C'); document.body.classList.add('dash-' + DASH);
+    document.querySelectorAll('[data-dash]').forEach(b => b.classList.toggle('on', b.dataset.dash === DASH));
+    document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB));
+    const want = TABMAP[TAB], kids = [...document.querySelectorAll('#v-overview > section, #v-overview > div')].filter(x => !['dashPick', 'dashTabs', 'duoCard'].includes(x.id));
+    kids.forEach(x => { if (DASH === 'B' && (want ? want.includes(x.id) : !['homeCard', 'sigCol', 'qPanel', 'mkPanel', 'newsCard'].includes(x.id))) x.dataset.tabon = '1'; else delete x.dataset.tabon; });
+    renderDuo(); renderNewsCard();
+  }
+  document.querySelectorAll('[data-dash]').forEach(b => b.addEventListener('click', () => { DASH = b.dataset.dash; LS.set('dash', DASH); applyDash(); }));
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { TAB = b.dataset.tab; applyDash(); window.scrollTo({ top: 0 }); }));
+  function renderDuo() {
+    if (DASH !== 'C') return;
+    document.querySelectorAll('[data-duo]').forEach(el => { const sym = el.dataset.duo, mk = st.mk[sym], cp = curPrice(sym), dp = dpOf(sym), a = st.zoneAct[sym], q = st.sigs.find(x => x.sym === sym && sigStatus(x)[1] === 'act');
+      el.className = 'duo-m m-' + sym + (st.sym === sym ? ' cur' : '');
+      el.innerHTML = `<span class="mtag m-${sym}">${MN(sym)}</span><div class="px">${cp && isNum(cp.price) ? fx(cp.price, dp) : '…'}</div><div class="rg ${mk && /UP|TEZI/.test(mk.ms.regime) ? 'good' : mk && /DOWN|MANDI/.test(mk.ms.regime) ? 'bad' : ''}">${mk ? esc(REG[mk.ms.regime][0]) : '—'}</div>${mk ? `<small>1 ghanta: ${fx(mk.ms.exp1h.lo, dp)}–${fx(mk.ms.exp1h.hi, dp)}</small><small>15 min: ${mk.ms.d15 >= 0 ? '+' : ''}${fx(mk.ms.d15, dp)}</small>` : ''}${q ? `<div class="act">⚡ ${q.side} signal ACTIVE</div>` : '<small>Koi active signal nahi</small>'}`; });
+  }
+  document.querySelectorAll('[data-duo]').forEach(el => el.addEventListener('click', () => { const b = document.querySelector(`.metal[data-sym=${el.dataset.duo}]`); if (b && st.sym !== el.dataset.duo) b.click(); }));
+  function renderNewsCard() {
+    if (!(DASH === 'B' && TAB === 'news')) return; const now = Date.now(), cal = (N.state.calendar || []).filter(e => /High|Medium/.test(e.impact) && e.t > now - 6 * 3600e3 && e.t < now + 36 * 3600e3), hl = (N.state.headlines || []).slice(0, 8);
+    $('newsCardBody').innerHTML = newsHTML(); return; $('newsCardBody').innerHTML = `<h3>Calendar (PKT)</h3><ul>${cal.map(e => `<li><b>${pkt(e.t)}</b> ${esc(e.title)}${e.impact === 'High' ? ' <b class="bad">BARI</b>' : ''}${e.forecast ? ` · forecast ${esc(e.forecast)}` : ''}${e.actual ? ` · <b>actual ${esc(e.actual)}</b>` : ''}<br><small>${esc(newsVerdict(e) || usdGuide(e.title))}</small></li>`).join('') || '<li>Koi bari news nahi</li>'}</ul><h3>Headlines</h3><ul>${hl.map(h => `<li>${h.t ? pkt(h.t) + ' · ' : ''}${esc(h.title)}</li>`).join('')}</ul>`;
+  }
+  /* ---- phone BACK button closes the top window / returns to the dashboard ---- */
+  const OVL = ['reader', 'opp', 'take', 'tclose'];
+  const topOpen = () => OVL.find(id => $(id) && $(id).classList.contains('show'));
+  new MutationObserver(ms => ms.forEach(m => { const el = m.target, on = el.classList.contains('show'), was = (m.oldValue || '').split(' ').includes('show');
+    if (on && !was) history.pushState({ mg: el.id }, '');
+    if (!on && was && history.state && history.state.mg === el.id) { st.skipPop = true; history.back(); } }))
+    && OVL.forEach(id => $(id) && new MutationObserver(ms => ms.forEach(m => { const el = m.target, on = el.classList.contains('show'), was = (m.oldValue || '').split(' ').includes('show');
+      if (on && !was) history.pushState({ mg: el.id }, '');
+      if (!on && was && history.state && history.state.mg === el.id) { st.skipPop = true; history.back(); } })).observe($(id), { attributes: true, attributeFilter: ['class'], attributeOldValue: true }));
+  const navPlain = nav; nav = v => { const from = st.view; navPlain(v); if (v !== 'overview' && from === 'overview') history.pushState({ mg: 'page' }, ''); if (v === 'inbox') renderInbox(); };
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { if (b.dataset.view === 'inbox') renderInbox(); }));
+  $('menuBtn').addEventListener('click', () => { if ($('side').classList.contains('open')) history.pushState({ mg: 'side' }, ''); });
+  window.addEventListener('popstate', () => {
+    if (st.skipPop) { st.skipPop = false; return; }
+    const o = topOpen(); if (o) { if (o === 'opp') alarmStop(); if (o === 'reader') closeReader(); else $(o).classList.remove('show'); return; }
+    if ($('side').classList.contains('open')) { $('side').classList.remove('open'); return; }
+    if (st.view !== 'overview') navPlain('overview');
+  });
+  /* ---- inbox page ---- */
+  let ibf = 'all';
+  function renderInbox() {
+    const el = $('inboxList'); if (!el) return; const xs = st.inbox.filter(x => ibf === 'all' || (ibf === 'loud' ? x.lvl !== 'soft' : x.sym === ibf));
+    el.innerHTML = xs.length ? xs.slice(0, 120).map(x => `<div class="ib ${x.lvl}${x.read ? '' : ' unread'}"><small>${pkt(x.t)} · ${x.sym ? MN(x.sym) : ''} ${x.lvl === 'loud' ? '· ZAROORI' : ''}</small><b>${esc(x.title)}</b><p>${esc(x.body)}</p></div>`).join('') : '<p class="hint">Koi alert nahi.</p>';
+    setTimeout(() => { st.inbox.forEach(x => x.read = true); LS.set('inbox', st.inbox); renderInboxBadge(); }, 1500);
+  }
+  document.querySelectorAll('[data-ibf]').forEach(b => b.addEventListener('click', () => { ibf = b.dataset.ibf; document.querySelectorAll('[data-ibf]').forEach(x => x.classList.toggle('on', x === b)); renderInbox(); }));
+  $('inboxRead').addEventListener('click', () => { st.inbox.forEach(x => x.read = true); LS.set('inbox', st.inbox); renderInbox(); renderInboxBadge(); });
+  $('inboxClear').addEventListener('click', () => { st.inbox = []; LS.set('inbox', []); renderInbox(); renderInboxBadge(); });
+  /* ---- MT5 screenshot → entry / SL / TP + PMEX calibration (uses the AI key) ---- */
+  async function readShot(file) {
+    const data = await new Promise((ok, no) => { const rd = new FileReader(); rd.onload = () => { const s = String(rd.result); ok(s.slice(s.indexOf(',') + 1)); }; rd.onerror = no; rd.readAsDataURL(file); });
+    const q = 'This is a MetaTrader 5 screenshot from PMEX (gold GO1OZ or silver). Read ONLY numbers that are visible. Reply with ONLY one JSON object, no other text: {"metal":"XAU" or "XAG" or null,"side":"BUY" or "SELL" or null,"entry":number or null,"sl":number or null,"tp":number or null,"bid":number or null,"ask":number or null,"current":number or null,"lots":number or null}. bid = SELL (red) quote, ask = BUY (blue) quote; current = the current price shown on the open position. Use null for anything not visible.';
+    const r = await aiCall([{ role: 'user', text: q, img: { type: file.type || 'image/png', data } }]);
+    const m = r.text.match(/\{[\s\S]*\}/); if (!m) throw new Error('Screenshot se numbers nahi parhe ja sake'); return JSON.parse(m[0]);
+  }
+  async function rawPrice(sym) { if (st.data && st.sym === sym && st.data.provider === 'binance') return st.data.price; const r = await fetch(`https://fapi.binance.com/fapi/v1/ticker/price?symbol=${sym === 'XAU' ? 'XAUUSDT' : 'XAGUSDT'}`); const j = await r.json(); return +j.price; }
+  async function calibrateFromShot(sym, j, side) {
+    let bid = j.bid; const m = st.pmex[sym], spread = isNum(j.ask) && isNum(j.bid) ? j.ask - j.bid : m && isNum(m.spread) ? m.spread : null;
+    if (!isNum(bid) && isNum(j.current)) bid = side === 'SELL' ? (isNum(spread) ? j.current - spread : j.current) : j.current; // a SELL position shows the BUY (ask) price
+    if (!isNum(bid)) return null; const raw = await rawPrice(sym); if (!(raw > 0)) return null; const off = bid - raw;
+    if (Math.abs(off) / raw > 0.05) return null; st.pmex[sym] = { off, t: Date.now(), spread }; LS.set('pmex', st.pmex); st.calWarn = 0; analyzeNow(); return off;
+  }
+  $('tkShot').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; $('tkShotInfo').textContent = '⏳ Screenshot parh raha hoon…';
+    try { const j = await readShot(f), sym = j.metal || $('tkSym').value, side = j.side || $('tkSide').value; $('tkSym').value = sym; $('tkSide').value = side;
+      if (isNum(j.entry)) $('tkEntry').value = j.entry; if (isNum(j.sl)) $('tkStop').value = j.sl; if (isNum(j.tp)) $('tkT2').value = j.tp; if (isNum(j.lots)) $('tkLots').value = j.lots;
+      const off = await calibrateFromShot(sym, j, side);
+      $('tkShotInfo').innerHTML = `✅ Parh liya: ${esc(MN(sym))} ${esc(side)} · entry ${j.entry ?? '—'} · SL ${j.sl ?? '—'} · TP ${j.tp ?? '—'}${isNum(off) ? ` · PMEX calibrate ho gaya (offset ${off >= 0 ? '+' : ''}${fx(off, dpOf(sym))})` : ''}. <b>Numbers check kar lein.</b>${!isNum(j.sl) ? ' ⚠️ SL nazar nahi aaya — khud likhein.' : ''}`; }
+    catch (er) { $('tkShotInfo').textContent = '❌ ' + er.message; } });
+  $('tbShot').addEventListener('click', () => $('tbShotIn').click());
+  $('tbShotIn').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; const tr = st.myTrade; if (!f || !tr) return; toast('⏳ Screenshot parh raha hoon…');
+    try { const j = await readShot(f), dp = dpOf(tr.sym), ch = [];
+      if (isNum(j.entry) && Math.abs(j.entry - tr.entry) > 1e-9) { ch.push(`entry ${fx(tr.entry, dp)} → ${fx(j.entry, dp)}`); tr.entry = j.entry; }
+      if (isNum(j.sl) && Math.abs(j.sl - tr.stop) > 1e-9) { ch.push(`SL ${fx(tr.stop, dp)} → ${fx(j.sl, dp)}`); tr.stop = j.sl; tr.origStop = tr.origStop || j.sl; }
+      if (isNum(j.tp) && Math.abs(j.tp - (tr.t2 || 0)) > 1e-9) { ch.push(`TP ${fx(tr.t2 || 0, dp)} → ${fx(j.tp, dp)}`); tr.t2 = j.tp; }
+      if (isNum(j.lots)) tr.lots = j.lots; const off = await calibrateFromShot(tr.sym, j, tr.side); LS.set('mytrade', tr);
+      const d = tr.side === 'BUY' ? 1 : -1, adv = [], k = kOf(tr.sym);
+      if (isNum(j.sl) && Math.abs(tr.entry - tr.stop) > 16 * k * (tr.sym === 'XAU' ? 1 : 1)) adv.push(`SL entry se ${usd(tr.sym, Math.abs(tr.entry - tr.stop))} door hai — app ke plan (max ~$14) se zyada; loss bara ho sakta hai.`);
+      if (!isNum(j.sl)) adv.push('Screenshot mein SL nazar nahi aaya — MT5 mein SL zaroor lagayein.');
+      if (tr.t1 && tr.t2 && (tr.t2 - tr.t1) * d < 0) adv.push('TP, TP1 se pehle hai — TP ko TP1 ke baad rakhein ya TP1 hata dein.');
+      tradeAlert(adv.length ? 'warn' : 'good', 'Screenshot se trade update', `${ch.length ? ch.join(' · ') : 'Numbers wahi hain'}${isNum(off) ? ` · PMEX calibrate (offset ${off >= 0 ? '+' : ''}${fx(off, dp)})` : ''}`, adv);
+    } catch (er) { toast('❌ ' + esc(er.message)); } });
+  $('tkSym').addEventListener('change', () => { $('tkOz').value = ozDef($('tkSym').value); });
+  /* ---- calibration lost → tell the user at once ---- */
+  function calibWatch() {
+    if (!st.pmMode || !st.data || st.data.provider !== 'binance') return; const sym = st.sym, o = activeOffset(sym), now = Date.now(), src = o ? (/manual/.test(o.src) ? 'manual' : 'auto') : 'none', prev = (st.calSrc || {})[sym];
+    st.calSrc = { ...(st.calSrc || {}), [sym]: src };
+    if (prev && prev !== src && src !== 'manual' && now - (st.calWarn || 0) > 30 * 60e3) { st.calWarn = now;
+      marketSoft(sym, `⚠️ ${nmOf(sym)}: PMEX calibration hat gayi`, src === 'none' ? 'Is waqt app BINANCE ki qeemat dikha rahi hai, PMEX ki nahi. Entry/TP/SL MT5 se mukhtalif honge. Trade card ya Dashboard par 📷 MT5 screenshot dein, ya PMEX panel mein SELL price likhein.' : 'Manual calibration purani ho gayi (36 h). Ab andaze wala (auto) offset chal raha hai — MT5 se thoda farq ho sakta hai. 📷 screenshot ya SELL price se dobara calibrate karein.', 'calib-' + sym, 'alert'); }
+  }
+
   /* ---------------- scheduler ---------------- */
   /* ================= V11: MARKET NARRATOR + TREND-ZONE SCALPS + SESSIONS + NEWS IMPACT ================= */
   st.mk = {}; st.mkReg = {}; st.mkBreak = {}; st.zoneAct = LS.get('zact', {}); const zCool = LS.get('zcool', {}), zSeen = new Set(LS.get('zseen', []));
@@ -2972,13 +3428,13 @@ RULES (strict):
   const LOUD_REG = new Set(['BREAKOUT_UP', 'BREAKOUT_DOWN', 'TEZI', 'MANDI']);
   function mkLog(sym, type, dir, sev, text) { const item = { key: `${type}:${sym}:${Date.now()}`, type, dir, sev, tf: 'MARKET', t: Date.now(), at: Date.now(), sym, text, price: (curPrice(sym) || {}).price }; st.log.unshift(item); st.log = st.log.slice(0, 300); LS.set('log', st.log); renderFeed(); return item; }
   function marketAlarm(sym, dir, title, body, tag) { // LOUD: melody ~10 s + vibration + sticky notification + voice
-    mkLog(sym, 'MARKET', dir, 3, `${title} — ${body}`); toast(`<b>${esc(title)}</b><br>${esc(body)}`);
+    mkLog(sym, 'MARKET', dir, 3, `${title} — ${body}`); inboxAdd('loud', sym, title, body); toast(`<b>${esc(title)}</b><br>${esc(body)}`);
     if (st.sound && audio) { melody(dir); setTimeout(() => melody(dir), 1800); setTimeout(() => melody(dir), 3600); setTimeout(() => melody(dir), 7000); }
     if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([400, 150, 400, 150, 400]);
     if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(title, { body, icon: 'icon-192.png', tag: tag || 'mk-' + sym, requireInteraction: true, renotify: true }); } catch { } }
     if (st.voice && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(title));
   }
-  function marketSoft(sym, title, body, tag) { mkLog(sym, 'MARKET', 0, 2, `${title} — ${body}`); toast(`<b>${esc(title)}</b><br>${esc(body)}`); if (st.sound) tone(0, 2); if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(title, { body, icon: 'icon-192.png', tag: tag || 'mks-' + sym }); } catch { } } }
+  function marketSoft(sym, title, body, tag, lvl) { mkLog(sym, 'MARKET', 0, 2, `${title} — ${body}`); inboxAdd(lvl || 'soft', sym, title, body); toast(`<b>${esc(title)}</b><br>${esc(body)}`); if (st.sound) tone(0, 2); if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(title, { body, icon: 'icon-192.png', tag: tag || 'mks-' + sym, data: { level: lvl || 'soft' } }); } catch { } } }
   const zTxt = (c, dp) => c ? `${fx(c.lo, dp)}${c.hi - c.lo > 0.01 ? '–' + fx(c.hi, dp) : ''} (${c.names.join('/')})` : '—';
   function planLines(sym, sc, ms) { // short broker-style plan text
     if (!sc) return []; const dp = dpOf(sym), out = [];
@@ -2988,7 +3444,7 @@ RULES (strict):
   function runNarrator(sym, sb, price) {
     const now = Date.now(); let map, ms, sc, z;
     try { map = E.levelMap({ sym, bars5: sb['5m'], now, price }); ms = E.marketState({ sym, bars5: sb['5m'], bars15: sb['15m'], bars1h: sb['1h'], now, price }); sc = E.scenarios(map, ms, sym); z = map && ms ? E.zoneScalp({ sym, bars5: sb['5m'], map, ms, now }) : null; } catch (e) { console.warn(e); return; }
-    if (!ms) return; st.mk[sym] = { map, ms, sc, at: now, price };
+    if (!ms) return; st.mk[sym] = { map, ms, sc, at: now, price, b5: sb['5m'] };
     const open = D.spotMarketOpen();
     if (open) { regimeAlert(sym, ms, sc); levelBreak(sym, sc, ms, price); }
     if (z && open) zoneSignal(sym, z, price, ms);
@@ -3035,6 +3491,7 @@ RULES (strict):
       `Tested (${S.period} real COMEX 5-min data, ${S.n} trades, spread shamil): +$10 pehle ${fx(S.t10 * 100, 0)}% · +$15 pehle ${fx(S.t15 * 100, 0)}% (avg +${fx(S.avgR15, 2)}R). Taqreeban har doosri trade stop bhi hogi — stop zaroor lagayein.`,
       riskLine(sym, z.sl)];
     if (nb) reasons.unshift(`⚠️ NEWS: ${nb} — 20 min ke andar, spike / spread ka khatra. Size kam ya skip.`);
+    sigAdd({ key: 'Z:' + z.key, sigKey: 'Z:' + z.key, sym, kind: 'zone', kindTxt: `⚡ scalp @ ${z.level.k}`, side: z.side, entry, stop, t1, t2, validUntil: z.validUntil, timeStop: 90, plan: { title: `⚡ SCALP ${z.side} ${nm} — ${z.level.n}`, side: z.side, entry, stop, t1, t2, reasons, pWin: S.t10, rr: 10 * k / z.sl, ev: 0.06, sigKey: 'Z:' + z.key, timeStop: 90, badge: `✅ TESTED: ${fx(S.t10 * 100, 0)}% @ +$10 · ${fx(S.t15 * 100, 0)}% @ +$15`, good: true, trigger: `5-min rejection at ${fx(z.level.p, dp)}`, sub: `valid till ${pkt(z.validUntil)}` } });
     const tr = st.myTrade; // V11.2: an open trade never blocks a tested signal — it only adds a note
     if (tr) reasons.unshift(tr.sym === sym && tr.side !== z.side ? `⚠️ Aap ki ${tr.side} ${nmOf(tr.sym)} khuli hai aur ye signal ULTA hai — pehle us trade ko band karne ka sochein.` : `ℹ️ Aap ki ${tr.side} ${nmOf(tr.sym)} trade pehle se khuli hai — ye naya, alag mauqa hai. Dono ka kul risk dekh kar faisla karein (app ek waqt mein ek trade monitor karti hai).`);
     showOpp({ dp, price, plan: { title: `⚡ SCALP ${z.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${z.level.n}`, trigger: `5-min rejection at ${fx(z.level.p, dp)}, trend ke saath`, sub: `SL ${usd(sym, z.sl)} · T1 +${usd(sym, 10 * k)} · T2 +${usd(sym, 15 * k)} · valid till ${pkt(z.validUntil)}`, badge: `✅ TESTED: ${fx(S.t10 * 100, 0)}% @ +$10 · ${fx(S.t15 * 100, 0)}% @ +$15`, good: true, side: z.side, entry, stop, t1, t2, reasons, pWin: S.t10, rr: 10 * k / z.sl, ev: 0.06, sigKey: 'Z:' + z.key, timeStop: 90 } }, sym, false, 'zone');
@@ -3050,12 +3507,16 @@ RULES (strict):
     if (Date.now() - (st.sessChk || 0) < 30e3) return; st.sessChk = Date.now(); if (!D.spotMarketOpen()) return;
     const ss = E.sessions(), prev = st.sessPrev || {}, day = new Date(Date.now() + PKO).toISOString().slice(0, 10), mk = st.mk[st.sym];
     for (const x of ss.list) {
-      if (prev[x.key] === false && x.open) { const k = `SESS:${x.key}:open:${day}`; if (!zSeen.has(k)) { zSeen.add(k); const dp = dpOf(st.sym); marketSoft(st.sym, `🔔 ${x.name} session OPEN`, `${mk ? `${nmOf(st.sym)} ${fx(mk.price, dp)} · ${REG[mk.ms.regime][2]}. Plan: ${planLines(st.sym, mk.sc, mk.ms).slice(0, 2).join(' | ')}` : 'Volume barhega.'}`, 'sess'); } }
-      if (x.open && x.minsToClose <= 15 && x.minsToClose > 0) { const k = `SESS:${x.key}:close:${day}`; if (!zSeen.has(k)) { zSeen.add(k); marketSoft(st.sym, `🔕 ${x.name} session ${x.minsToClose} min mein band`, 'Volume kam hoga — naye scalp mein ehtiyat, khuli trade ka profit check karein.', 'sess'); } }
+      if (prev[x.key] === false && x.open) { const k = `SESS:${x.key}:open:${day}`; if (!zSeen.has(k)) { zSeen.add(k); const dp = dpOf(st.sym), sn = sessNews(x);
+        marketSoft(st.sym, `🔔 ${x.name} session SHURU`, `${mk ? `${nmOf(st.sym)} ${fx(mk.price, dp)} · ${REG[mk.ms.regime][2]}. Agle 1 ghante ki aam range ${fx(mk.ms.exp1h.lo, dp)}–${fx(mk.ms.exp1h.hi, dp)}.` : 'Volume barhega.'}\n📰 Is session ki news: ${sn}\nPlan: ${mk ? planLines(st.sym, mk.sc, mk.ms).slice(0, 2).join(' | ') : '—'}`, 'sess-' + x.key, 'alert'); } }
+      if (!x.open && x.minsToOpen <= 15 && x.minsToOpen > 0) { const k = `SESS:${x.key}:pre:${day}`; if (!zSeen.has(k)) { zSeen.add(k); const sn = sessNews({ minsToClose: (x.close - x.open) * 60 + x.minsToOpen }); marketSoft(st.sym, `⏳ ${x.name} session ${x.minsToOpen} min mein SHURU`, `Pre-session: volume barhne wala hai, pehle 15–30 min tez harkat ho sakti hai.\n📰 Is session ki news: ${sn}`, 'sessp-' + x.key, 'alert'); } }
+      if (x.open && x.minsToClose <= 15 && x.minsToClose > 0) { const k = `SESS:${x.key}:close:${day}`; if (!zSeen.has(k)) { zSeen.add(k); marketSoft(st.sym, `🔕 ${x.name} session ${x.minsToClose} min mein BAND`, 'Volume kam hoga — naye scalp mein ehtiyat; khuli trade ka profit check karein.', 'sessc-' + x.key, 'alert'); } }
       prev[x.key] = x.open;
     }
     st.sessPrev = prev;
   }
+  function sessNews(x) { const now = Date.now(), end = now + (x.minsToClose || 360) * 60e3, ev = (N.state.calendar || []).filter(e => /High|Medium/.test(e.impact) && e.t >= now - 5 * 60e3 && e.t <= end);
+    return ev.length ? ev.slice(0, 5).map(e => `${pkt(e.t)} ${e.title}${e.impact === 'High' ? ' (BARI)' : ''} — ${usdGuide(e.title)}`).join(' | ') : 'koi bari news nahi'; }
   /* ---- news: 15 min before (soft), release (LOUD), reaction 5 min later with USD/gold verdict ---- */
   const invUSD = t => /unemploy|jobless|claims/i.test(t);
   function usdGuide(title) { const inv = invUSD(title); return `Actual forecast se ${inv ? 'KAM' : 'ZYADA'} → USD positive → Gold neeche ka imkaan; ${inv ? 'ZYADA' : 'KAM'} → USD negative → Gold upar`; }
@@ -3066,11 +3527,11 @@ RULES (strict):
     const cal = (N.state.calendar || []).filter(e => e.impact === 'High' && (e.country === 'US' || e.country === 'USD')), now = Date.now(), sym = st.sym, dp = dpOf(sym);
     for (const e of cal) {
       const dt = e.t - now, base = `${e.title}:${e.t}`;
-      if (dt > 0 && dt <= 15 * 60e3 && !zSeen.has('N15:' + base)) { zSeen.add('N15:' + base); marketSoft(sym, `📰 ${e.title} — ${Math.ceil(dt / 60e3)} min baad (${pkt(e.t)})`, `Forecast ${e.forecast ?? '—'} · Previous ${e.previous ?? '—'}. ${usdGuide(e.title)}. Khuli trade ka stop / size check karein; naya scalp release ke 5 min baad.`, 'news'); }
-      if (dt <= 0 && dt > -3 * 60e3 && !zSeen.has('NR:' + base)) { zSeen.add('NR:' + base); const p0 = (curPrice(sym) || {}).price; st.newsRel = { e, p0, t: now };
+      if (dt > 0 && dt <= 15 * 60e3 && !zSeen.has('N15:' + base)) { zSeen.add('N15:' + base); setTimeout(() => { st.toastCtx = { event: e }; }, 0); marketSoft(sym, `📰 ${e.title} — ${Math.ceil(dt / 60e3)} min baad (${pkt(e.t)})`, `Forecast ${e.forecast ?? '—'} · Previous ${e.previous ?? '—'}. ${usdGuide(e.title)}.\n🟡 Gold aur ⚪ Silver dono isi taraf, silver aksar zyada tez.\nKhuli trade ka stop / size check karein; naya scalp release ke 5 min baad.`, 'news', 'alert'); }
+      if (dt <= 0 && dt > -3 * 60e3 && !zSeen.has('NR:' + base)) { zSeen.add('NR:' + base); setTimeout(() => { st.toastCtx = { event: e }; }, 0); const p0 = (curPrice(sym) || {}).price; st.newsRel = { e, p0, t: now };
         marketAlarm(sym, 0, `📰 ${e.title} RELEASE — abhi`, `${newsVerdict(e) || `Forecast ${e.forecast ?? '—'} · ${usdGuide(e.title)}`}. Pehle 2–5 min spike dono taraf — entry na lein, spread barh jata hai.`, 'newsrel'); }
       if (dt <= -5 * 60e3 && dt > -12 * 60e3 && !zSeen.has('NX:' + base)) { zSeen.add('NX:' + base); const p1 = (curPrice(sym) || {}).price, r = st.newsRel && st.newsRel.e.t === e.t ? st.newsRel : null, mk = st.mk[sym];
-        if (r && isNum(r.p0) && isNum(p1)) { const mv = p1 - r.p0, big = mk && Math.abs(mv) > 0.5 * mk.ms.atr1h; marketSoft(sym, `📰 ${e.title}: 5 min ka asar`, `${nmOf(sym)} ${mv >= 0 ? '+' : ''}${fx(mv, dp)} (${fx(r.p0, dp)} → ${fx(p1, dp)}) → market ne isay USD ${mv < 0 ? 'POSITIVE (gold ke liye manfi)' : 'NEGATIVE (gold ke liye musbat)'} samjha${big ? ' — BARA move' : ' — halka asar'}. ${newsVerdict(e) || 'Actual figure is feed mein nahi aata — broker / ForexFactory par dekhein.'}`, 'newsx'); } }
+        if (r && isNum(r.p0) && isNum(p1)) { const mv = p1 - r.p0, big = mk && Math.abs(mv) > 0.5 * mk.ms.atr1h; marketSoft(sym, `📰 ${e.title}: 5 min ka asar`, `${nmOf(sym)} ${mv >= 0 ? '+' : ''}${fx(mv, dp)} (${fx(r.p0, dp)} → ${fx(p1, dp)}) → market ne isay USD ${mv < 0 ? 'POSITIVE (gold ke liye manfi)' : 'NEGATIVE (gold ke liye musbat)'} samjha${big ? ' — BARA move' : ' — halka asar'}. ${newsVerdict(e) || 'Actual figure is feed mein nahi aata — broker / ForexFactory par dekhein.'}`, 'newsx', 'alert'); } }
     }
     LS.set('zseen', [...zSeen].slice(-200));
   }
@@ -3102,9 +3563,9 @@ RULES (strict):
     $('mkTitle').textContent = `${nm}: ${lab[2]}`; $('mkPill').textContent = lab[0]; $('mkPill').className = 'pill ' + lab[1];
     const a = st.zoneAct[sym], wk = st.zoneAct[sym + '_weak'], k = kOf(sym);
     let zs = '';
-    if (a && a.status === 'active') { const left = Math.max(0, Math.round((a.validUntil - now) / 60e3)); zs = `<b class="big ${a.dir > 0 ? 'good' : 'bad'}">⚡ ${a.side} SCALP ACTIVE</b> · ${esc(a.level.n)} · valid ${left} min aur (${pkt(a.validUntil)} tak)<br>Entry ${fx(a.entry, dp)} · SL <b class="bad">${fx(a.stop, dp)}</b> · T1 <b class="good">${fx(a.t1, dp)}</b> · T2 <b class="good">${fx(a.t2, dp)}</b>${a.ground ? ` · T3 ${fx(a.t3, dp)} (ground hai)` : ''}<br><small>Tested: +$10 pehle ${fx(E.Z_STATS.withTrend.t10 * 100, 0)}% · +$15 pehle ${fx(E.Z_STATS.withTrend.t15 * 100, 0)}%</small><div class="row"><button class="btn ${a.dir > 0 ? 'take' : 'takesell'}" id="mkTake">${a.dir > 0 ? '▲ Maine BUY li' : '▼ Maine SELL li'} — monitor</button></div>`; $('mkScalp').className = 'mkscalp ' + (a.dir > 0 ? 'buy' : 'sell'); }
-    else { const vp = map ? map.levels.filter(l => l.vp) : [], up = vp.filter(l => l.p > ms.price).sort((x, y) => x.p - y.p)[0], dn = vp.filter(l => l.p < ms.price).sort((x, y) => y.p - x.p)[0], tsd = ms.trend > 0 ? 'BUY' : 'SELL', lvl = ms.trend > 0 ? dn : up;
-      zs = sym === 'XAG' ? `<b>⚡ Silver scalp:</b> zone scalp silver par 49 din ke test mein ghaate mein raha (+$10-barabar pehle 46%), is liye silver par scalp popup nahi aata — silver ke liye ★ quality signals dekhein. Levels aur plan neeche hain.${wk && now - wk.at < 3600e3 ? `<br><small class="muted">${wk.side} rejection ${pkt(wk.at)} @ ${esc(wk.level.k)} — ${esc(wk.whyWeak || '')}</small>` : ''}` : `<b>⚡ Scalp nazar:</b> trend ${ms.trend > 0 ? 'UP' : 'DOWN'} hai → sirf <b>${tsd}</b> scalp${lvl ? ` jab price <b>${esc(lvl.n)} ${fx(lvl.p, dp)}</b> (${usd(sym, Math.abs(lvl.p - ms.price))} door) par aa kar 5-min rejection candle banaye (wick level se $1 se zyada paar na jaye)` : ''}. Popup + alarm khud aayega.${a && a.status === 'done' ? `<br><small class="muted">Pichla signal (${pkt(a.at)} ${a.side} @ ${esc(a.level.k)}): ${esc(a.endWhy)}</small>` : ''}${wk && now - wk.at < 3600e3 ? `<br><small class="muted">${wk.side} rejection ${pkt(wk.at)} @ ${esc(wk.level.k)} — ${esc(wk.whyWeak || 'sirf maloomat')}</small>` : ''}`; $('mkScalp').className = 'mkscalp'; }
+    if (a && a.status === 'active') { const left = Math.max(0, Math.round((a.validUntil - now) / 60e3)); zs = `<b class="big ${a.dir > 0 ? 'good' : 'bad'}">⚡ ${a.side} SCALP ACTIVE</b> · ${esc(a.level.n)} · valid ${left} min aur (${pkt(a.validUntil)} tak)<br>Entry ${fx(a.entry, dp)} · SL <b class="bad">${fx(a.stop, dp)}</b> · T1 <b class="good">${fx(a.t1, dp)}</b> · T2 <b class="good">${fx(a.t2, dp)}</b>${a.ground ? ` · T3 ${fx(a.t3, dp)} (ground hai)` : ''}<br><small>Tested: +$10 pehle ${fx(E.Z_STATS.withTrend.t10 * 100, 0)}% · +$15 pehle ${fx(E.Z_STATS.withTrend.t15 * 100, 0)}%</small><div class="row"><button class="btn ${a.dir > 0 ? 'take' : 'takesell'}" id="mkTake">${a.dir > 0 ? '▲ I took this BUY' : '▼ I took this SELL'} — monitor</button></div>`; $('mkScalp').className = 'mkscalp ' + (a.dir > 0 ? 'buy' : 'sell'); }
+    else { const vp = map ? map.levels.filter(l => l.vp) : [], up = vp.filter(l => l.p > ms.price).sort((x, y) => x.p - y.p)[0], dn = vp.filter(l => l.p < ms.price).sort((x, y) => y.p - x.p)[0], tsd = ms.trend > 0 ? 'BUY' : 'SELL', lvl0 = ms.trend > 0 ? dn : up, lvl = lvl0 && Math.abs(lvl0.p - ms.price) <= Math.max(2 * ms.atr1h, 25 * k) ? lvl0 : null;
+      zs = sym === 'XAG' ? `<b>⚡ Silver scalp:</b> zone scalp silver par 49 din ke test mein ghaate mein raha (+$10-barabar pehle 46%), is liye silver par scalp popup nahi aata — silver ke liye ★ quality signals dekhein. Levels aur plan neeche hain.${wk && now - wk.at < 3600e3 ? `<br><small class="muted">${wk.side} rejection ${pkt(wk.at)} @ ${esc(wk.level.k)} — ${esc(wk.whyWeak || '')}</small>` : ''}` : `<b>⚡ Scalp nazar:</b> trend ${ms.trend > 0 ? 'UP' : 'DOWN'} hai → sirf <b>${tsd}</b> scalp${lvl ? ` jab price <b>${esc(lvl.n)} ${fx(lvl.p, dp)}</b> (${usd(sym, Math.abs(lvl.p - ms.price))} door) par aa kar 5-min rejection candle banaye (wick level se $1 se zyada paar na jaye)` : ` — abhi koi volume level qareeb nahi (price kal ki value area se ${lvl0 ? usd(sym, Math.abs(lvl0.p - ms.price)) + ' door' : 'bahar'}). Is waqt scalp setup nahi; trend chal raha hai to chase na karein, pullback ka intezar`}. Popup + alarm khud aayega.${a && a.status === 'done' ? `<br><small class="muted">Pichla signal (${pkt(a.at)} ${a.side} @ ${esc(a.level.k)}): ${esc(a.endWhy)}</small>` : ''}${wk && now - wk.at < 3600e3 ? `<br><small class="muted">${wk.side} rejection ${pkt(wk.at)} @ ${esc(wk.level.k)} — ${esc(wk.whyWeak || 'sirf maloomat')}</small>` : ''}`; $('mkScalp').className = 'mkscalp'; }
     $('mkScalp').innerHTML = zs; const tk = $('mkTake'); if (tk) tk.onclick = () => openTake({ sym, kind: 'zone', side: a.side, entry: a.entry, stop: a.stop, t1: a.t1, t2: a.t2, sigKey: 'Z:' + a.key, timeStop: 90 });
     const ss = E.sessions(), nx = st.news && st.news.next, on = ss.list.filter(x => x.open);
     let h = row('Abhi', esc(ms.txt)) + row('Bada rujhaan (1h)', ms.trend > 0 ? '<span class="good">UP ▲ — BUY scalps ko tarjeeh</span>' : '<span class="bad">DOWN ▼ — SELL scalps ko tarjeeh</span>')
@@ -3140,17 +3601,21 @@ RULES (strict):
     else if (d) renderTop();
     if (d && d.provider === 'binance') liveDetect();
     monitorTrade(); checkSessions(); newsWatch();
-    if (st.view === 'overview') renderMarket();
+    if (st.view === 'overview') { renderMarket(); renderHome(); renderDuo(); renderNewsCard(); renderStrip(); if (Date.now() - (st.sigR || 0) > 10e3) { st.sigR = Date.now(); renderSignals(); } }
     if (st.view === 'flow' && d) renderFlow();
   }
   /* ---- V11.3: Android app bridge (MGAndroid). Browser Notifications → phone notifications with the phone's own sounds ---- */
   const NAT = (() => { try { return window.MGAndroid && window.MGAndroid.isApp() ? window.MGAndroid : null; } catch { return null; } })();
   if (NAT) {
     document.documentElement.classList.add('native');
-    const NN = function (title, o) { o = o || {}; const loud = !!o.requireInteraction; try { NAT.notify(loud ? 'loud' : 'soft', String(title || ''), String(o.body || '').slice(0, 1500), String(o.tag || '')); } catch { } };
+    const NN = function (title, o) { o = o || {}; const loud = !!o.requireInteraction, lv = o.data && o.data.level ? o.data.level : loud ? 'loud' : 'soft'; try { NAT.notify(lv, String(title || ''), String(o.body || '').slice(0, 1500), String(o.tag || '')); } catch { } };
     NN.permission = 'granted'; NN.requestPermission = () => Promise.resolve('granted');
     try { window.Notification = NN; } catch { }
     st.notify = true;
+  }
+  async function otherPx() { // live price of the metal NOT on screen when a trade on it is open
+    const tr = st.myTrade; if (!tr || tr.sym === st.sym || !st.data || st.data.provider !== 'binance') return;
+    try { const r = await fetch(`https://fapi.binance.com/fapi/v1/ticker/price?symbol=${tr.sym === 'XAU' ? 'XAUUSDT' : 'XAGUSDT'}`); const j = await r.json(), p = +j.price; if (!(p > 0)) return; const o = st.pmMode ? activeOffset(tr.sym) : null; st.otherPx = { sym: tr.sym, price: p + (o ? o.off : 0), t: Date.now() }; } catch { }
   }
   function nativeStatus() { if (!NAT) return; try { const sym = st.sym, mk = st.mk && st.mk[sym], p = (curPrice(sym) || {}).price, a = st.zoneAct && st.zoneAct[sym]; NAT.status(`${nmOf(sym)} ${isNum(p) ? fx(p, dpOf(sym)) : '…'}${mk ? ' · ' + mk.ms.regime.replace('_', ' ') : ''}${a && a.status === 'active' ? ` · ⚡ ${a.side} scalp active` : ''}${st.myTrade ? ` · trade ${st.myTrade.side} monitored` : ''}`); } catch { } }
   function start() {
@@ -3165,11 +3630,16 @@ RULES (strict):
       ['newsfeed', 5 * 60e3, refreshNews], ['other', 60e3, scanOther], ['macro', 4 * 60e3, refreshMacro],
       ['newsev', 30000, () => { st.news = N.summarize(); handleEvents(newsEvents(), false); }],
       ['stale', 20000, () => { if (st.data && st.data.provider === 'binance' && Date.now() - (st.lastAnalysis || 0) > 30e3) load(); }],
-      ['nstatus', 30000, nativeStatus]];
+      ['nstatus', 30000, nativeStatus], ['otherpx', 5000, otherPx], ['calib', 60000, calibWatch], ['lag', 1000, lagCheck], ['health', 60000, healthCheck]];
     const due = { other: Date.now() - 35e3, macro: Date.now() - 4 * 60e3 + 3000, newsfeed: Date.now(), spot: Date.now(), full: Date.now() };
     function tick() { const now = Date.now(); for (const [k, ms, fn] of JOBS) { if (now - (due[k] || 0) >= ms - 250) { due[k] = now; try { fn(); } catch (e) { console.warn(k, e); } } } }
     window.__mgPulse = tick; setInterval(tick, 1000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); pollSpot(); } });
+    window.__mgOpenNote = (title) => { const it = st.inbox.find(x => x.title === title) || st.inbox[0]; if (!it) return; it.read = true; LS.set('inbox', st.inbox); renderInboxBadge();
+      openReader(null, `<div class="detail"><p class="muted">${pkt(it.t)} · ${it.sym ? MN(it.sym) : ''}</p><h3>${esc(it.title)}</h3><p style="white-space:pre-line">${esc(it.body)}</p><hr>${detailHTML(it.sym || st.sym, st.myTrade && st.myTrade.sym === it.sym ? { kind: 'trade' } : null)}</div>`, '🔔 Alert'); };
+    window.__mgSilence = () => { try { alarmStop(); tbAlarmStop(); st.tbBlink = false; $('tbar').classList.remove('blink'); } catch { } };
+    document.addEventListener('pointerdown', window.__mgSilence, true);
+    renderInboxBadge(); setupPanels(); renderSignals(); applyDash();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { window.__mgSilence(); load(); pollSpot(); } });
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
   }
   start();

@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import android.os.PowerManager
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Posts phone notifications. Sounds are the phone's own default notification sound (changeable per channel in Android settings). */
@@ -47,8 +48,8 @@ object Notifier {
         })
     }
 
-    fun openApp(ctx: Context): PendingIntent = PendingIntent.getActivity(
-        ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+    fun openApp(ctx: Context, note: String? = null, req: Int = 0): PendingIntent = PendingIntent.getActivity(
+        ctx, req, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { if (note != null) putExtra("note", note) },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     private fun build(ctx: Context, ch: String, title: String, body: String, loud: Boolean) =
@@ -57,25 +58,58 @@ object Notifier {
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setContentIntent(openApp(ctx))
+            .setContentIntent(openApp(ctx, title, title.hashCode()))
             .setAutoCancel(true)
             .setColor(0xFFE6B85C.toInt())
             .setCategory(if (loud) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_STATUS)
             .setPriority(if (loud) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
 
+    private val loudIds = mutableMapOf<Int, Pair<String, String>>()
+    private var lastCtx: Context? = null
+
+    /** level: "loud" = alarm until you open the app (max 5 min) + full-screen alert on the lock screen,
+     *  "alert" = heads-up with one sound (sessions, news, calibration), "soft" = normal notification. */
     fun post(ctx: Context, level: String, title: String, body: String, tag: String) {
         val nmc = NotificationManagerCompat.from(ctx)
         if (!nmc.areNotificationsEnabled()) return
-        val loud = level == "loud"
+        lastCtx = ctx.applicationContext
+        val loud = level == "loud"; val alert = level == "alert"
         val id = if (tag.isNotEmpty() && !loud) tag.hashCode() else ids.incrementAndGet()
         try {
-            val n = build(ctx, if (loud) CH_LOUD else CH_SOFT, title, body, loud).build()
-            if (loud) n.flags = n.flags or android.app.Notification.FLAG_INSISTENT // sound repeats like an alarm…
+            val b = build(ctx, if (loud || alert) CH_LOUD else CH_SOFT, title, body, loud)
+            if (loud) {
+                val fs = PendingIntent.getActivity(ctx, id, Intent(ctx, AlertActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+                    .putExtra("title", title).putExtra("body", body),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                b.setFullScreenIntent(fs, true)
+            }
+            val n = b.build()
+            if (loud) n.flags = n.flags or android.app.Notification.FLAG_INSISTENT // repeats until opened
             nmc.notify(id, n)
-            if (loud) main.postDelayed({ // …for ~15 s, then the alert stays on screen silently
-                try { nmc.notify(id, build(ctx, CH_QUIET, title, body, false).setOnlyAlertOnce(true).build()) } catch (_: SecurityException) { }
-            }, 15_000)
+            if (loud || alert) wakeScreen(ctx)
+            if (loud) {
+                loudIds[id] = title to body
+                main.postDelayed({ quiet(ctx, id) }, 5 * 60_000L) // safety: stop the sound after 5 minutes
+            }
         } catch (_: SecurityException) { }
+    }
+
+    private fun quiet(ctx: Context, id: Int) {
+        val tb = loudIds.remove(id) ?: return
+        try { NotificationManagerCompat.from(ctx).notify(id, build(ctx, CH_QUIET, tb.first, tb.second, false).setOnlyAlertOnce(true).build()) } catch (_: SecurityException) { }
+    }
+
+    /** App opened or alert acknowledged → every ringing alert goes silent (the text stays in the notification shade). */
+    fun silenceAll(ctx: Context) { for (id in loudIds.keys.toList()) quiet(ctx, id) }
+
+    @Suppress("DEPRECATION")
+    private fun wakeScreen(ctx: Context) {
+        try {
+            val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+            if (pm.isInteractive) return
+            pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE, "MetalGuardian:alert").acquire(10_000)
+        } catch (_: Exception) { }
     }
 }

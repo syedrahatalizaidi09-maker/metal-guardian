@@ -38,6 +38,9 @@ object WebHolder {
             textZoom = 100
             cacheMode = WebSettings.LOAD_DEFAULT
             allowFileAccess = false
+            setSupportZoom(true)          // pinch to zoom
+            builtInZoomControls = true
+            displayZoomControls = false
         }
         w.addJavascriptInterface(Bridge(app), "MGAndroid")
         w.webViewClient = object : WebViewClient() {
