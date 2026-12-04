@@ -2186,13 +2186,13 @@ body.chartmax{overflow:hidden}
   }
   /* Opportunity alarm: its own loud melody (BUY rising, SELL falling), repeating until the popup is dismissed (max 3 min). */
   function melody(dir) {
-    if (!audio) return; const notes = dir > 0 ? [784, 988, 1175, 1568] : dir < 0 ? [1568, 1175, 988, 784] : [988, 988, 988, 988];
+    if (!audio || NAT) return; const notes = dir > 0 ? [784, 988, 1175, 1568] : dir < 0 ? [1568, 1175, 988, 784] : [988, 988, 988, 988];
     notes.forEach((f, k) => { const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + k * 0.13; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.45, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12); o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.13); });
   }
   function alarmStart(dir) { alarmStop(); if (!st.sound) return; const t0 = Date.now(); melody(dir); st.alarmT = setInterval(() => { if (Date.now() - t0 > 180e3) return alarmStop(); melody(dir); if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 120, 300]); }, 3500); $('opp').classList.add('alarm'); }
   function alarmStop() { if (st.alarmT) clearInterval(st.alarmT); st.alarmT = null; $('opp').classList.remove('alarm'); }
   function tone(dir, sev) {
-    if (!audio) return; const seq = dir > 0 ? [523, 659] : dir < 0 ? [659, 523] : [700, 700]; const n = sev >= 3 ? 2 : 1; // soft ping (alarms are separate)
+    if (!audio || NAT) return; const seq = dir > 0 ? [523, 659] : dir < 0 ? [659, 523] : [700, 700]; const n = sev >= 3 ? 2 : 1; // soft ping (alarms are separate)
     seq.slice(0, n).forEach((f, k) => { const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + k * 0.16; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14); o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.15); });
   }
 
@@ -2689,7 +2689,7 @@ body.chartmax{overflow:hidden}
     toast(`<b>${esc(title)}</b><br>${esc(body)}`);
     tbAlarm(level === 'good' ? 1 : -1, level === 'bad' ? 120e3 : 20e3);
     if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([400, 150, 400, 150, 400]);
-    if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(`${level === 'good' ? '✅' : '⚠️'} ${nmOf(tr.sym)} ${tr.side}: ${title}`, { body: body + (why && why.length ? '\n' + why.slice(0, 3).join('\n') : ''), icon: 'icon-192.png', tag: 'mytrade', requireInteraction: level === 'bad', renotify: true }); } catch { } }
+    if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(`${level === 'good' ? '✅' : '⚠️'} ${nmOf(tr.sym)} ${tr.side}: ${title}`, { body: body + (why && why.length ? '\n' + why.slice(0, 3).join('\n') : ''), icon: 'icon-192.png', tag: 'mytrade', requireInteraction: true, renotify: true }); } catch { } }
     if (st.voice && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(`${nmOf(tr.sym)} trade. ${title}`));
     renderTradeBar();
   }
@@ -3143,18 +3143,32 @@ RULES (strict):
     if (st.view === 'overview') renderMarket();
     if (st.view === 'flow' && d) renderFlow();
   }
+  /* ---- V11.3: Android app bridge (MGAndroid). Browser Notifications → phone notifications with the phone's own sounds ---- */
+  const NAT = (() => { try { return window.MGAndroid && window.MGAndroid.isApp() ? window.MGAndroid : null; } catch { return null; } })();
+  if (NAT) {
+    document.documentElement.classList.add('native');
+    const NN = function (title, o) { o = o || {}; const loud = !!o.requireInteraction; try { NAT.notify(loud ? 'loud' : 'soft', String(title || ''), String(o.body || '').slice(0, 1500), String(o.tag || '')); } catch { } };
+    NN.permission = 'granted'; NN.requestPermission = () => Promise.resolve('granted');
+    try { window.Notification = NN; } catch { }
+    st.notify = true;
+  }
+  function nativeStatus() { if (!NAT) return; try { const sym = st.sym, mk = st.mk && st.mk[sym], p = (curPrice(sym) || {}).price, a = st.zoneAct && st.zoneAct[sym]; NAT.status(`${nmOf(sym)} ${isNum(p) ? fx(p, dpOf(sym)) : '…'}${mk ? ' · ' + mk.ms.regime.replace('_', ' ') : ''}${a && a.status === 'active' ? ` · ⚡ ${a.side} scalp active` : ''}${st.myTrade ? ` · trade ${st.myTrade.side} monitored` : ''}`); } catch { } }
   function start() {
     nav('overview'); risk(); renderJournal(); renderFeed(); renderTradeBar();
     load(); pollSpot(); refreshNews();
-    setInterval(loop, 2000); setInterval(renderSession, 30000);
-    if (LS.get('wake', false) && 'wakeLock' in navigator) document.addEventListener('pointerdown', () => { if (!st.wake) wakeOn(); }, { once: true });
-    setInterval(pollSpot, 15000);
-    setInterval(() => { const p = st.data && st.data.provider; if (p === 'binance' ? true : Date.now() - (st.lastFull || 0) > 120e3) { st.lastFull = Date.now(); load(); } }, 60000);
-    setInterval(() => { refreshNews(); }, 5 * 60e3);
-    setInterval(scanOther, 60e3); setTimeout(scanOther, 25e3);
     const refreshMacro = async () => { try { await M.refresh(); st.macro = M.summarize(st.sym, st.data && st.data.bars['5m']); renderMacro(); if (st.data && st.data.provider !== 'spot') analyzeNow(); } catch { } };
-    setTimeout(refreshMacro, 3000); setInterval(refreshMacro, 4 * 60e3);
-    setInterval(() => { st.news = N.summarize(); handleEvents(newsEvents(), false); }, 30000);
+    if (LS.get('wake', false) && 'wakeLock' in navigator) document.addEventListener('pointerdown', () => { if (!st.wake) wakeOn(); }, { once: true });
+    /* V11.3: one scheduler. Browser timers drive it, and inside the Android app the native service also calls __mgPulse()
+       every few seconds, so analysis + alerts keep running with the screen off even if the WebView throttles timers. */
+    const JOBS = [['loop', 2000, loop], ['session', 30000, renderSession], ['spot', 15000, pollSpot],
+      ['full', 60000, () => { const p = st.data && st.data.provider; if (p === 'binance' ? true : Date.now() - (st.lastFull || 0) > 120e3) { st.lastFull = Date.now(); load(); } }],
+      ['newsfeed', 5 * 60e3, refreshNews], ['other', 60e3, scanOther], ['macro', 4 * 60e3, refreshMacro],
+      ['newsev', 30000, () => { st.news = N.summarize(); handleEvents(newsEvents(), false); }],
+      ['stale', 20000, () => { if (st.data && st.data.provider === 'binance' && Date.now() - (st.lastAnalysis || 0) > 30e3) load(); }],
+      ['nstatus', 30000, nativeStatus]];
+    const due = { other: Date.now() - 35e3, macro: Date.now() - 4 * 60e3 + 3000, newsfeed: Date.now(), spot: Date.now(), full: Date.now() };
+    function tick() { const now = Date.now(); for (const [k, ms, fn] of JOBS) { if (now - (due[k] || 0) >= ms - 250) { due[k] = now; try { fn(); } catch (e) { console.warn(k, e); } } } }
+    window.__mgPulse = tick; setInterval(tick, 1000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); pollSpot(); } });
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
   }

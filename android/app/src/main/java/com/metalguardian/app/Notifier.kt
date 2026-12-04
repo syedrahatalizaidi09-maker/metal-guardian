@@ -1,0 +1,81 @@
+package com.metalguardian.app
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import java.util.concurrent.atomic.AtomicInteger
+
+/** Posts phone notifications. Sounds are the phone's own default notification sound (changeable per channel in Android settings). */
+object Notifier {
+    const val CH_LOUD = "mg_loud_v1"     // signals, breakouts, close/extend, news release
+    const val CH_SOFT = "mg_soft_v1"     // sessions, market changes, 15-min news warning
+    const val CH_QUIET = "mg_quiet_v1"   // a loud alert after its sound has finished
+    const val CH_STATUS = "mg_status_v1" // the permanent "monitoring" notification
+    private val ids = AtomicInteger(1000)
+    private val main = Handler(Looper.getMainLooper())
+
+    fun createChannels(ctx: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        val attrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+        nm.createNotificationChannel(NotificationChannel(CH_LOUD, "Trade signals & urgent alerts", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Scalp / ★ signals, breakout, tezi-mandi, close or extend your trade, news release"
+            setSound(sound, attrs); enableVibration(true); vibrationPattern = longArrayOf(0, 500, 200, 500, 200, 700)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        })
+        nm.createNotificationChannel(NotificationChannel(CH_SOFT, "Market updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "Session open/close, market situation changes, level breaks, news in 15 minutes"
+            setSound(sound, attrs); enableVibration(true); vibrationPattern = longArrayOf(0, 250)
+        })
+        nm.createNotificationChannel(NotificationChannel(CH_QUIET, "Alert (sound finished)", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            setSound(null, null); enableVibration(false)
+        })
+        nm.createNotificationChannel(NotificationChannel(CH_STATUS, "Monitoring (always on)", NotificationManager.IMPORTANCE_LOW).apply {
+            setSound(null, null); enableVibration(false); setShowBadge(false)
+        })
+    }
+
+    fun openApp(ctx: Context): PendingIntent = PendingIntent.getActivity(
+        ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    private fun build(ctx: Context, ch: String, title: String, body: String, loud: Boolean) =
+        NotificationCompat.Builder(ctx, ch)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(openApp(ctx))
+            .setAutoCancel(true)
+            .setColor(0xFFE6B85C.toInt())
+            .setCategory(if (loud) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_STATUS)
+            .setPriority(if (loud) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+
+    fun post(ctx: Context, level: String, title: String, body: String, tag: String) {
+        val nmc = NotificationManagerCompat.from(ctx)
+        if (!nmc.areNotificationsEnabled()) return
+        val loud = level == "loud"
+        val id = if (tag.isNotEmpty() && !loud) tag.hashCode() else ids.incrementAndGet()
+        try {
+            val n = build(ctx, if (loud) CH_LOUD else CH_SOFT, title, body, loud).build()
+            if (loud) n.flags = n.flags or android.app.Notification.FLAG_INSISTENT // sound repeats like an alarm…
+            nmc.notify(id, n)
+            if (loud) main.postDelayed({ // …for ~15 s, then the alert stays on screen silently
+                try { nmc.notify(id, build(ctx, CH_QUIET, title, body, false).setOnlyAlertOnce(true).build()) } catch (_: SecurityException) { }
+            }, 15_000)
+        } catch (_: SecurityException) { }
+    }
+}
