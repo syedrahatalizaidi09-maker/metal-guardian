@@ -1,0 +1,82 @@
+package com.metalguardian.app
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.MutableContextWrapper
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.view.ViewGroup
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.widget.FrameLayout
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var box: FrameLayout
+    private var fileCb: ValueCallback<Array<Uri>>? = null
+
+    private val pickFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data)); fileCb = null
+    }
+    private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askBattery() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        box = FrameLayout(this); setContentView(box)
+        WebHolder.activity = this
+        attach(WebHolder.get(this))
+        MonitorService.start(this)
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            askNotif.launch(Manifest.permission.POST_NOTIFICATIONS) else askBattery()
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { val w = WebHolder.web; if (w != null && w.canGoBack()) w.goBack() else moveTaskToBack(true) }
+        })
+    }
+
+    fun attach(w: WebView) {
+        (w.parent as? ViewGroup)?.removeView(w)
+        (w.context as? MutableContextWrapper)?.baseContext = this
+        box.removeAllViews()
+        box.addView(w, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    /** Screen-off alerts need the app excluded from battery optimisation (Doze would cut the internet). */
+    @SuppressLint("BatteryLife")
+    private fun askBattery() {
+        val pm = getSystemService(POWER_SERVICE) as PowerManager
+        if (pm.isIgnoringBatteryOptimizations(packageName) || Prefs.askedBattery(this)) return
+        Prefs.setAskedBattery(this)
+        AlertDialog.Builder(this)
+            .setTitle("Screen band hone par bhi alerts")
+            .setMessage("Agle page par \"Allow\" dabayein, taake phone battery bachane ke liye Metal Guardian ka internet band na kare. Motorola par: Settings → Apps → Metal Guardian → Battery → Unrestricted bhi kar dein.")
+            .setPositiveButton("Theek hai") { _, _ ->
+                try { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
+                catch (_: Exception) { try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) { } }
+            }
+            .setNegativeButton("Baad mein", null).show()
+    }
+
+    fun openChooser(cb: ValueCallback<Array<Uri>>, p: WebChromeClient.FileChooserParams): Boolean {
+        fileCb?.onReceiveValue(null); fileCb = cb
+        return try { pickFile.launch(p.createIntent()); true } catch (_: Exception) { fileCb = null; false }
+    }
+
+    override fun onResume() { super.onResume(); WebHolder.web?.let { it.onResume(); it.resumeTimers() } }
+    // NOTE: no onPause() → the WebView keeps running in the background.
+
+    override fun onDestroy() {
+        WebHolder.web?.let { w -> box.removeView(w); (w.context as? MutableContextWrapper)?.baseContext = applicationContext }
+        if (WebHolder.activity === this) WebHolder.activity = null
+        super.onDestroy()
+    }
+}
