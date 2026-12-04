@@ -96,4 +96,6 @@ object Prefs {
     fun setEnabled(c: Context, v: Boolean) = p(c).edit().putBoolean("enabled", v).apply()
     fun askedBattery(c: Context) = p(c).getBoolean("askedBattery", false)
     fun setAskedBattery(c: Context) = p(c).edit().putBoolean("askedBattery", true).apply()
+    fun askedFsi(c: Context) = p(c).getBoolean("askedFsi", false)
+    fun setAskedFsi(c: Context) = p(c).edit().putBoolean("askedFsi", true).apply()
 }

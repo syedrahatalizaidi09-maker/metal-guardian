@@ -71,7 +71,27 @@ class MainActivity : AppCompatActivity() {
         return try { pickFile.launch(p.createIntent()); true } catch (_: Exception) { fileCb = null; false }
     }
 
-    override fun onResume() { super.onResume(); WebHolder.web?.let { it.onResume(); it.resumeTimers() } }
+    override fun onResume() {
+        super.onResume()
+        Notifier.silenceAll(this) // opening the app stops every ringing alert
+        WebHolder.web?.let { it.onResume(); it.resumeTimers(); it.evaluateJavascript("window.__mgSilence&&window.__mgSilence()", null) }
+        askFullScreen()
+    }
+
+    /** Android 14+: lock-screen alerts need "full screen notifications" permission (asked once). */
+    private fun askFullScreen() {
+        if (Build.VERSION.SDK_INT < 34) return
+        val nm = getSystemService(android.app.NotificationManager::class.java)
+        if (nm.canUseFullScreenIntent() || Prefs.askedFsi(this)) return
+        Prefs.setAskedFsi(this)
+        AlertDialog.Builder(this)
+            .setTitle("Lock screen par alert")
+            .setMessage("Screen band ho to bhi zaroori alert (signal, breakout, trade band karo) poori screen par chamke — is ke liye agle page par Metal Guardian ko ON karein.")
+            .setPositiveButton("Theek hai") { _, _ ->
+                try { startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName"))) } catch (_: Exception) { }
+            }
+            .setNegativeButton("Baad mein", null).show()
+    }
     // NOTE: no onPause() → the WebView keeps running in the background.
 
     override fun onDestroy() {
