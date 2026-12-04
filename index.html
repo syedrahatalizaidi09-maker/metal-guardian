@@ -217,6 +217,29 @@ body{zoom:var(--fz,1)}
 @media(max-width:700px){#hmVerdict{font-size:19px}.hm-grid b{font-size:16px}}
 body:not([data-view=overview]) .tradebar .tblive,body:not([data-view=overview]) .tradebar .reasons,body:not([data-view=overview]) .tradebar #tbSub,body:not([data-view=overview]) .tradebar .tb-r,body:not([data-view=overview]) .tradebar .tb-prog{display:none}
 
+/* V12.1 */
+.btn.sumbig{width:100%;margin:8px 0;padding:12px;font-size:16px;font-weight:700;background:#16304d;border:1px solid var(--blue);color:#d8e8ff;border-radius:12px}
+#toast{cursor:pointer}#toast .tapd{display:block;margin-top:6px;color:var(--gold2);font-weight:700}
+.modal.alarm .mbox{animation:blinkbox .9s infinite}
+@keyframes blinkbox{0%,100%{box-shadow:0 0 0 0 rgba(233,194,122,.0),0 20px 60px #000}50%{box-shadow:0 0 0 8px rgba(233,194,122,.75),0 0 40px rgba(233,194,122,.6)}}
+#opp.alarm .oppside{animation:blinktxt .9s infinite}@keyframes blinktxt{50%{opacity:.35}}
+.tradebar.blink{animation:blinkbox .9s infinite}
+.home{cursor:pointer}.panel.coll:not(.closed){cursor:zoom-in}
+.detail h3{margin:18px 0 6px;color:var(--gold2);font-size:1.15em}.detail h4{margin:10px 0 4px}.detail ul{padding-left:20px;margin:4px 0}.detail li{margin:6px 0}.detail details summary{color:var(--gold);cursor:pointer;margin:6px 0}
+
+/* V12.2 dashboard designs */
+.dashpick{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:13px;color:var(--muted)}.dashpick .chip.on{border-color:var(--gold);color:var(--gold2)}
+.dashtabs,.duo,.newscard{display:none}
+body.dash-B .dashtabs{display:flex;position:sticky;top:0;z-index:20;gap:6px;background:var(--bg);padding:6px 0;margin-bottom:8px}
+.dashtabs button{flex:1;border:1px solid var(--edge2);background:var(--panel);color:var(--muted);border-radius:12px;padding:10px 4px;font-weight:700;font-size:14px}.dashtabs button.on{background:#1d2f48;color:var(--gold2);border-color:var(--gold)}
+body.dash-B #v-overview > section:not([data-tabon]){display:none!important}
+body.dash-B #v-overview > section.newscard[data-tabon]{display:block}
+body.dash-C .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.duo-m{border-radius:16px;padding:12px;border:2px solid var(--edge2);background:var(--panel);cursor:pointer}.duo-m.m-XAU{border-color:var(--au);background:linear-gradient(160deg,var(--au2),var(--panel) 75%)}.duo-m.m-XAG{border-color:var(--ag);background:linear-gradient(160deg,var(--ag2),var(--panel) 75%)}
+.duo-m.cur{box-shadow:0 0 0 3px #fff3}.duo-m .px{font-size:22px;font-weight:800;margin:6px 0 2px}.duo-m .rg{font-size:14px;font-weight:700}.duo-m small{display:block;color:#c9d6e6;font-size:12.5px;margin-top:4px}.duo-m .act{margin-top:6px;font-size:13px;font-weight:800;color:var(--green)}
+body.dash-C #homeCard .hm-top{display:none}
+body.dash-B #v-overview > div:not([data-tabon]):not(.dashpick):not(.dashtabs){display:none!important}
+
 </style>
 </head>
 <body>
@@ -255,11 +278,15 @@ body:not([data-view=overview]) .tradebar .tblive,body:not([data-view=overview]) 
 <div class="tradebar" id="tbar"><div class="tb-l"><small class="kick" id="tbKick">MY TRADE · MONITORING</small><b id="tbHead">—</b>
   <div class="tb-money"><div class="tb-pl" id="tbPl">—</div><div class="tb-prog"><div class="bar"><i id="tbBar"></i><em id="tbMark1"></em></div><small id="tbPts">—</small></div></div>
   <p class="tbadv" id="tbAdvice"></p><ul class="tblive" id="tbLive"></ul><p id="tbSub" class="muted">—</p><ul class="reasons" id="tbWhy"></ul></div>
-  <div class="tb-r"><button class="btn take" id="tbExt" style="display:none">Apply new TP</button><button class="btn ghost" id="tbShot">📷 MT5 screenshot</button><button class="btn ghost" id="tbEdit">Edit SL/TP</button><button class="btn gold" id="tbClose">Close trade / stop monitoring</button></div></div>
+  <div class="tb-r"><button class="btn take" id="tbExt" style="display:none">Apply new TP</button><button class="btn sumbig" id="tbSum">📋 Poori summary</button><button class="btn ghost" id="tbShot">📷 MT5 screenshot</button><button class="btn ghost" id="tbEdit">Edit SL/TP</button><button class="btn gold" id="tbClose">Close trade / stop monitoring</button></div></div>
 
 <div class="content">
 <!-- ============ OVERVIEW ============ -->
 <section class="page active" id="v-overview">
+  <div class="dashpick" id="dashPick"><span>Dashboard design:</span><button class="chip" data-dash="A">A · Cards</button><button class="chip" data-dash="B">B · Tabs</button><button class="chip" data-dash="C">C · Dono metals</button></div>
+  <div class="dashtabs" id="dashTabs"><button data-tab="now" class="on">📡 Abhi</button><button data-tab="sig">⚡ Signals</button><button data-tab="news">📰 News</button><button data-tab="more">📋 Tafseel</button></div>
+  <section class="duo" id="duoCard"><div class="duo-m" data-duo="XAU"></div><div class="duo-m" data-duo="XAG"></div></section>
+  <section class="panel newscard" id="newsCard"><div class="phead"><div><small class="kick">AAJ · USD → GOLD</small><h2>📰 Zaroori news</h2></div></div><div id="newsCardBody" class="detail"></div></section>
   <section class="panel home" id="homeCard">
     <div class="hm-top"><span class="mtag" id="hmMetal">GOLD</span><span class="pill" id="hmPill">—</span></div>
     <h2 id="hmVerdict">Market padh rahe hain…</h2>
@@ -561,6 +588,7 @@ body:not([data-view=overview]) .tradebar .tblive,body:not([data-view=overview]) 
   <p id="oppSub" class="muted"></p>
   <details class="oppmore"><summary>Kyun? Poori tafseel ▾</summary><ul class="reasons" id="oppWhy"></ul>
   <div class="gate"><b>CONFIRM BEFORE ACTING</b><p>Success % test se hai, guarantee nahi. PMEX price, spread aur news check karein. Ek trade mein max 0.5–1% risk.</p></div></details>
+  <button class="btn sumbig" id="oppSum">📋 Poori summary — abhi ki haalat, aage market, news</button>
   <div class="row"><button class="btn take" id="oppTake">✅ Maine ye trade li</button><button class="btn gold" id="oppGo">Chart dekhein</button><button class="btn ghost" id="oppX">Band karein</button></div></div></div>
 <div class="reader" id="reader"><div class="rd-bar"><button class="btn ghost" id="rdBack">← Wapas</button><b id="rdTitle">—</b><span><button class="chip" id="rdDn">A−</button><button class="chip" id="rdUp">A+</button></span></div><div class="rd-body" id="rdBody"></div></div>
 <input type="file" id="tbShotIn" accept="image/*" hidden>
@@ -2136,7 +2164,7 @@ body:not([data-view=overview]) .tradebar .tblive,body:not([data-view=overview]) 
   document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => nav(b.dataset.view)));
   document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); nav(g.dataset.go); } });
   $('menuBtn').addEventListener('click', () => $('side').classList.toggle('open'));
-  const toast = m => { const t = $('toast'); t.innerHTML = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 5000); };
+  const toast = m => { const t = $('toast'); t.innerHTML = m + '<small class="tapd">👆 Tap — poori detail</small>'; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 8000); };
   function setStatus(code, txt, sub) { $('feedStatus').textContent = txt; $('sideStatus').textContent = txt; $('feedAge').textContent = sub || ''; for (const id of ['pulse', 'sideDot']) $(id).className = (id === 'pulse' ? 'pulse ' : 'dot ') + (code === 'ok' ? 'ok' : code === 'bad' ? 'bad' : ''); }
 
   /* ---------------- data loading ---------------- */
@@ -2271,7 +2299,7 @@ body:not([data-view=overview]) .tradebar .tblive,body:not([data-view=overview]) 
     if (!audio || NAT) return; const notes = dir > 0 ? [784, 988, 1175, 1568] : dir < 0 ? [1568, 1175, 988, 784] : [988, 988, 988, 988];
     notes.forEach((f, k) => { const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + k * 0.13; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.45, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12); o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.13); });
   }
-  function alarmStart(dir) { alarmStop(); if (!st.sound) return; const t0 = Date.now(); melody(dir); st.alarmT = setInterval(() => { if (Date.now() - t0 > 180e3) return alarmStop(); melody(dir); if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 120, 300]); }, 3500); $('opp').classList.add('alarm'); }
+  function alarmStart(dir) { alarmStop(); $('opp').classList.add('alarm'); if (!st.sound) return; const t0 = Date.now(); melody(dir); st.alarmT = setInterval(() => { if (Date.now() - t0 > 180e3) return alarmStop(); melody(dir); if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 120, 300]); }, 3500); $('opp').classList.add('alarm'); }
   function alarmStop() { if (st.alarmT) clearInterval(st.alarmT); st.alarmT = null; $('opp').classList.remove('alarm'); }
   function tone(dir, sev) {
     if (!audio || NAT) return; const seq = dir > 0 ? [523, 659] : dir < 0 ? [659, 523] : [700, 700]; const n = sev >= 3 ? 2 : 1; // soft ping (alarms are separate)
@@ -2357,7 +2385,7 @@ body:not([data-view=overview]) .tradebar .tblive,body:not([data-view=overview]) 
       $('oppLv').innerHTML = `<div class="e"><small>Entry · ${pmx}</small><b>${fx(p.entry, dp)}</b>${pm(p.entry)}</div><div class="sl"><small>Stop-loss</small><b>${fx(p.stop, dp)}</b><em>${dist(p.stop)} risk</em></div><div class="tp"><small>TP1 (50% band)</small><b>${fx(p.t1, dp)}</b><em>+${dist(p.t1)}</em></div>${isNum(p.t2) ? `<div class="tp"><small>TP2 (baqi)</small><b>${fx(p.t2, dp)}</b><em>+${dist(p.t2)}</em></div>` : ''}${p.validUntil || /valid till/.test(p.sub || '') ? '' : ''}`; }
     const pr = /^(quality|zone)$/.test(kind) ? { ok: !!p.good, label: p.badge || 'TESTED SETUP', text: '' } : proofOf(kind === 'scalp' ? 'scalp' : 'swing'); $('oppProof').textContent = pr.label; $('oppProof').className = 'unproven' + (pr.ok ? ' ok' : '');
     $('oppWhy').innerHTML = p.reasons.map(r => `<li>${esc(r)}</li>`).join('') + (pr.ok || /^(quality|zone)$/.test(kind) ? '' : `<li class="warn">Not yet proven: ${esc(pr.text)}. Practise on paper or use the smallest size.</li>`);
-    st.oppPlan = { sym, kind: kind || 'swing', side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2, holdH: p.holdH, sigKey: p.sigKey, timeStop: p.timeStop || null, pWin: p.pWin, comp: an.composite, conf: an.confidence };
+    st.oppFull = { reasons: p.reasons, badge: p.badge, sub: p.sub }; st.oppPlan = { sym, kind: kind || 'swing', side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2, holdH: p.holdH, sigKey: p.sigKey, timeStop: p.timeStop || null, pWin: p.pWin, comp: an.composite, conf: an.confidence };
     $('opp').dataset.sym = sym; $('opp').classList.add('show');
     const item = { key: `OPP:${sym}:${p.side}:${Date.now()}`, type: kind === 'scalp' ? 'SCALP_OPPORTUNITY' : 'OPPORTUNITY', dir: p.side === 'BUY' ? 1 : -1, sev: 3, tf: 'PLAN', t: Date.now(), text: `${p.side} ${nm} ${fx(p.pWin * 100, 0)}% success · entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · T1 ${fx(p.t1, dp)}`, sym, at: Date.now(), price: an.price, plan: { side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2, rr: p.rr, pWin: p.pWin, ev: p.ev, trigger: p.trigger, timeStop: p.timeStop || null, reasons: p.reasons }, comp: an.composite, conf: an.confidence, align: an.alignment, pmex: !!(st.pmMode && st.offNow) };
     if (!isTest) { st.log.unshift(item); LS.set('log', st.log.slice(0, 300)); renderFeed(); inboxAdd('loud', sym, p.title || `${p.side} ${nm}`, `${p.side} ${nm} · Entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · TP1 ${fx(p.t1, dp)} · TP2 ${fx(p.t2, dp)}\n• ${(p.reasons || []).slice(0, 4).join('\n• ')}`); }
@@ -2774,7 +2802,7 @@ body:not([data-view=overview]) .tradebar .tblive,body:not([data-view=overview]) 
     st.log.unshift(item); LS.set('log', st.log.slice(0, 300)); renderFeed();
     st.tbWhy = { title, body, why, level, t: Date.now() }; inboxAdd('loud', tr.sym, `${level === 'good' ? '✅' : '⚠️'} ${nmOf(tr.sym)} ${tr.side} trade: ${title}`, body + (why && why.length ? '\n• ' + why.slice(0, 4).join('\n• ') : ''));
     toast(`<b>${esc(title)}</b><br>${esc(body)}`);
-    tbAlarm(level === 'good' ? 1 : -1, level === 'bad' ? 120e3 : 20e3);
+    tbAlarm(level === 'good' ? 1 : -1, level === 'bad' ? 120e3 : 20e3); $('tbar').classList.add('blink'); st.tbBlink = true;
     if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([400, 150, 400, 150, 400]);
     if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(`${level === 'good' ? '✅' : '⚠️'} ${nmOf(tr.sym)} ${tr.side}: ${title}`, { body: body + (why && why.length ? '\n' + why.slice(0, 3).join('\n') : ''), icon: 'icon-192.png', tag: 'mytrade', requireInteraction: true, renotify: true }); } catch { } }
     if (st.voice && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(`${nmOf(tr.sym)} trade. ${title}`));
@@ -2850,7 +2878,7 @@ body:not([data-view=overview]) .tradebar .tblive,body:not([data-view=overview]) 
     const w = st.tbWhy && Date.now() - st.tbWhy.t < 30 * 60e3 ? st.tbWhy : null;
     $('tbWhy').innerHTML = w ? `<li><b>${esc(w.title)}</b> (${pkt(w.t)}) — ${esc(w.body)}</li>` + (w.why || []).map(x => `<li>${esc(x)}</li>`).join('') : '';
     $('tbExt').style.display = tr.extOffer ? '' : 'none'; if (tr.extOffer) $('tbExt').textContent = `Naya TP lagayein ${fx(tr.extOffer.t2, dp)}`;
-    bar.className = 'tradebar on m-' + tr.sym + ' ' + (isNum(r) ? (r <= -0.5 ? 'bad' : r < -0.15 ? 'warn' : r > 0.3 ? 'good' : '') : '');
+    bar.className = 'tradebar on m-' + tr.sym + (st.tbBlink ? ' blink' : '') + ' ' + (isNum(r) ? (r <= -0.5 ? 'bad' : r < -0.15 ? 'warn' : r > 0.3 ? 'good' : '') : '');
   }
   $('tbExt').addEventListener('click', () => { const tr = st.myTrade; if (!tr || !tr.extOffer) return; const o = tr.extOffer, dp = dpOf(tr.sym); tr.t2 = o.t2; tr.stop = o.stop; tr.effStop = o.stop; tr.fired.be = tr.fired.be || Date.now(); delete tr.fired.t2; delete tr.fired.adv_CLOSE_T2; tr.extOffer = null; tradeNote('EXTEND', `TP extended to ${fx(o.t2, dp)}, stop ${fx(o.stop, dp)}`); LS.set('mytrade', tr); tbAlarmStop(); toast(`✅ Naya TP ${fx(o.t2, dp)} · stop ${fx(o.stop, dp)} — MT5 mein bhi badlein`); renderTradeBar(); });
   $('tbEdit').addEventListener('click', () => { const tr = st.myTrade; if (!tr) return; st.takePre = { ...tr }; $('take').dataset.kind = tr.kind; $('takeTitle').textContent = `Edit ${tr.side} trade`;
@@ -3091,11 +3119,12 @@ RULES (strict):
     el.innerHTML = xs.map((s, i) => { const dp = dpOf(s.sym), [stt, cls] = sigStatus(s);
       return `<div class="sigrow m-${s.sym}${s.off ? ' off' : ''}" data-sig="${i}"><span class="mtag m-${s.sym}">${MN(s.sym)}</span><span><b class="sd ${s.side === 'BUY' ? 'buy' : 'sell'}">${s.side === 'BUY' ? '▲ BUY' : '▼ SELL'}</b> <small class="muted">${pkt(s.t)} · ${esc(s.kindTxt || '')}</small></span><span class="stt ${cls}">${esc(stt)}</span>
       <div class="lv"><b>Entry ${fx(s.entry, dp)}</b><b class="bad">SL ${fx(s.stop, dp)}</b><b class="good">TP1 ${fx(s.t1, dp)}</b>${isNum(s.t2) ? `<b class="good">TP2 ${fx(s.t2, dp)}</b>` : ''}</div>
-      <div class="acts"><button class="btn ghost" data-sa="open">Kholein</button>${cls === 'act' ? `<button class="btn take" data-sa="take">Maine li</button>` : ''}${s.off ? `<button class="btn ghost" data-sa="on">Dobara ON</button>` : `<button class="btn ghost" data-sa="off">Off</button>`}</div></div>`; }).join('');
+      <div class="acts"><button class="btn ghost" data-sa="open">Kholein</button><button class="btn ghost" data-sa="sum">📋 Summary</button>${cls === 'act' ? `<button class="btn take" data-sa="take">Maine li</button>` : ''}${s.off ? `<button class="btn ghost" data-sa="on">Dobara ON</button>` : `<button class="btn ghost" data-sa="off">Off</button>`}</div></div>`; }).join('');
   }
   $('sigList').addEventListener('click', e => {
     const row = e.target.closest('[data-sig]'); if (!row) return; const xs = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3), s = xs[+row.dataset.sig]; if (!s) return; const a = e.target.dataset.sa || 'open';
     if (a === 'off' || a === 'on') { s.off = a === 'off'; LS.set('sigs', st.sigs); renderSignals(); toast(s.off ? `${MN(s.sym)} ${s.side} signal OFF — is par mazeed popup/alarm nahi aayega` : 'Signal dobara ON'); return; }
+    if (a === 'sum') return openDetail(s.sym, { kind: 'signal', p: { ...s.plan, side: s.side, entry: s.entry, stop: s.stop, t1: s.t1, t2: s.t2 } }, `📋 ${MN(s.sym)} ${s.side} signal — poori detail`);
     if (a === 'take') return openTake({ sym: s.sym, kind: s.kind, side: s.side, entry: s.entry, stop: s.stop, t1: s.t1, t2: s.t2, sigKey: s.sigKey, timeStop: s.timeStop });
     if (s.plan) showOpp({ dp: dpOf(s.sym), price: s.entry, plan: s.plan }, s.sym, true, s.kind);
   });
@@ -3132,6 +3161,7 @@ RULES (strict):
       const b = document.createElement('button'); b.className = 'xbtn'; b.textContent = '⤢'; b.title = 'Bada karke parhein';
       b.addEventListener('click', e => { e.stopPropagation(); openReader(p.id); });
       (h || p).appendChild(b);
+      if (!keep.has(p.id) && !p.classList.contains('chart-panel') && !p.querySelector('canvas')) p.addEventListener('click', e => { if (e.target.closest('button,a,input,select,textarea,label,summary,.phead,[data-sig]')) return; openReader(p.id); });
       if (keep.has(p.id) || !h || p.closest('#v-ai') || p.parentElement.id === 'rdBody' || h.parentElement !== p) return;
       p.classList.add('coll'); if (closed.includes(p.id)) p.classList.add('closed');
       h.addEventListener('click', e => { if (e.target.closest('button,select,input,a,label')) return; p.classList.toggle('closed'); const c = [...document.querySelectorAll('.panel.coll.closed')].map(x => x.id); LS.set('closedP', c); });
@@ -3149,6 +3179,61 @@ RULES (strict):
   $('rdBack').addEventListener('click', () => closeReader()); $('rdUp').addEventListener('click', () => setRz(RZ + 0.15)); $('rdDn').addEventListener('click', () => setRz(RZ - 0.15));
   $('aiMsgs').addEventListener('click', e => { const m = e.target.closest('.aim'); if (m && !e.target.closest('img')) openReader(null, `<div class="aim">${m.innerHTML}</div>`, 'AI Analyst ka jawab'); });
   $('inboxList') && $('inboxList').addEventListener('click', e => { const m = e.target.closest('.ib'); if (m) openReader(null, m.outerHTML, 'Alert'); });
+  /* ---- 📋 detail summary for a signal / trade / metal (opens big, scrollable) ---- */
+  function detailHTML(sym, focus) {
+    const dp = dpOf(sym), nm = nmOf(sym), mk = st.mk[sym], cp = curPrice(sym), px = cp && cp.price, now = Date.now(), L = [], k = kOf(sym);
+    const sec = (t, b) => L.push(`<h3>${t}</h3>${b}`), li = xs => `<ul>${xs.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`, P = v => sym === 'XAU' ? `$${fx(v, 2)}` : `${fx(v * 100, 0)} cents`;
+    const tr = st.myTrade && st.myTrade.sym === sym ? st.myTrade : null;
+    if (focus && focus.kind === 'signal' && focus.p) { const p = focus.p, d = p.side === 'BUY' ? 1 : -1, late = isNum(px) ? (px - p.entry) * d : 0;
+      sec(`🎯 Ye signal: ${p.side} ${nm}`, li([`<b>Entry ${fx(p.entry, dp)}</b> · SL <b class="bad">${fx(p.stop, dp)}</b> (${P(Math.abs(p.entry - p.stop))} risk) · TP1 <b class="good">${fx(p.t1, dp)}</b> (+${P(Math.abs(p.t1 - p.entry))})${isNum(p.t2) ? ` · TP2 <b class="good">${fx(p.t2, dp)}</b> (+${P(Math.abs(p.t2 - p.entry))})` : ''}`,
+        isNum(px) ? `Abhi qeemat ${fx(px, dp)} — entry se ${late >= 0 ? P(late) + ' aage (favour mein)' : P(-late) + ' peeche'}${late > 4 * k ? ' ⚠️ entry late ho chuki' : ''}` : '',
+        p.badge ? `Test ka nateeja: ${esc(p.badge)}` : '', mk ? (mk.ms.trend === d ? '✅ Signal bare rujhaan ke saath hai' : '⚠️ Signal bare rujhaan ke khilaf hai') : '', p.sub ? esc(p.sub) : '', `💰 ${esc(riskLine(sym, Math.abs(p.entry - p.stop)))}`,
+        'Plan: TP1 par 50% band + stop entry par · baqi TP2 tak · momentum ho to app TP barhane ka popup degi']) + (p.reasons && p.reasons.length ? `<details><summary>Signal ki wajahein</summary>${li(p.reasons.map(esc))}</details>` : '')); }
+    if (tr) { const d = tr.side === 'BUY' ? 1 : -1, u = isNum(px) ? (px - tr.entry) * d : NaN, pkr = u * (tr.oz || ozDef(sym)) * (tr.lots || 1) * acct().fx, tg = tr.fired.t1 && tr.t2 ? tr.t2 : tr.t1 || tr.t2;
+      sec(`📌 Aap ki ${tr.side} ${nm} trade`, li([isNum(u) ? `<b class="${u >= 0 ? 'good' : 'bad'}">${u >= 0 ? '+' : '−'} Rs ${Math.abs(Math.round(pkr)).toLocaleString()} ${u >= 0 ? 'profit' : 'loss'}</b> · ${u >= 0 ? '+' : '−'}${P(Math.abs(u))} · ${isNum(tr.lastR) ? fx(tr.lastR, 2) + 'R' : ''}` : '',
+        `Entry ${fx(tr.entry, dp)} → abhi ${fx(px, dp)} · SL ${fx(tr.effStop ?? tr.stop, dp)} (${isNum(px) ? P(Math.abs(px - (tr.effStop ?? tr.stop))) : '—'} door)`,
+        tg && isNum(px) ? `Target ${fx(tg, dp)} tak ${P(Math.abs(tg - px))} baqi${mk ? ((tg - mk.ms.exp1h.lo) * (tg - mk.ms.exp1h.hi) <= 0 ? ' — agle 1 ghante ki aam range ke andar' : ' — agle 1 ghante ki aam range se bahar, waqt lag sakta hai') : ''}` : '',
+        tr.advice ? `👉 <b>${esc(tr.advice.t)}</b>` : '', mk ? (mk.ms.trend === d ? '✅ Bara rujhaan aap ke saath' : '⚠️ Bara rujhaan aap ke khilaf — stop ka khayal rakhein') : '', `${Math.round((now - tr.t) / 60e3)} min se khuli · best ${fx(tr.peakR || 0, 2)}R · worst ${fx(tr.worstR || 0, 2)}R`])); }
+    if (mk) { const ms = mk.ms, sc = mk.sc, ss = E.sessions(), on = ss.list.filter(x => x.open);
+      sec('📡 Abhi ki haalat', li([`<b>${esc(REG[ms.regime][2])}</b>`, esc(ms.txt), `Qeemat ${fx(ms.price, dp)} ${st.pmMode && activeOffset(sym) ? '(PMEX)' : '(Binance — PMEX calibrate karein)'} · 15 min: ${ms.d15 >= 0 ? '+' : ''}${fx(ms.d15, dp)} · 1 ghanta: ${ms.d60 >= 0 ? '+' : ''}${fx(ms.d60, dp)}`,
+        `Bara rujhaan (1h): ${ms.trend > 0 ? '<b class="good">UPAR</b>' : '<b class="bad">NEECHE</b>'}`, `Session: ${on.length ? on.map(x => `${x.name} (${Math.floor(x.minsToClose / 60)}h ${x.minsToClose % 60}m baqi)`).join(' + ') : 'koi bara session nahi'} — ${esc(ss.activity)}`]));
+      sec('🔮 Aage market', li([`Agla 1 ghanta (aam range): <b>${fx(ms.exp1h.lo, dp)} – ${fx(ms.exp1h.hi, dp)}</b>`, `Agle 4 ghante: <b>${fx(ms.exp4h.lo, dp)} – ${fx(ms.exp4h.hi, dp)}</b>`, `Jhukaav: ${ms.trend > 0 ? 'upar' : 'neeche'} ki taraf (rujhaan ki wajah se — pakka nahi)`,
+        sc && sc.R ? `Upar rukawat: <b>${fx(sc.R.lo, dp)}</b> (${esc(sc.R.names.join('/'))})` : '', sc && sc.S ? `Neeche sahara: <b>${fx(sc.S.hi, dp)}</b> (${esc(sc.S.names.join('/'))})` : '']) + `<h4>Agar–to plan</h4>${li(planLines(sym, sc, ms).map(esc))}`); }
+    const cal = (N.state.calendar || []).filter(e => e.impact === 'High' && e.t > now - 3 * 3600e3 && e.t < now + 24 * 3600e3), hl = (N.state.headlines || []).filter(h => now - (h.t || 0) < 6 * 3600e3).slice(0, 4), nb = newsBlock(now, 30);
+    sec('📰 Zaroori news', (nb ? `<p class="bad"><b>⚠️ Abhi news ka waqt: ${esc(nb)}</b></p>` : '') + li([...cal.map(e => `<b>${pkt(e.t)}</b> ${esc(e.title)}${e.forecast ? ` · forecast ${esc(e.forecast)}` : ''}${e.actual ? ` · <b>actual ${esc(e.actual)}</b>` : ''} — ${esc(newsVerdict(e) || usdGuide(e.title))}${e.t < now ? ' (ho chuki)' : ''}`), ...hl.map(h => `🗞️ ${pkt(h.t)} ${esc(h.title)}`)]) + (cal.length || hl.length ? '' : '<p>Agle 24 ghante mein koi bari US news nahi.</p>'));
+    sec('⚠️ Risk', '<p>Har trade mein stop zaroor; ek trade mein account ka 0.5–1% se zyada risk na lein. Bari news se 30 min pehle/baad nayi entry na lein. Ye andaze hain, guarantee nahi.</p>');
+    return L.join('');
+  }
+  function openDetail(sym, focus, title) { openReader(null, `<div class="detail">${detailHTML(sym, focus)}</div>`, title || `📋 ${nmOf(sym)} — poori detail`); }
+  $('toast').addEventListener('click', () => { $('toast').classList.remove('show'); openDetail(st.myTrade && st.tbBlink ? st.myTrade.sym : st.sym, st.myTrade && st.tbBlink ? { kind: 'trade' } : null); });
+  $('oppSum').addEventListener('click', () => { alarmStop(); const sym = $('opp').dataset.sym || st.sym; openDetail(sym, { kind: 'signal', p: st.oppPlan ? { ...st.oppPlan, ...(st.oppFull || {}) } : null }, `📋 ${nmOf(sym)} signal — poori detail`); });
+  $('tbSum').addEventListener('click', () => { const tr = st.myTrade; if (tr) openDetail(tr.sym, { kind: 'trade' }, `📋 Meri ${tr.side} ${nmOf(tr.sym)} trade — poori detail`); });
+  $('homeCard').addEventListener('click', e => { if (e.target.closest('button,a')) return; openDetail(st.sym, null); });
+  $('sumBtn').addEventListener('click', e => { e.stopImmediatePropagation(); const s = buildSummary(); openReader(null, `<div class="detail">${detailHTML(st.sym, st.myTrade && st.myTrade.sym === st.sym ? { kind: 'trade' } : null)}<hr><h3>${esc(s.title)}</h3>${s.html}</div>`, `📋 ${nmOf(st.sym)} — summary`); }, true);
+  /* ---- dashboard designs: A cards · B tabs · C both metals ---- */
+  let DASH = LS.get('dash', 'A'), TAB = 'now';
+  const TABMAP = { now: ['homeCard', 'mkPanel'], sig: ['sigCol', 'qPanel'], news: ['newsCard'], more: null };
+  function applyDash() {
+    document.body.classList.remove('dash-A', 'dash-B', 'dash-C'); document.body.classList.add('dash-' + DASH);
+    document.querySelectorAll('[data-dash]').forEach(b => b.classList.toggle('on', b.dataset.dash === DASH));
+    document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB));
+    const want = TABMAP[TAB], kids = [...document.querySelectorAll('#v-overview > section, #v-overview > div')].filter(x => !['dashPick', 'dashTabs', 'duoCard'].includes(x.id));
+    kids.forEach(x => { if (DASH === 'B' && (want ? want.includes(x.id) : !['homeCard', 'sigCol', 'qPanel', 'mkPanel', 'newsCard'].includes(x.id))) x.dataset.tabon = '1'; else delete x.dataset.tabon; });
+    renderDuo(); renderNewsCard();
+  }
+  document.querySelectorAll('[data-dash]').forEach(b => b.addEventListener('click', () => { DASH = b.dataset.dash; LS.set('dash', DASH); applyDash(); }));
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { TAB = b.dataset.tab; applyDash(); window.scrollTo({ top: 0 }); }));
+  function renderDuo() {
+    if (DASH !== 'C') return;
+    document.querySelectorAll('[data-duo]').forEach(el => { const sym = el.dataset.duo, mk = st.mk[sym], cp = curPrice(sym), dp = dpOf(sym), a = st.zoneAct[sym], q = st.sigs.find(x => x.sym === sym && sigStatus(x)[1] === 'act');
+      el.className = 'duo-m m-' + sym + (st.sym === sym ? ' cur' : '');
+      el.innerHTML = `<span class="mtag m-${sym}">${MN(sym)}</span><div class="px">${cp && isNum(cp.price) ? fx(cp.price, dp) : '…'}</div><div class="rg ${mk && /UP|TEZI/.test(mk.ms.regime) ? 'good' : mk && /DOWN|MANDI/.test(mk.ms.regime) ? 'bad' : ''}">${mk ? esc(REG[mk.ms.regime][0]) : '—'}</div>${mk ? `<small>1 ghanta: ${fx(mk.ms.exp1h.lo, dp)}–${fx(mk.ms.exp1h.hi, dp)}</small><small>15 min: ${mk.ms.d15 >= 0 ? '+' : ''}${fx(mk.ms.d15, dp)}</small>` : ''}${q ? `<div class="act">⚡ ${q.side} signal ACTIVE</div>` : '<small>Koi active signal nahi</small>'}`; });
+  }
+  document.querySelectorAll('[data-duo]').forEach(el => el.addEventListener('click', () => { const b = document.querySelector(`.metal[data-sym=${el.dataset.duo}]`); if (b && st.sym !== el.dataset.duo) b.click(); }));
+  function renderNewsCard() {
+    if (!(DASH === 'B' && TAB === 'news')) return; const now = Date.now(), cal = (N.state.calendar || []).filter(e => /High|Medium/.test(e.impact) && e.t > now - 6 * 3600e3 && e.t < now + 36 * 3600e3), hl = (N.state.headlines || []).slice(0, 8);
+    $('newsCardBody').innerHTML = `<h3>Calendar (PKT)</h3><ul>${cal.map(e => `<li><b>${pkt(e.t)}</b> ${esc(e.title)}${e.impact === 'High' ? ' <b class="bad">BARI</b>' : ''}${e.forecast ? ` · forecast ${esc(e.forecast)}` : ''}${e.actual ? ` · <b>actual ${esc(e.actual)}</b>` : ''}<br><small>${esc(newsVerdict(e) || usdGuide(e.title))}</small></li>`).join('') || '<li>Koi bari news nahi</li>'}</ul><h3>Headlines</h3><ul>${hl.map(h => `<li>${h.t ? pkt(h.t) + ' · ' : ''}${esc(h.title)}</li>`).join('')}</ul>`;
+  }
   /* ---- phone BACK button closes the top window / returns to the dashboard ---- */
   const OVL = ['reader', 'opp', 'take', 'tclose'];
   const topOpen = () => OVL.find(id => $(id) && $(id).classList.contains('show'));
@@ -3402,7 +3487,7 @@ RULES (strict):
     else if (d) renderTop();
     if (d && d.provider === 'binance') liveDetect();
     monitorTrade(); checkSessions(); newsWatch();
-    if (st.view === 'overview') { renderMarket(); renderHome(); if (Date.now() - (st.sigR || 0) > 10e3) { st.sigR = Date.now(); renderSignals(); } }
+    if (st.view === 'overview') { renderMarket(); renderHome(); renderDuo(); renderNewsCard(); if (Date.now() - (st.sigR || 0) > 10e3) { st.sigR = Date.now(); renderSignals(); } }
     if (st.view === 'flow' && d) renderFlow();
   }
   /* ---- V11.3: Android app bridge (MGAndroid). Browser Notifications → phone notifications with the phone's own sounds ---- */
@@ -3435,9 +3520,9 @@ RULES (strict):
     const due = { other: Date.now() - 35e3, macro: Date.now() - 4 * 60e3 + 3000, newsfeed: Date.now(), spot: Date.now(), full: Date.now() };
     function tick() { const now = Date.now(); for (const [k, ms, fn] of JOBS) { if (now - (due[k] || 0) >= ms - 250) { due[k] = now; try { fn(); } catch (e) { console.warn(k, e); } } } }
     window.__mgPulse = tick; setInterval(tick, 1000);
-    window.__mgSilence = () => { try { alarmStop(); tbAlarmStop(); } catch { } };
+    window.__mgSilence = () => { try { alarmStop(); tbAlarmStop(); st.tbBlink = false; $('tbar').classList.remove('blink'); } catch { } };
     document.addEventListener('pointerdown', window.__mgSilence, true);
-    renderInboxBadge(); setupPanels(); renderSignals();
+    renderInboxBadge(); setupPanels(); renderSignals(); applyDash();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { window.__mgSilence(); load(); pollSpot(); } });
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
   }
