@@ -253,6 +253,14 @@ body.dash-B #v-overview > div:not([data-tabon]):not(.dashpick):not(.dashtabs){di
 .aim h4{margin:10px 0 4px;color:var(--gold2);font-size:1.02em}.aim h4:first-child{margin-top:0}.aim .bul{padding-left:6px;margin:3px 0}.aim .sp{height:6px}.aim .aimodel{display:block;margin-top:6px;font-size:11px}
 .dots{display:inline-flex;gap:4px;margin-right:6px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}@keyframes dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
 
+/* quick strip */
+.qstrip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.qstrip::-webkit-scrollbar{display:none}
+.qc{flex:0 0 auto;border:1px solid var(--edge2);background:var(--panel);color:var(--text);border-radius:20px;padding:7px 12px;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:6px}
+.qc.sess{border-color:#2c8a5e}.qc.hot{border-color:var(--green);color:var(--green);animation:blinktxt 1.2s infinite}
+.qc .live{width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 0 #ef444499;animation:livep 1.4s infinite}@keyframes livep{0%{box-shadow:0 0 0 0 #ef444499}70%{box-shadow:0 0 0 8px #ef444400}100%{box-shadow:0 0 0 0 #ef444400}}
+.home #hmVerdict{font-size:18px;margin:8px 0}.home .hm-grid>div{padding:8px 10px}
+body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .home{padding:10px 12px}body.dash-C .hm-grid{grid-template-columns:1fr}
+
 </style>
 </head>
 <body>
@@ -298,6 +306,7 @@ body.dash-B #v-overview > div:not([data-tabon]):not(.dashpick):not(.dashtabs){di
 <section class="page active" id="v-overview">
   <div class="dashpick" id="dashPick"><span>Dashboard design:</span><button class="chip" data-dash="A">A · Cards</button><button class="chip" data-dash="B">B · Tabs</button><button class="chip" data-dash="C">C · Dono metals</button></div>
   <div class="dashtabs" id="dashTabs"><button data-tab="now" class="on">📡 Now</button><button data-tab="sig">⚡ Signals</button><button data-tab="news">📰 News</button><button data-tab="more">📋 Details</button></div>
+  <div class="qstrip" id="qStrip"></div>
   <section class="duo" id="duoCard"><div class="duo-m" data-duo="XAU"></div><div class="duo-m" data-duo="XAG"></div></section>
   <section class="panel newscard" id="newsCard"><div class="phead"><div><small class="kick">AAJ · USD → GOLD</small><h2>📰 Zaroori news</h2></div></div><div id="newsCardBody" class="detail"></div></section>
   <section class="panel home" id="homeCard">
@@ -3135,7 +3144,7 @@ RULES (strict):
     return [`ACTIVE${s.validUntil ? ' · ' + Math.max(0, Math.round((s.validUntil - now) / 60e3)) + ' min baqi' : ''}`, 'act'];
   }
   function renderSignals() {
-    const el = $('sigList'); if (!el) return; const xs = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3).slice(0, 10);
+    const el = $('sigList'); if (!el) return; const xs = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3).slice(0, 4);
     $('sigN').textContent = xs.length ? `${xs.filter(x => sigStatus(x)[1] === 'act').length} active · ${xs.length} aaj` : '0 aaj';
     if (!xs.length) { el.innerHTML = '<p class="hint">Abhi tak koi signal nahi. Signal aate hi yahan dikhega, saath popup + alarm.</p>'; return; }
     el.innerHTML = xs.map((s, i) => { const dp = dpOf(s.sym), [stt, cls] = sigStatus(s);
@@ -3167,13 +3176,11 @@ RULES (strict):
     else if (sym === 'XAG') todo = 'Silver par zone scalp nahi (test mein ghaata) — sirf ★ signals ka popup aayega. Intezar karein.';
     else { const vp = mk.map ? mk.map.levels.filter(l => l.vp) : [], lv = ms.trend > 0 ? vp.filter(l => l.p < ms.price).sort((x, y) => y.p - x.p)[0] : vp.filter(l => l.p > ms.price).sort((x, y) => x.p - y.p)[0];
       todo = lv && Math.abs(lv.p - ms.price) <= Math.max(2 * ms.atr1h, 25 * k) ? `Intezar: price <b>${fx(lv.p, dp)}</b> (${esc(lv.k)}, ${usd(sym, Math.abs(lv.p - ms.price))} door) par aa kar mude to <b>${ms.trend > 0 ? 'BUY' : 'SELL'}</b> scalp — popup khud aayega.` : 'Abhi koi setup qareeb nahi — chase na karein, intezar karein. Signal aate hi popup + alarm.'; }
-    const lean = ms.trend > 0 ? 'upar ki taraf jhukaav' : 'neeche ki taraf jhukaav', box = (t, b, p, w) => `<div${w ? ' class="wide"' : ''}><small>${t}</small><b>${b}</b>${p ? `<p>${p}</p>` : ''}</div>`;
+    const lean = ms.trend > 0 ? 'upar ki taraf jhukaav' : 'neeche ki taraf jhukaav', box = (t, b, p, w) => `<div class="${w ? 'wide' : 'hb-sm'}"><small>${t}</small><b>${b}</b>${p ? `<p>${p}</p>` : ''}</div>`;
     $('hmGrid').innerHTML = box('Abhi qeemat', isNum(px) ? fx(px, dp) : '…', `${o ? 'PMEX qeemat' : '<span class="warn">Binance qeemat — PMEX calibrate karein</span>'} · 15 min: ${ms.d15 >= 0 ? '+' : ''}${fx(ms.d15, dp)}`)
       + box('Agla 1 ghanta', `${fx(ms.exp1h.lo, dp)} – ${fx(ms.exp1h.hi, dp)}`, `aam range · ${lean} (pakka nahi)`)
       + box('👉 Abhi kya karein', '', todo, true)
-      + box('Upar rukawat', sc && sc.R ? fx(sc.R.lo, dp) : '—', sc && sc.R ? esc(sc.R.names.join('/')) : '') + box('Neeche sahara', sc && sc.S ? fx(sc.S.hi, dp) : '—', sc && sc.S ? esc(sc.S.names.join('/')) : '')
-      + `<div class="wide"><small>🕐 Sessions (PKT)</small>${sessionHTML(sym)}</div>`
-      + box('Agli bari news', nx ? `${pkt(nx.t)}` : '—', nx ? `${esc(nx.title)} (${Math.max(0, Math.round((nx.t - now) / 60e3))} min) — ${esc(usdGuide(nx.title))}` : 'Aaj koi bari US news nahi');
+      ;
   }
   /* ---- collapsible panels + reader (tap ⤢ to read big) ---- */
   function setupPanels() {
@@ -3266,8 +3273,26 @@ RULES (strict):
   $('tbSum').addEventListener('click', () => { const tr = st.myTrade; if (tr) openDetail(tr.sym, { kind: 'trade' }, `📋 Meri ${tr.side} ${nmOf(tr.sym)} trade — poori detail`); });
   $('homeCard').addEventListener('click', e => { if (e.target.closest('button,a')) return; openDetail(st.sym, null); });
   $('sumBtn').addEventListener('click', e => { e.stopImmediatePropagation(); const s = buildSummary(); openReader(null, `<div class="detail">${detailHTML(st.sym, st.myTrade && st.myTrade.sym === st.sym ? { kind: 'trade' } : null)}<hr><h3>${esc(s.title)}</h3>${s.html}</div>`, `📋 ${nmOf(st.sym)} — summary`); }, true);
+  /* ---- quick strip: small live buttons; tap → full detail, Back → return ---- */
+  function newsHTML() { const now = Date.now(), cal = (N.state.calendar || []).filter(e => /High|Medium/.test(e.impact) && e.t > now - 6 * 3600e3 && e.t < now + 36 * 3600e3), hl = (N.state.headlines || []).slice(0, 8);
+    return `<h3>📅 Calendar (PKT)</h3><ul>${cal.map(e => `<li><b>${pkt(e.t)}</b> ${esc(e.title)}${e.impact === 'High' ? ' <b class="bad">BARI</b>' : ''}${e.t < now ? ' (ho chuki)' : ''}<br><small>${eventImpact(e).map(esc).join('<br>')}</small></li>`).join('') || '<li>Koi bari news nahi</li>'}</ul><h3>🗞️ Headlines</h3><ul>${hl.map(x => `<li>${x.t ? pkt(x.t) + ' · ' : ''}${esc(x.title)}<br><small>${headlineImpact(x).map(esc).join(' · ')}</small></li>`).join('') || '<li>—</li>'}</ul>`; }
+  function renderStrip() {
+    const el = $('qStrip'); if (!el) return; const si = sessionInfo(st.sym), on = si.list.find(x => x.cls === 'on'), pre = si.list.find(x => x.cls === 'pre'), nx = st.news && st.news.next, now = Date.now();
+    const act = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3 && sigStatus(x)[1] === 'act').length, tr = st.myTrade;
+    const chips = [`<button class="qc sess" data-q="sess"><i class="live"></i>${on ? `${esc(on.name.replace(/ \(.*\)/, ''))} · ${esc(on.stt.split('·')[1] || '').trim()}` : pre ? `${esc(pre.name.replace(/ \(.*\)/, ''))} ${esc(pre.stt.split('·')[1] || '').trim()}` : 'Sessions'} ▸</button>`,
+      `<button class="qc" data-q="news">📰 ${nx ? `${pkt(nx.t)} ${esc(nx.title.slice(0, 18))}` : 'News'} ▸</button>`,
+      `<button class="qc${act ? ' hot' : ''}" data-q="sig">⚡ ${act ? act + ' active' : 'Signals'} ▸</button>`,
+      tr ? `<button class="qc" data-q="trade">📌 ${tr.side} ${nmOf(tr.sym)} ▸</button>` : '', `<button class="qc" data-q="lv">📊 Levels & plan ▸</button>`];
+    el.innerHTML = chips.join('');
+  }
+  $('qStrip').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q;
+    if (q === 'sess') { const sn = sessNews({ minsToClose: 8 * 60 }); return openReader(null, `<div class="detail"><h3>🕐 Sessions (PKT)</h3>${sessionHTML(st.sym)}<h3>📰 Agle ghanton ki news</h3><p>${esc(sn).replace(/ \| /g, '<br>')}</p></div>`, '🕐 Sessions'); }
+    if (q === 'news') return openReader(null, `<div class="detail">${newsHTML()}</div>`, '📰 News aur asar');
+    if (q === 'sig') return $('sigCol').scrollIntoView({ behavior: 'smooth' });
+    if (q === 'trade' && st.myTrade) return openDetail(st.myTrade.sym, { kind: 'trade' }, '📌 Meri trade — poori detail');
+    if (q === 'lv') return openDetail(st.sym, null); });
   /* ---- dashboard designs: A cards · B tabs · C both metals ---- */
-  let DASH = LS.get('dash', 'A'), TAB = 'now';
+  let DASH = LS.get('dash', 'C'), TAB = 'now';
   const TABMAP = { now: ['homeCard', 'mkPanel'], sig: ['sigCol', 'qPanel'], news: ['newsCard'], more: null };
   function applyDash() {
     document.body.classList.remove('dash-A', 'dash-B', 'dash-C'); document.body.classList.add('dash-' + DASH);
@@ -3288,7 +3313,7 @@ RULES (strict):
   document.querySelectorAll('[data-duo]').forEach(el => el.addEventListener('click', () => { const b = document.querySelector(`.metal[data-sym=${el.dataset.duo}]`); if (b && st.sym !== el.dataset.duo) b.click(); }));
   function renderNewsCard() {
     if (!(DASH === 'B' && TAB === 'news')) return; const now = Date.now(), cal = (N.state.calendar || []).filter(e => /High|Medium/.test(e.impact) && e.t > now - 6 * 3600e3 && e.t < now + 36 * 3600e3), hl = (N.state.headlines || []).slice(0, 8);
-    $('newsCardBody').innerHTML = `<h3>Calendar (PKT)</h3><ul>${cal.map(e => `<li><b>${pkt(e.t)}</b> ${esc(e.title)}${e.impact === 'High' ? ' <b class="bad">BARI</b>' : ''}${e.forecast ? ` · forecast ${esc(e.forecast)}` : ''}${e.actual ? ` · <b>actual ${esc(e.actual)}</b>` : ''}<br><small>${esc(newsVerdict(e) || usdGuide(e.title))}</small></li>`).join('') || '<li>Koi bari news nahi</li>'}</ul><h3>Headlines</h3><ul>${hl.map(h => `<li>${h.t ? pkt(h.t) + ' · ' : ''}${esc(h.title)}</li>`).join('')}</ul>`;
+    $('newsCardBody').innerHTML = newsHTML(); return; $('newsCardBody').innerHTML = `<h3>Calendar (PKT)</h3><ul>${cal.map(e => `<li><b>${pkt(e.t)}</b> ${esc(e.title)}${e.impact === 'High' ? ' <b class="bad">BARI</b>' : ''}${e.forecast ? ` · forecast ${esc(e.forecast)}` : ''}${e.actual ? ` · <b>actual ${esc(e.actual)}</b>` : ''}<br><small>${esc(newsVerdict(e) || usdGuide(e.title))}</small></li>`).join('') || '<li>Koi bari news nahi</li>'}</ul><h3>Headlines</h3><ul>${hl.map(h => `<li>${h.t ? pkt(h.t) + ' · ' : ''}${esc(h.title)}</li>`).join('')}</ul>`;
   }
   /* ---- phone BACK button closes the top window / returns to the dashboard ---- */
   const OVL = ['reader', 'opp', 'take', 'tclose'];
@@ -3544,7 +3569,7 @@ RULES (strict):
     else if (d) renderTop();
     if (d && d.provider === 'binance') liveDetect();
     monitorTrade(); checkSessions(); newsWatch();
-    if (st.view === 'overview') { renderMarket(); renderHome(); renderDuo(); renderNewsCard(); if (Date.now() - (st.sigR || 0) > 10e3) { st.sigR = Date.now(); renderSignals(); } }
+    if (st.view === 'overview') { renderMarket(); renderHome(); renderDuo(); renderNewsCard(); renderStrip(); if (Date.now() - (st.sigR || 0) > 10e3) { st.sigR = Date.now(); renderSignals(); } }
     if (st.view === 'flow' && d) renderFlow();
   }
   /* ---- V11.3: Android app bridge (MGAndroid). Browser Notifications → phone notifications with the phone's own sounds ---- */
