@@ -28,6 +28,20 @@ class MainActivity : AppCompatActivity() {
     private val pickFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data)); fileCb = null
     }
+    private val voiceIn = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val t = r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        val js = if (t != null) "window.__mgVoiceResult&&window.__mgVoiceResult(" + org.json.JSONObject.quote(t) + ")" else "window.__mgVoiceErr&&window.__mgVoiceErr('Awaaz nahi suni — dobara koshish karein')"
+        WebHolder.web?.evaluateJavascript(js, null)
+    }
+
+    fun startVoice() {
+        val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ur-PK")
+            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Apna sawal bolein…")
+        try { voiceIn.launch(i) } catch (_: Exception) { WebHolder.web?.evaluateJavascript("window.__mgVoiceErr&&window.__mgVoiceErr('Phone mein Google voice typing nahi mili')", null) }
+    }
+
     private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askBattery() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
