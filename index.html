@@ -1365,7 +1365,12 @@ body.chartmax{overflow:hidden}
      (POH/POL/POC/VAH/VAL of the previous day) IN the direction of the bigger trend → 90 trades (~1.8/day):
      $10 target hit first 51% · $15 target 44% (+0.14R avg, both halves positive) · $20 target 36%.
      The same rejection AGAINST the trend lost (−0.14R) and breakouts through levels lost (−0.08 to −0.33R) → shown as information only. */
-  const Z_STATS = { withTrend: { n: 90, t10: 0.51, t15: 0.44, t20: 0.36, avgR15: 0.14, period: '49 days' }, against: { n: 95, t15: 0.35, avgR15: -0.14 } };
+  /* V11.2: final numbers measured with the app's own engine, 30-min repeat gap per level (51 weekdays): 71 trades, +$10 first 55%, +$15 first 45% (+0.17R).
+     V11.1 re-test (4 Dec): splitting by how far the wick went THROUGH the level.
+     Gold, with trend, wick ≤ $1 beyond the level (no 'sweep'): 71 trades, +$10 first 55% (+0.14R), +$15 first 48% (+0.22R), both halves positive.
+     Gold, deep sweep (> $1 through the level): 31 trades, 42% / 35%, negative → information only.
+     Silver (same rules, scaled): 83 trades, 46% / 37%, negative in every variant tested → information only. */
+  const Z_STATS = { withTrend: { n: 71, t10: 0.55, t15: 0.45, t20: 0.38, avgR10: 0.14, avgR15: 0.17, period: '51 weekdays' }, sweep: { n: 31, t10: 0.42, t15: 0.35, avgR15: -0.08 }, silver: { n: 83, t10: 0.46, t15: 0.37, avgR15: -0.05 }, against: { n: 95, t15: 0.35, avgR15: -0.14 }, period: '49 days' };
   const PKO = 5 * 3600e3, pkDay = t => Math.floor((t + PKO) / 864e5);
   function volumeProfile(bars, step) {
     const bins = new Map(); let tot = 0;
@@ -1441,12 +1446,14 @@ body.chartmax{overflow:hidden}
       if (b.l <= x + touch && b.l >= x - deep && b.c >= x + close && b.c > b.o && (Math.min(b.o, b.c) - b.l) >= 0.4 * rng) { d = 1; sl = b.c - Math.min(b.l, x) + 2 * k; }
       else if (b.h >= x - touch && b.h <= x + deep && b.c <= x - close && b.c < b.o && (b.h - Math.max(b.o, b.c)) >= 0.4 * rng) { d = -1; sl = Math.max(b.h, x) - b.c + 2 * k; }
       if (!d) continue; sl = Math.max(sl, slMin); if (sl > slMax) continue;
-      const withT = ms.trend === d, e = b.c, nxt = d > 0 ? map.levels.filter(y => y.p > e + 10 * k).sort((p, q) => p.p - q.p)[0] : map.levels.filter(y => y.p < e - 10 * k).sort((p, q) => q.p - p.p)[0];
-      return { id: 'ZONE', key: `${sym}:Z:${b.t}`, sym, side: d > 0 ? 'BUY' : 'SELL', dir: d, level: l, withTrend: withT, barT: b.t, entry: e, stop: e - d * sl, sl,
+      const pen = d > 0 ? x - b.l : b.h - x, sweep = pen > 1 * k, withT = ms.trend === d, e = b.c, nxt = d > 0 ? map.levels.filter(y => y.p > e + 10 * k).sort((p, q) => p.p - q.p)[0] : map.levels.filter(y => y.p < e - 10 * k).sort((p, q) => q.p - p.p)[0];
+      const tested = withT && !sweep && sym === 'XAU';
+      return { id: 'ZONE', key: `${sym}:Z:${b.t}`, sym, side: d > 0 ? 'BUY' : 'SELL', dir: d, level: l, withTrend: withT, sweep, pen, tested, barT: b.t, entry: e, stop: e - d * sl, sl,
         t1: e + d * 10 * k, t2: e + d * 15 * k, t3: e + d * 20 * k, next: nxt || null, validUntil: b.t + 300e3 + 20 * 60e3, validMove: 4 * k,
         why: [`5-min candle ${d > 0 ? 'rejected the low' : 'rejected the high'} at ${l.n} ${fx(x, dp)} — long ${d > 0 ? 'lower' : 'upper'} wick, closed ${d > 0 ? 'up' : 'down'}`,
           `Bigger trend (1h EMA20 vs EMA80): ${ms.trend > 0 ? 'UP' : 'DOWN'} → ${withT ? 'trade is WITH the trend' : 'trade is AGAINST the trend (tested: loses — information only)'}`,
-          `Market now: ${ms.txt}`], stats: withT ? Z_STATS.withTrend : Z_STATS.against };
+          `Wick ${pen > 0 ? fx(pen, dp) + ' level ke paar gayi' : 'level tak'} → ${sweep ? 'deep SWEEP (tested weaker: 42%)' : 'clean rejection (tested best)'}`,
+          `Market now: ${ms.txt}`], stats: sym === 'XAG' ? Z_STATS.silver : !withT ? Z_STATS.against : sweep ? Z_STATS.sweep : Z_STATS.withTrend };
     }
     return null;
   }
@@ -3015,8 +3022,8 @@ RULES (strict):
     const now = Date.now(), nm = nmOf(sym), dp = dpOf(sym), k = kOf(sym), d = z.dir;
     if (now > z.validUntil) return;
     const moved = (price - z.entry) * d; if (moved > z.validMove) { mkLog(sym, 'ZONE_INFO', d, 1, `${z.side} zone signal at ${z.level.n} — missed, price already ${usd(sym, moved)} away`); return; }
-    const ck = sym + z.level.k + z.side; if (zCool[ck] && now - zCool[ck] < 90 * 60e3) { mkLog(sym, 'ZONE_INFO', d, 1, `Repeat ${z.side} rejection at ${z.level.n} (cooldown, no popup)`); return; }
-    if (!z.withTrend) { mkLog(sym, 'ZONE_INFO', d, 1, `${z.side} rejection at ${z.level.n} ${fx(z.level.p, dp)} — AGAINST the trend (tested: loses), information only`); st.zoneAct[sym + '_weak'] = { ...z, at: now }; return; }
+    const ck = sym + z.level.k + z.side; if (zCool[ck] && now - zCool[ck] < 30 * 60e3) { mkLog(sym, 'ZONE_INFO', d, 1, `Repeat ${z.side} rejection at ${z.level.n} within 30 min (same opportunity, no new popup)`); return; }
+    if (!z.tested) { const why = sym === 'XAG' ? 'silver par ye setup test mein ghaate mein raha' : !z.withTrend ? 'trend ke KHILAF (test mein ghaata)' : `wick ${usd(sym, z.pen)} level ke paar — deep sweep (test: 42%, ghaata)`; mkLog(sym, 'ZONE_INFO', d, 1, `${z.side} rejection at ${z.level.n} ${fx(z.level.p, dp)} — ${why}; information only`); st.zoneAct[sym + '_weak'] = { ...z, at: now, whyWeak: why }; return; }
     zCool[ck] = now; LS.set('zcool', zCool);
     const entry = price, stop = entry - d * z.sl, t1 = entry + d * 10 * k, t2 = entry + d * 15 * k, nx = z.next, ground = ms.trend === d && (ms.burst === d || (ms.breakout && ms.breakout.dir === d) || Math.abs(ms.slope) > 0.3), t3 = nx && (nx.p - entry) * d > 18 * k ? nx.p - d * 1 * k : entry + d * 20 * k;
     const act = { ...z, entry, stop, t1, t2, t3, ground, at: now, status: 'active' }; st.zoneAct[sym] = act; LS.set('zact', st.zoneAct);
@@ -3025,11 +3032,11 @@ RULES (strict):
     const nb = newsBlock(now, 20), S = E.Z_STATS.withTrend;
     const reasons = [...z.why, `Validity: ${pkt(z.validUntil)} PKT tak (20 min) aur jab tak price entry se ${usd(sym, z.validMove)} se zyada aage na nikal jaye — us ke baad entry na lein.`,
       `Targets: T1 +${usd(sym, 10 * k)} (yahan 50% band, stop entry par) → T2 +${usd(sym, 15 * k)}.${ground ? ` Ground bana hua hai (trend + momentum) → T3 ${fx(t3, dp)} tak extend ho sakta hai — app TP1 par batayegi.` : ' Momentum kam hai — T2 par poora band karein.'}`,
-      `Tested (${S.period} real COMEX 5-min data, ${S.n} trades, spread shamil): +$10 pehle ${fx(S.t10 * 100, 0)}% · +$15 pehle ${fx(S.t15 * 100, 0)}% (avg +${fx(S.avgR15, 2)}R). Har doosri trade stop bhi ho sakti hai — stop zaroor lagayein.`,
+      `Tested (${S.period} real COMEX 5-min data, ${S.n} trades, spread shamil): +$10 pehle ${fx(S.t10 * 100, 0)}% · +$15 pehle ${fx(S.t15 * 100, 0)}% (avg +${fx(S.avgR15, 2)}R). Taqreeban har doosri trade stop bhi hogi — stop zaroor lagayein.`,
       riskLine(sym, z.sl)];
     if (nb) reasons.unshift(`⚠️ NEWS: ${nb} — 20 min ke andar, spike / spread ka khatra. Size kam ya skip.`);
-    const tr = st.myTrade;
-    if (tr) { toast(`<b>⚡ Zone ${z.side} ${nm}</b><br>Aap ki trade khuli hai — popup nahi. Entry ${fx(entry, dp)}, SL ${fx(stop, dp)}.`); return; }
+    const tr = st.myTrade; // V11.2: an open trade never blocks a tested signal — it only adds a note
+    if (tr) reasons.unshift(tr.sym === sym && tr.side !== z.side ? `⚠️ Aap ki ${tr.side} ${nmOf(tr.sym)} khuli hai aur ye signal ULTA hai — pehle us trade ko band karne ka sochein.` : `ℹ️ Aap ki ${tr.side} ${nmOf(tr.sym)} trade pehle se khuli hai — ye naya, alag mauqa hai. Dono ka kul risk dekh kar faisla karein (app ek waqt mein ek trade monitor karti hai).`);
     showOpp({ dp, price, plan: { title: `⚡ SCALP ${z.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${z.level.n}`, trigger: `5-min rejection at ${fx(z.level.p, dp)}, trend ke saath`, sub: `SL ${usd(sym, z.sl)} · T1 +${usd(sym, 10 * k)} · T2 +${usd(sym, 15 * k)} · valid till ${pkt(z.validUntil)}`, badge: `✅ TESTED: ${fx(S.t10 * 100, 0)}% @ +$10 · ${fx(S.t15 * 100, 0)}% @ +$15`, good: true, side: z.side, entry, stop, t1, t2, reasons, pWin: S.t10, rr: 10 * k / z.sl, ev: 0.06, sigKey: 'Z:' + z.key, timeStop: 90 } }, sym, false, 'zone');
   }
   function zoneValidity(sym, price) {
@@ -3097,7 +3104,7 @@ RULES (strict):
     let zs = '';
     if (a && a.status === 'active') { const left = Math.max(0, Math.round((a.validUntil - now) / 60e3)); zs = `<b class="big ${a.dir > 0 ? 'good' : 'bad'}">⚡ ${a.side} SCALP ACTIVE</b> · ${esc(a.level.n)} · valid ${left} min aur (${pkt(a.validUntil)} tak)<br>Entry ${fx(a.entry, dp)} · SL <b class="bad">${fx(a.stop, dp)}</b> · T1 <b class="good">${fx(a.t1, dp)}</b> · T2 <b class="good">${fx(a.t2, dp)}</b>${a.ground ? ` · T3 ${fx(a.t3, dp)} (ground hai)` : ''}<br><small>Tested: +$10 pehle ${fx(E.Z_STATS.withTrend.t10 * 100, 0)}% · +$15 pehle ${fx(E.Z_STATS.withTrend.t15 * 100, 0)}%</small><div class="row"><button class="btn ${a.dir > 0 ? 'take' : 'takesell'}" id="mkTake">${a.dir > 0 ? '▲ Maine BUY li' : '▼ Maine SELL li'} — monitor</button></div>`; $('mkScalp').className = 'mkscalp ' + (a.dir > 0 ? 'buy' : 'sell'); }
     else { const vp = map ? map.levels.filter(l => l.vp) : [], up = vp.filter(l => l.p > ms.price).sort((x, y) => x.p - y.p)[0], dn = vp.filter(l => l.p < ms.price).sort((x, y) => y.p - x.p)[0], tsd = ms.trend > 0 ? 'BUY' : 'SELL', lvl = ms.trend > 0 ? dn : up;
-      zs = `<b>⚡ Scalp nazar:</b> trend ${ms.trend > 0 ? 'UP' : 'DOWN'} hai → sirf <b>${tsd}</b> scalp${lvl ? ` jab price <b>${esc(lvl.n)} ${fx(lvl.p, dp)}</b> (${usd(sym, Math.abs(lvl.p - ms.price))} door) par aa kar 5-min rejection candle banaye` : ''}. Popup + alarm khud aayega.${a && a.status === 'done' ? `<br><small class="muted">Pichla signal (${pkt(a.at)} ${a.side} @ ${esc(a.level.k)}): ${esc(a.endWhy)}</small>` : ''}${wk && now - wk.at < 3600e3 ? `<br><small class="muted">Trend ke khilaf ${wk.side} rejection ${pkt(wk.at)} @ ${esc(wk.level.k)} — sirf maloomat (test mein ghaata)</small>` : ''}`; $('mkScalp').className = 'mkscalp'; }
+      zs = sym === 'XAG' ? `<b>⚡ Silver scalp:</b> zone scalp silver par 49 din ke test mein ghaate mein raha (+$10-barabar pehle 46%), is liye silver par scalp popup nahi aata — silver ke liye ★ quality signals dekhein. Levels aur plan neeche hain.${wk && now - wk.at < 3600e3 ? `<br><small class="muted">${wk.side} rejection ${pkt(wk.at)} @ ${esc(wk.level.k)} — ${esc(wk.whyWeak || '')}</small>` : ''}` : `<b>⚡ Scalp nazar:</b> trend ${ms.trend > 0 ? 'UP' : 'DOWN'} hai → sirf <b>${tsd}</b> scalp${lvl ? ` jab price <b>${esc(lvl.n)} ${fx(lvl.p, dp)}</b> (${usd(sym, Math.abs(lvl.p - ms.price))} door) par aa kar 5-min rejection candle banaye (wick level se $1 se zyada paar na jaye)` : ''}. Popup + alarm khud aayega.${a && a.status === 'done' ? `<br><small class="muted">Pichla signal (${pkt(a.at)} ${a.side} @ ${esc(a.level.k)}): ${esc(a.endWhy)}</small>` : ''}${wk && now - wk.at < 3600e3 ? `<br><small class="muted">${wk.side} rejection ${pkt(wk.at)} @ ${esc(wk.level.k)} — ${esc(wk.whyWeak || 'sirf maloomat')}</small>` : ''}`; $('mkScalp').className = 'mkscalp'; }
     $('mkScalp').innerHTML = zs; const tk = $('mkTake'); if (tk) tk.onclick = () => openTake({ sym, kind: 'zone', side: a.side, entry: a.entry, stop: a.stop, t1: a.t1, t2: a.t2, sigKey: 'Z:' + a.key, timeStop: 90 });
     const ss = E.sessions(), nx = st.news && st.news.next, on = ss.list.filter(x => x.open);
     let h = row('Abhi', esc(ms.txt)) + row('Bada rujhaan (1h)', ms.trend > 0 ? '<span class="good">UP ▲ — BUY scalps ko tarjeeh</span>' : '<span class="bad">DOWN ▼ — SELL scalps ko tarjeeh</span>')
@@ -3111,7 +3118,7 @@ RULES (strict):
     if (map) { const span = 45 * k, lv = map.levels.filter(l => Math.abs(l.p - ms.price) <= span).sort((x, y) => y.p - x.p); let out = '', put = false;
       for (const l of lv) { if (!put && l.p < ms.price) { out += `<div class="now"><span>● ABHI</span><b>${fx(ms.price, dp)}</b></div>`; put = true; } out += `<div class="${l.vp ? 'vp' : ''}"><span class="${l.p > ms.price ? 'r' : 's'}">${esc(l.n)}</span><b>${fx(l.p, dp)} <small class="muted">${l.p > ms.price ? '+' : ''}${fx(l.p - ms.price, dp)}</small></b></div>`; }
       if (!put) out += `<div class="now"><span>● ABHI</span><b>${fx(ms.price, dp)}</b></div>`; $('mkLevels').innerHTML = out; }
-    $('mkFoot').innerHTML = `Levels = kal (PKT din) ke high/low, volume profile (POC/VAH/VAL) aur pivots R1–R4 / S1–S4. Peela = volume-profile level (scalp yahin bante hain). Zone scalp test: ${E.Z_STATS.period}, ${E.Z_STATS.withTrend.n} trades (~1.8 roz) — trend ke saath +$10 ${fx(E.Z_STATS.withTrend.t10 * 100, 0)}%, +$15 ${fx(E.Z_STATS.withTrend.t15 * 100, 0)}%; trend ke khilaf ghaata, isliye woh popup nahi. ${ago(mk.at)} pehle update.`;
+    $('mkFoot').innerHTML = `Levels = kal (PKT din) ke high/low, volume profile (POC/VAH/VAL) aur pivots R1–R4 / S1–S4. Peela = volume-profile level (scalp yahin bante hain). Zone scalp test (gold, ${E.Z_STATS.period}): trend ke saath, saaf rejection — ${E.Z_STATS.withTrend.n} trades (~1.4 roz), +$10 ${fx(E.Z_STATS.withTrend.t10 * 100, 0)}%, +$15 ${fx(E.Z_STATS.withTrend.t15 * 100, 0)}%. Trend ke khilaf, deep sweep aur silver ghaate mein — un par popup nahi, sirf maloomat. ${ago(mk.at)} pehle update.`;
   }
   function mkSummary(sym) {
     const mk = st.mk[sym]; if (!mk) return ''; const { ms, sc } = mk, dp = dpOf(sym), a = st.zoneAct[sym];
@@ -3144,7 +3151,7 @@ RULES (strict):
     setInterval(pollSpot, 15000);
     setInterval(() => { const p = st.data && st.data.provider; if (p === 'binance' ? true : Date.now() - (st.lastFull || 0) > 120e3) { st.lastFull = Date.now(); load(); } }, 60000);
     setInterval(() => { refreshNews(); }, 5 * 60e3);
-    setInterval(scanOther, 90e3); setTimeout(scanOther, 25e3);
+    setInterval(scanOther, 60e3); setTimeout(scanOther, 25e3);
     const refreshMacro = async () => { try { await M.refresh(); st.macro = M.summarize(st.sym, st.data && st.data.bars['5m']); renderMacro(); if (st.data && st.data.provider !== 'spot') analyzeNow(); } catch { } };
     setTimeout(refreshMacro, 3000); setInterval(refreshMacro, 4 * 60e3);
     setInterval(() => { st.news = N.summarize(); handleEvents(newsEvents(), false); }, 30000);
