@@ -59,11 +59,11 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle("Screen band hone par bhi alerts")
             .setMessage("Agle page par \"Allow\" dabayein, taake phone battery bachane ke liye Metal Guardian ka internet band na kare. Motorola par: Settings → Apps → Metal Guardian → Battery → Unrestricted bhi kar dein.")
-            .setPositiveButton("Theek hai") { _, _ ->
+            .setPositiveButton("OK") { _, _ ->
                 try { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
                 catch (_: Exception) { try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) { } }
             }
-            .setNegativeButton("Baad mein", null).show()
+            .setNegativeButton("Later", null).show()
     }
 
     fun openChooser(cb: ValueCallback<Array<Uri>>, p: WebChromeClient.FileChooserParams): Boolean {
@@ -87,10 +87,10 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle("Lock screen par alert")
             .setMessage("Screen band ho to bhi zaroori alert (signal, breakout, trade band karo) poori screen par chamke — is ke liye agle page par Metal Guardian ko ON karein.")
-            .setPositiveButton("Theek hai") { _, _ ->
+            .setPositiveButton("OK") { _, _ ->
                 try { startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName"))) } catch (_: Exception) { }
             }
-            .setNegativeButton("Baad mein", null).show()
+            .setNegativeButton("Later", null).show()
     }
     // NOTE: no onPause() → the WebView keeps running in the background.
 

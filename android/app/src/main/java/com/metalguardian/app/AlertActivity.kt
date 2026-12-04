@@ -34,8 +34,8 @@ class AlertActivity : AppCompatActivity() {
         title = TextView(this).apply { setTextColor(Color.WHITE); textSize = 26f; typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(14), 0, dp(12)) }
         body = TextView(this).apply { setTextColor(Color.parseColor("#E1E9F4")); textSize = 19f; setLineSpacing(0f, 1.25f) }
         val scroll = ScrollView(this).apply { addView(body) }
-        val open = Button(this).apply { text = "App kholein"; textSize = 18f; setOnClickListener { Notifier.silenceAll(this@AlertActivity); startActivity(Intent(this@AlertActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)); dismissKeyguard(); finish() } }
-        val ok = Button(this).apply { text = "Theek hai (alarm band)"; textSize = 16f; setOnClickListener { Notifier.silenceAll(this@AlertActivity); finish() } }
+        val open = Button(this).apply { text = "Open app"; textSize = 18f; setOnClickListener { Notifier.silenceAll(this@AlertActivity); startActivity(Intent(this@AlertActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)); dismissKeyguard(); finish() } }
+        val ok = Button(this).apply { text = "OK — stop alarm"; textSize = 16f; setOnClickListener { Notifier.silenceAll(this@AlertActivity); finish() } }
         root.addView(kick); root.addView(title)
         root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(open, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(62)).apply { topMargin = dp(16) })

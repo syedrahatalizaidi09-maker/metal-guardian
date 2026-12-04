@@ -69,7 +69,7 @@ class MonitorService : Service() {
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setContentIntent(Notifier.openApp(this))
-        .addAction(0, "Band karein", PendingIntent.getService(this, 1,
+        .addAction(0, "Stop", PendingIntent.getService(this, 1,
             Intent(this, MonitorService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE))
         .build()
 
