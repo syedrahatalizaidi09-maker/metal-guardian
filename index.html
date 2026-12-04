@@ -270,6 +270,9 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
 @media(max-width:700px){.top{gap:8px}.top .top-mid{font-size:11px}}
 .dashpick.bottom{margin-top:16px;justify-content:center;opacity:.8}
 
+.aimic{flex:0 0 46px;height:46px;border-radius:50%;border:1px solid var(--gold);background:#2a2010;font-size:20px;cursor:pointer}
+.aimic.rec{background:#7a1220;border-color:#ef4444;animation:livep 1.2s infinite}
+
 </style>
 </head>
 <body>
@@ -573,7 +576,7 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
   <div class="aiwrap">
     <section class="panel aichat"><div class="aimsgs" id="aiMsgs"></div>
       <div class="aichips" id="aiChips"><button>Abhi market kya kar rahi hai aur mujhe kya karna chahiye?</button><button>Meri khuli trade ka kya karun — hold, partial ya close?</button><button>Aaj ka plan aur levels samjhao</button><button>Is waqt ke signal ko check karo — lena chahiye ya nahi?</button><button>Agli news ka gold par kya asar ho sakta hai?</button></div>
-      <div class="aiin"><label class="aiimg" title="Attach MT5 screenshot">📎<input type="file" id="aiFile" accept="image/*" hidden></label><textarea id="aiText" rows="2" placeholder="Apna sawal likhein… (Roman Urdu / English)"></textarea><button class="btn gold" id="aiSend">Send</button></div>
+      <div class="aiin"><label class="aiimg" title="Attach MT5 screenshot">📎<input type="file" id="aiFile" accept="image/*" hidden></label><button class="aimic" id="aiMic" title="Voice — bol kar poochein">🎤</button><textarea id="aiText" rows="2" placeholder="Likhein ya 🎤 dabakar bolein… (Urdu / English)"></textarea><button class="btn gold" id="aiSend">Send</button></div>
       <p class="hint" id="aiImgInfo"></p></section>
     <section class="panel aiset"><h2>Connect the AI</h2>
       <p class="hint">The analyst needs an AI key (stored only on this phone, sent only to the AI company). <b>Free option:</b> Google Gemini key from <b>aistudio.google.com</b> → "Get API key" (starts with <code>AIza</code> or <code>AQ.</code>). <b>Paid option:</b> Claude key from <b>console.anthropic.com</b> (starts with <code>sk-ant-</code>).</p>
@@ -3115,6 +3118,17 @@ RULES (strict):
     ai.busy = false; LS.set('aiHist', ai.hist.slice(-30).map(m => ({ ...m, img: null }))); aiRender();
   }
   $('aiSend').addEventListener('click', () => aiSend($('aiText').value));
+  /* 🎤 voice question → text → sent to the analyst at once */
+  window.__mgVoiceResult = t => { $('aiMic').classList.remove('rec'); t = String(t || '').trim(); if (!t) return toast('Awaaz samajh nahi aayi — dobara 🎤 dabayein'); $('aiText').value = t; aiSend(t); };
+  window.__mgVoiceErr = m => { $('aiMic').classList.remove('rec'); toast('🎤 ' + esc(m || 'Voice band ho gayi')); };
+  $('aiMic').addEventListener('click', () => {
+    if (window.MGAndroid && window.MGAndroid.voice) { $('aiMic').classList.add('rec'); try { window.MGAndroid.voice(); } catch { $('aiMic').classList.remove('rec'); } return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return toast('Is browser mein voice nahi chalti — Android app ya Chrome istemal karein');
+    const r = new SR(); r.lang = 'ur-PK'; r.interimResults = true; r.maxAlternatives = 1; let fin = '';
+    r.onresult = e => { let t = ''; for (const x of e.results) { t += x[0].transcript; if (x.isFinal) fin = t; } $('aiText').value = t; };
+    r.onerror = e => window.__mgVoiceErr(e.error === 'not-allowed' ? 'Mic ki ijazat dein' : 'Awaaz nahi suni'); r.onend = () => { $('aiMic').classList.remove('rec'); if (fin || $('aiText').value.trim()) window.__mgVoiceResult(fin || $('aiText').value); };
+    $('aiMic').classList.add('rec'); toast('🎤 Bolein… (khamosh hote hi sawal chala jayega)'); try { r.start(); } catch { $('aiMic').classList.remove('rec'); }
+  });
   $('aiText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 700) { e.preventDefault(); aiSend($('aiText').value); } });
   document.querySelectorAll('#aiChips button').forEach(b => b.addEventListener('click', () => aiSend(b.textContent)));
   $('aiFile').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const s = String(rd.result); ai.img = { type: f.type || 'image/png', data: s.slice(s.indexOf(',') + 1) }; $('aiImgInfo').textContent = `📎 ${f.name} attached — it will be sent with your next message.`; }; rd.readAsDataURL(f); e.target.value = ''; });
