@@ -38,9 +38,20 @@ class MainActivity : AppCompatActivity() {
         MonitorService.start(this)
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             askNotif.launch(Manifest.permission.POST_NOTIFICATIONS) else askBattery()
+        openNote(intent)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { val w = WebHolder.web; if (w != null && w.canGoBack()) w.goBack() else moveTaskToBack(true) }
         })
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); openNote(intent) }
+
+    /** Tapped a phone notification → show that alert in full inside the app. */
+    private fun openNote(i: Intent?) {
+        val t = i?.getStringExtra("note") ?: return
+        i.removeExtra("note")
+        val js = "window.__mgOpenNote&&window.__mgOpenNote(" + org.json.JSONObject.quote(t) + ")"
+        box.postDelayed({ WebHolder.web?.evaluateJavascript(js, null) }, 1200)
     }
 
     fun attach(w: WebView) {

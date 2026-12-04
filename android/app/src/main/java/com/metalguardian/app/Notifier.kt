@@ -48,8 +48,8 @@ object Notifier {
         })
     }
 
-    fun openApp(ctx: Context): PendingIntent = PendingIntent.getActivity(
-        ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+    fun openApp(ctx: Context, note: String? = null, req: Int = 0): PendingIntent = PendingIntent.getActivity(
+        ctx, req, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { if (note != null) putExtra("note", note) },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     private fun build(ctx: Context, ch: String, title: String, body: String, loud: Boolean) =
@@ -58,7 +58,7 @@ object Notifier {
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setContentIntent(openApp(ctx))
+            .setContentIntent(openApp(ctx, title, title.hashCode()))
             .setAutoCancel(true)
             .setColor(0xFFE6B85C.toInt())
             .setCategory(if (loud) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_STATUS)

@@ -261,6 +261,15 @@ body.dash-B #v-overview > div:not([data-tabon]):not(.dashpick):not(.dashtabs){di
 .home #hmVerdict{font-size:18px;margin:8px 0}.home .hm-grid>div{padding:8px 10px}
 body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .home{padding:10px 12px}body.dash-C .hm-grid{grid-template-columns:1fr}
 
+/* compact icon header */
+.top .top-right{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.top .top-right::-webkit-scrollbar{display:none}
+.top .top-right .chip{min-width:40px;height:40px;padding:0 10px;font-size:18px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;white-space:nowrap}
+.top .top-right .chip.fz{font-size:15px}.top .top-right .chip.on{border-color:var(--green);box-shadow:0 0 0 2px #3fcf9b33 inset;background:#0f2b22}
+#wakeBtn.on{color:#ffd76a;text-shadow:0 0 10px #ffd76a}
+.top .sess{display:none}
+@media(max-width:700px){.top{gap:8px}.top .top-mid{font-size:11px}}
+.dashpick.bottom{margin-top:16px;justify-content:center;opacity:.8}
+
 </style>
 </head>
 <body>
@@ -292,7 +301,7 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
   <div class="metals"><button class="metal active" data-sym="XAU"><em class="au">Au</em><span><b>Gold</b><small>XAU/USD</small></span></button><button class="metal" data-sym="XAG"><em class="ag">Ag</em><span><b>Silver</b><small>XAG/USD</small></span></button></div>
   <div class="top-mid"><span class="pulse" id="pulse"></span><span id="feedStatus">CONNECTING</span><small id="feedAge"></small></div>
   <div class="sess" id="sessBadge" title="Trading sessions">—</div>
-  <div class="top-right"><button class="chip fz" id="fzDn" title="Chhota text">A−</button><button class="chip fz" id="fzUp" title="Bada text">A+</button><button class="chip bell" id="inboxBtn" title="Alerts inbox">🔔<i id="inboxN" style="display:none">0</i></button><button class="chip adv" id="scalpBtn" title="Scalp mode: 2–30 minute trade signals">⚡ Scalp off</button><button class="chip" id="wakeBtn" title="Keep the screen on so the app keeps running">☀ Screen on</button><button class="chip" id="soundBtn" title="Sound alerts">🔈 Sound off</button><button class="chip" id="notifBtn" title="Browser notifications">🔔 Notify</button><button class="chip gold" id="refreshBtn">↻ Refresh</button><span class="clock" id="clock">--:-- PKT</span></div>
+  <div class="top-right"><button class="chip fz" id="fzDn" title="Chhota text">A−</button><button class="chip fz" id="fzUp" title="Bada text">A+</button><button class="chip bell" id="inboxBtn" title="Alerts inbox">🔔<i id="inboxN" style="display:none">0</i></button><button class="chip adv" id="scalpBtn" title="Scalp mode">⚡ Scalp off</button><button class="chip" id="wakeBtn" title="Screen ON rakhein">☀</button><button class="chip" id="soundBtn" title="Sound">🔇</button><button class="chip" id="notifBtn" title="Notifications">📳</button><button class="chip gold" id="refreshBtn" title="Refresh">⟳</button><span class="clock" id="clock">--:-- PKT</span></div>
 </header>
 
 <div class="banner" id="banner">Loading market data…</div>
@@ -304,7 +313,6 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
 <div class="content">
 <!-- ============ OVERVIEW ============ -->
 <section class="page active" id="v-overview">
-  <div class="dashpick" id="dashPick"><span>Dashboard design:</span><button class="chip" data-dash="A">A · Cards</button><button class="chip" data-dash="B">B · Tabs</button><button class="chip" data-dash="C">C · Dono metals</button></div>
   <div class="dashtabs" id="dashTabs"><button data-tab="now" class="on">📡 Now</button><button data-tab="sig">⚡ Signals</button><button data-tab="news">📰 News</button><button data-tab="more">📋 Details</button></div>
   <div class="qstrip" id="qStrip"></div>
   <section class="duo" id="duoCard"><div class="duo-m" data-duo="XAU"></div><div class="duo-m" data-duo="XAG"></div></section>
@@ -423,6 +431,7 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
       <div id="trackList" class="jlist"></div>
     </section>
   </div>
+  <div class="dashpick bottom" id="dashPick"><span>Dashboard design:</span><button class="chip" data-dash="A">A · Cards</button><button class="chip" data-dash="B">B · Tabs</button><button class="chip" data-dash="C">C · Dono metals</button></div>
 </section>
 
 <!-- ============ SCALP ============ -->
@@ -2652,8 +2661,8 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
   $('refreshBtn').addEventListener('click', () => { st.loading = false; load(); refreshNews(); });
   const unlockAudio = () => { if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (audio && audio.state === 'suspended') audio.resume(); };
   document.addEventListener('pointerdown', unlockAudio, { passive: true });
-  const soundLabel = () => { $('soundBtn').textContent = st.sound ? '🔊 Sound on' : '🔈 Sound off'; $('soundBtn').classList.toggle('on', st.sound); }; soundLabel();
-  $('soundBtn').addEventListener('click', () => { st.sound = !st.sound; LS.set('sound', st.sound); soundLabel(); if (st.sound && !audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (audio && audio.state === 'suspended') audio.resume(); $('soundBtn').textContent = st.sound ? '🔊 Sound on' : '🔈 Sound off'; $('soundBtn').classList.toggle('on', st.sound); if (st.sound) tone(1, 2); });
+  const soundLabel = () => { $('soundBtn').textContent = st.sound ? '🔊' : '🔇'; $('soundBtn').classList.toggle('on', st.sound); }; soundLabel();
+  $('soundBtn').addEventListener('click', () => { st.sound = !st.sound; LS.set('sound', st.sound); soundLabel(); if (st.sound && !audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (audio && audio.state === 'suspended') audio.resume(); $('soundBtn').textContent = st.sound ? '🔊' : '🔇'; $('soundBtn').classList.toggle('on', st.sound); if (st.sound) tone(1, 2); });
   $('notifBtn').addEventListener('click', async () => { if (!('Notification' in window)) return toast('Notifications not supported in this browser'); const p = await Notification.requestPermission(); st.notify = p === 'granted'; $('notifBtn').classList.toggle('on', st.notify); toast(st.notify ? 'Notifications enabled (work while this tab stays open)' : 'Notification permission denied'); });
   $('minSev').value = st.minSev; $('minSev').addEventListener('change', e => { st.minSev = +e.target.value; LS.set('minSev', st.minSev); });
   $('voiceOn').checked = st.voice; $('voiceOn').addEventListener('change', e => { st.voice = e.target.checked; LS.set('voice', st.voice); });
@@ -2662,8 +2671,8 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
   $('sum').addEventListener('click', e => { if (e.target.id === 'sum') $('sum').classList.remove('show'); });
   $('sumCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('sumTitle').textContent + '\n' + $('sumBody').innerText); toast('Summary copied'); } catch { toast('Copy not allowed here'); } });
   $('scalpBtn').addEventListener('click', () => { st.scalp = !st.scalp; LS.set('scalp', st.scalp); toast(st.scalp ? '⚡ Scalp mode ON — 2–30 min scalp signals with alarm' : 'Scalp mode OFF'); if (st.scalp) nav('scalp'); analyzeNow(); });
-  async function wakeOn() { try { st.wake = await navigator.wakeLock.request('screen'); st.wake.addEventListener('release', () => { if (!document.hidden) $('wakeBtn').classList.remove('on'); }); $('wakeBtn').classList.add('on'); $('wakeBtn').textContent = '☀ Screen stays on'; } catch { toast('Screen-on not supported in this browser'); } }
-  $('wakeBtn').addEventListener('click', async () => { if (st.wake) { try { await st.wake.release(); } catch { } st.wake = null; LS.set('wake', false); $('wakeBtn').classList.remove('on'); $('wakeBtn').textContent = '☀ Screen on'; } else { LS.set('wake', true); wakeOn(); } });
+  async function wakeOn() { if (NAT && NAT.keepScreen) { try { NAT.keepScreen(true); } catch { } st.wake = { release: async () => { try { NAT.keepScreen(false); } catch { } } }; $('wakeBtn').classList.add('on'); toast('☀ Screen ON rahegi — dobara dabayein to normal'); return; } try { st.wake = await navigator.wakeLock.request('screen'); st.wake.addEventListener('release', () => { if (!document.hidden) $('wakeBtn').classList.remove('on'); }); $('wakeBtn').classList.add('on'); $('wakeBtn').textContent = '☀'; } catch { toast('Screen-on not supported in this browser'); } }
+  $('wakeBtn').addEventListener('click', async () => { if (st.wake) { try { await st.wake.release(); } catch { } st.wake = null; LS.set('wake', false); $('wakeBtn').classList.remove('on'); $('wakeBtn').textContent = '☀'; } else { LS.set('wake', true); wakeOn(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && LS.get('wake', false) && 'wakeLock' in navigator) wakeOn(); });
   $('oppMin').value = String(st.oppMin); $('oppMin').addEventListener('change', e => { st.oppMin = +e.target.value; LS.set('oppMin3', st.oppMin); });
   $('popOn').checked = st.popOn; $('popOn').addEventListener('change', e => { st.popOn = e.target.checked; LS.set('popOn2', st.popOn); toast(st.popOn ? 'Opportunity popups ON' : 'Opportunity popups OFF — alerts still go to the log'); });
@@ -3248,6 +3257,8 @@ RULES (strict):
     const tr = st.myTrade && st.myTrade.sym === sym ? st.myTrade : null;
     if (focus && focus.kind === 'signal' && focus.p) { const p = focus.p, d = p.side === 'BUY' ? 1 : -1, late = isNum(px) ? (px - p.entry) * d : 0;
       sec(`🎯 Ye signal: ${p.side} ${nm}`, li([`<b>Entry ${fx(p.entry, dp)}</b> · SL <b class="bad">${fx(p.stop, dp)}</b> (${P(Math.abs(p.entry - p.stop))} risk) · TP1 <b class="good">${fx(p.t1, dp)}</b> (+${P(Math.abs(p.t1 - p.entry))})${isNum(p.t2) ? ` · TP2 <b class="good">${fx(p.t2, dp)}</b> (+${P(Math.abs(p.t2 - p.entry))})` : ''}`,
+        (() => { const ptsOf = v => Math.round(Math.abs(v) / (sym === 'XAU' ? 0.01 : 0.001)).toLocaleString(), a1 = mk ? mk.ms.atr1h : null, eta = v => a1 ? Math.max(5, Math.round(Math.pow(Math.abs(v) / a1, 2) * 60)) : null, d1 = Math.abs(p.t1 - p.entry), d2 = isNum(p.t2) ? Math.abs(p.t2 - p.entry) : null;
+          return `🎯 <b>Target:</b> TP1 ${P(d1)} (= ${ptsOf(d1)} MT5 points)${d2 ? ` · TP2 ${P(d2)} (= ${ptsOf(d2)} points)` : ''} · 🛑 Risk ${P(Math.abs(p.entry - p.stop))} (= ${ptsOf(p.entry - p.stop)} points)<br>⏱️ <b>Kitni der:</b> ${focus.p.kind === 'quality' || p.holdH ? `1-ghante ka signal — aam taur par kuch ghante; app ${p.holdH || 24} ghante baad band karne ko kahegi` : `test mein +$10 aam taur par ~25 min (10–55 min), +$15 ~50 min (20–95 min) mein pahuncha`}${eta(d1) ? ` · abhi ki raftaar (1h ATR ${P(a1)}) se TP1 ka andaza ~${eta(d1)} min${d2 ? `, TP2 ~${eta(d2)} min` : ''}` : ''}. Waqt guzarta jaye aur target na aaye to setup kamzor — app time-stop batayegi.`; })(),
         isNum(px) ? `Abhi qeemat ${fx(px, dp)} — entry se ${late >= 0 ? P(late) + ' aage (favour mein)' : P(-late) + ' peeche'}${late > 4 * k ? ' ⚠️ entry late ho chuki' : ''}` : '',
         p.badge ? `Test ka nateeja: ${esc(p.badge)}` : '', mk ? (mk.ms.trend === d ? '✅ Signal bare rujhaan ke saath hai' : '⚠️ Signal bare rujhaan ke khilaf hai') : '', p.sub ? esc(p.sub) : '', `💰 ${esc(riskLine(sym, Math.abs(p.entry - p.stop)))}`,
         'Plan: TP1 par 50% band + stop entry par · baqi TP2 tak · momentum ho to app TP barhane ka popup degi']) + (p.reasons && p.reasons.length ? `<details><summary>Signal ki wajahein</summary>${li(p.reasons.map(esc))}</details>` : '')); }
@@ -3602,6 +3613,8 @@ RULES (strict):
     const due = { other: Date.now() - 35e3, macro: Date.now() - 4 * 60e3 + 3000, newsfeed: Date.now(), spot: Date.now(), full: Date.now() };
     function tick() { const now = Date.now(); for (const [k, ms, fn] of JOBS) { if (now - (due[k] || 0) >= ms - 250) { due[k] = now; try { fn(); } catch (e) { console.warn(k, e); } } } }
     window.__mgPulse = tick; setInterval(tick, 1000);
+    window.__mgOpenNote = (title) => { const it = st.inbox.find(x => x.title === title) || st.inbox[0]; if (!it) return; it.read = true; LS.set('inbox', st.inbox); renderInboxBadge();
+      openReader(null, `<div class="detail"><p class="muted">${pkt(it.t)} · ${it.sym ? MN(it.sym) : ''}</p><h3>${esc(it.title)}</h3><p style="white-space:pre-line">${esc(it.body)}</p><hr>${detailHTML(it.sym || st.sym, st.myTrade && st.myTrade.sym === it.sym ? { kind: 'trade' } : null)}</div>`, '🔔 Alert'); };
     window.__mgSilence = () => { try { alarmStop(); tbAlarmStop(); st.tbBlink = false; $('tbar').classList.remove('blink'); } catch { } };
     document.addEventListener('pointerdown', window.__mgSilence, true);
     renderInboxBadge(); setupPanels(); renderSignals(); applyDash();
