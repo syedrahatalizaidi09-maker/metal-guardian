@@ -3284,6 +3284,27 @@ RULES (strict):
   $('tbSum').addEventListener('click', () => { const tr = st.myTrade; if (tr) openDetail(tr.sym, { kind: 'trade' }, `📋 Meri ${tr.side} ${nmOf(tr.sym)} trade — poori detail`); });
   $('homeCard').addEventListener('click', e => { if (e.target.closest('button,a')) return; openDetail(st.sym, null); });
   $('sumBtn').addEventListener('click', e => { e.stopImmediatePropagation(); const s = buildSummary(); openReader(null, `<div class="detail">${detailHTML(st.sym, st.myTrade && st.myTrade.sym === st.sym ? { kind: 'trade' } : null)}<hr><h3>${esc(s.title)}</h3>${s.html}</div>`, `📋 ${nmOf(st.sym)} — summary`); }, true);
+  /* ---- app health: keep memory / storage small and refresh the page by itself when it gets heavy ---- */
+  const BOOT = Date.now(); let lastTick = Date.now(), lagHits = 0, lastTouch = Date.now();
+  document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
+  function lsBytes() { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } } catch { } return n * 2; }
+  function prune(hard) {
+    st.log = st.log.slice(0, hard ? 120 : 200); LS.set('log', st.log); st.inbox = st.inbox.slice(0, hard ? 80 : 150); LS.set('inbox', st.inbox);
+    st.sigs = st.sigs.filter(x => Date.now() - x.t < 24 * 3600e3).slice(0, 30); LS.set('sigs', st.sigs);
+    LS.set('aiHist', (LS.get('aiHist', []) || []).slice(hard ? -16 : -30)); if (st.trades.length > 3000) st.trades.splice(0, st.trades.length - 3000);
+    if (hard) { LS.set('seen', [...st.seen].slice(-300)); st.seen = new Set(LS.get('seen', [])); }
+  }
+  function busyNow() { return !!(topOpen() || st.alarmT || st.tbAlarmT || st.tbBlink || (document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName)) || ai.busy); }
+  function healthCheck() {
+    const now = Date.now(), up = now - BOOT, mem = performance && performance.memory ? performance.memory.usedJSHeapSize : 0, ls = lsBytes();
+    if (ls > 3.5e6) prune(ls > 4.5e6);
+    const heavy = mem > 350e6 || lagHits >= 3, old = up > 8 * 3600e3, idle = document.hidden || now - lastTouch > 10 * 60e3;
+    st.health = { upMin: Math.round(up / 60e3), memMB: Math.round(mem / 1e6), lsKB: Math.round(ls / 1024), lag: lagHits };
+    if ((heavy || old) && idle && !busyNow()) { LS.set('autoRefresh', { t: now, why: heavy ? 'memory/lag' : '8h' }); location.reload(); }
+    lagHits = Math.max(0, lagHits - 1);
+  }
+  function lagCheck() { const now = Date.now(); if (!document.hidden && now - lastTick > 5000) lagHits++; lastTick = now; }
+  { const ar = LS.get('autoRefresh', null); if (ar && Date.now() - ar.t < 60e3) setTimeout(() => toast(`♻️ App khud fresh ho gayi (${ar.why === '8h' ? '8 ghante chalne ke baad' : 'memory/hang se bachne ke liye'}) — sab settings aur trade mehfooz hain.`), 3000); }
   /* ---- quick strip: small live buttons; tap → full detail, Back → return ---- */
   function newsHTML() { const now = Date.now(), cal = (N.state.calendar || []).filter(e => /High|Medium/.test(e.impact) && e.t > now - 6 * 3600e3 && e.t < now + 36 * 3600e3), hl = (N.state.headlines || []).slice(0, 8);
     return `<h3>📅 Calendar (PKT)</h3><ul>${cal.map(e => `<li><b>${pkt(e.t)}</b> ${esc(e.title)}${e.impact === 'High' ? ' <b class="bad">BARI</b>' : ''}${e.t < now ? ' (ho chuki)' : ''}<br><small>${eventImpact(e).map(esc).join('<br>')}</small></li>`).join('') || '<li>Koi bari news nahi</li>'}</ul><h3>🗞️ Headlines</h3><ul>${hl.map(x => `<li>${x.t ? pkt(x.t) + ' · ' : ''}${esc(x.title)}<br><small>${headlineImpact(x).map(esc).join(' · ')}</small></li>`).join('') || '<li>—</li>'}</ul>`; }
@@ -3609,7 +3630,7 @@ RULES (strict):
       ['newsfeed', 5 * 60e3, refreshNews], ['other', 60e3, scanOther], ['macro', 4 * 60e3, refreshMacro],
       ['newsev', 30000, () => { st.news = N.summarize(); handleEvents(newsEvents(), false); }],
       ['stale', 20000, () => { if (st.data && st.data.provider === 'binance' && Date.now() - (st.lastAnalysis || 0) > 30e3) load(); }],
-      ['nstatus', 30000, nativeStatus], ['otherpx', 5000, otherPx], ['calib', 60000, calibWatch]];
+      ['nstatus', 30000, nativeStatus], ['otherpx', 5000, otherPx], ['calib', 60000, calibWatch], ['lag', 1000, lagCheck], ['health', 60000, healthCheck]];
     const due = { other: Date.now() - 35e3, macro: Date.now() - 4 * 60e3 + 3000, newsfeed: Date.now(), spot: Date.now(), full: Date.now() };
     function tick() { const now = Date.now(); for (const [k, ms, fn] of JOBS) { if (now - (due[k] || 0) >= ms - 250) { due[k] = now; try { fn(); } catch (e) { console.warn(k, e); } } } }
     window.__mgPulse = tick; setInterval(tick, 1000);
