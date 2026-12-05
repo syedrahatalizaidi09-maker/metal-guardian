@@ -1,0 +1,47 @@
+# Metal Guardian Pro — handoff for Claude
+
+Read this first. It replaces re-explaining the project in every new chat.
+
+## Owner and how to work with him
+- Pakistan (PKT, UTC+5). Trades **PMEX gold GO1OZ** and **silver** on MetaTrader 5, both BUY and SELL. Works from an Android phone (Motorola).
+- **Write in Roman Urdu** (Urdu in English letters). Buttons/tabs in the app stay in **English**; explanations, summaries, news impact in **Roman Urdu**.
+- His messages often arrive in Hindi script (voice typing): start the reply by rewriting his message in Roman Urdu.
+- **Listen first, build only when he says "banao" / "karo".** Collect his points as a numbered list; don't build after every message (saves usage).
+- Keep usage low: few screenshots (only final designs), no repeated builds, short replies.
+- Never repeat API keys he pastes. NTFY topic only in GitHub Secrets. Telegram doesn't work in Pakistan.
+- Be honest about numbers: only claim tested stats; say when something is a judgment.
+
+## What it is
+- Live site (GitHub Pages): https://syedrahatalizaidi09-maker.github.io/metal-guardian/
+- Android app (WebView wrapper of the same site + foreground service): `android/`. APK: https://github.com/syedrahatalizaidi09-maker/metal-guardian/releases/download/app-latest/MetalGuardian.apk
+- Robot: `.github/workflows/robot.yml` runs `robot.js` (GitHub cron ~hourly in practice), pushes to ntfy, writes `data/market.json`, and publishes the site.
+
+## Code layout
+- `src/` = **editable source**. `src/index.html`, `src/css/styles.css`, `src/js/{indicators,engine,data,news,macro,track,chart,app}.js`.
+- `index.html` (repo root) = **built single file — never edit by hand**. Build: `python3 src/build.py`, then bump `mg5-shell-vNN` in `sw.js` (currently **v32**).
+- `robot.js` = `cat src/js/indicators.js src/js/engine.js src/robot/main.js` (robot only needs the engine; rebuild only if engine/robot changes).
+- `android/` Kotlin: `MainActivity` (shows the shared WebView, back button, file chooser, 🎤 voice, notification tap → opens alert), `MonitorService` (foreground service, wake lock, calls `window.__mgPulse()` every 5 s), `WebHolder` (single WebView, pinch zoom), `Bridge` (`window.MGAndroid`: notify(level,title,body,tag), status, keepScreen, voice), `Notifier` (channels: loud = insistent until app opened + full-screen `AlertActivity` on lock screen; alert = heads-up once; soft), `BootReceiver`. Signing key `android/app/mg-release.jks` (pass in build.gradle.kts) so updates install over the old app.
+- `research/` backtest scripts (zone scalp). Price data is not in the repo — get it with the "Get data for review" workflow or Yahoo/Binance.
+
+## Deploy (do it this way)
+1. `git checkout -B <branch> origin/main`, edit `src/`, `python3 src/build.py`, bump sw.js cache.
+2. Push branch → PR → merge (gh api). Merge to main publishes the site (robot workflow) and, if `android/**` changed, builds + publishes the APK release `app-latest` (only from main).
+3. Site-only changes need no new APK (app loads the live site).
+
+## Data and engine facts
+- Prices: Binance USDⓈ-M perps (XAUUSDT/XAGUSDT) via WebSocket; **PMEX mode** adds an offset (manual SELL price / MT5 screenshot calibration, or auto). Yahoo needs UA `Mozilla/5.0 (MetalGuardian robot)`. Calendar: ForexFactory (no actual values).
+- localStorage prefix `mg5_` (mytrade, sigs, inbox, log, qsig, zact, zcool, zseen, pmex, aiKey, aiHist, oz_XAU/oz_XAG, closedP, dash, …).
+- **Tested edges only:**
+  - ★ Quality signal: 1h pin bar (hammer / shooting star) at the 24h low/high, 6 months: gold pattern 59% (+0.15R), confirmed 63% (+0.24R), failed→pullback entry 68% (+0.27R); silver pullback 67%.
+  - ⚡ Gold zone scalp (V11.2, app engine, 51 weekdays): 5-min rejection at yesterday's volume levels (POH/POL/POC/VAH/VAL), with the 1h trend (EMA20>EMA80), wick ≤ $1 through the level, SL $8–14 → 71 trades (~1.4/day), +$10 first 55%, +$15 first 45% (+0.17R). Median time: +$10 ~25 min, +$15 ~50 min. 30-min repeat gap per level.
+  - Shown as info only (tested negative): counter-trend, deep sweeps, **all silver zone scalps**, breakout chasing, market-shift/flip/killzone variants, indicator composites.
+- Market narrator: regimes TREND/RANGE/BREAKOUT/TEZI/MANDI; level map = previous PKT-day pivots R1–R4/S1–S4 + volume profile; if-then scenarios; sessions (Asia/London/NY, pre/post, what the market did in the session); news 15 min before / at release / 5 min reaction with USD→gold/silver impact.
+- No daily-limit blocking of signals (his decision). Open trade never blocks a tested signal.
+
+## UI now (V12.x, design "C")
+Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) · live strip (🔴 session ▸, 📰 news ▸, ⚡ signals ▸, 📌 trade ▸, 📊 levels ▸) · gold & silver mini cards · "👉 Abhi kya karein" · Signals (last 4, Open/Summary/I took it/Off) · collapsed detail panels. Tap any box → full-screen reader with large text + "See more"; phone Back closes. Trade card: PKR P/L (oz per lot: gold 1, silver default 10 — **he must confirm**), progress to TP, live notes, 📷 MT5 screenshot (AI reads entry/SL/TP + calibrates PMEX). AI analyst: Gemini or Claude key on the phone, 6-part answers, avatars, 🎤 voice. App health: storage pruning, lag/memory watch, idle auto-refresh.
+
+## Open items
+- **Data review pending:** needs his app Export file (☰ → Data & settings → Export). Check the shooting-star signals of 4 Dec afternoon, his 3 trades (2 closed in profit, 1 silver SELL open), and his AI chat for confusion points; improve only what tests confirm.
+- Confirm silver contract size (oz per lot) for PKR P/L.
+- Known: `track.js` evaluation only counts candles that start after a signal.

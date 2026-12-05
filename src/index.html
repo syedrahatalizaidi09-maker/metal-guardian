@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07101c">
+<meta name="description" content="Metal Guardian Pro V5 — multi-timeframe gold & silver intelligence: 30+ indicators, order flow, live news, probabilistic projections and momentum-shift alerts.">
+<title>Metal Guardian Pro V5 · Gold & Silver Intelligence</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="shell">
+<aside class="side" id="side">
+  <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M8 30V12l14 15 14-15v18" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M13 36h18" stroke="currentColor" stroke-width="3"/></svg><div><b>METAL<span>GUARDIAN</span></b><small>PRO TERMINAL · V5</small></div></div>
+  <nav id="nav">
+    <button data-view="overview" class="active">◫ <span>Dashboard</span></button>
+    <button class="adv" data-view="scalp">⚡ <span>Scalp mode</span><i id="scalpDot"></i></button>
+    <button class="adv" data-view="forecast">➚ <span>Projection & levels</span></button>
+    <button class="adv" data-view="indicators">≋ <span>Indicator matrix</span></button>
+    <button class="adv" data-view="flow">⇅ <span>Order flow</span></button>
+    <button data-view="ai">🤖 <span>AI Analyst</span></button>
+    <button data-view="news">✦ <span>News & events</span><i id="newsDot"></i></button>
+    <button data-view="inbox">🔔 <span>Alerts inbox</span></button>
+    <button data-view="alerts">◉ <span>Alert log</span><i id="alertCount"></i></button>
+    <button data-view="risk">⛨ <span>Risk calculator</span></button>
+    <button data-view="journal">▤ <span>Trade journal</span></button>
+    <button data-view="accuracy">✓ <span>Accuracy check</span></button>
+    <button data-view="settings">⚙ <span>Data & settings</span></button>
+  </nav>
+  <div class="side-foot"><span class="dot" id="sideDot"></span><div><b id="sideStatus">Starting…</b><small id="sideSource">—</small></div></div>
+  <p class="side-note">Decision support only · no order execution · not financial advice</p>
+</aside>
+
+<main class="main">
+<header class="top">
+  <button class="menu" id="menuBtn" aria-label="Menu">☰</button>
+  <div class="metals"><button class="metal active" data-sym="XAU"><em class="au">Au</em><span><b>Gold</b><small>XAU/USD</small></span></button><button class="metal" data-sym="XAG"><em class="ag">Ag</em><span><b>Silver</b><small>XAG/USD</small></span></button></div>
+  <div class="top-mid"><span class="pulse" id="pulse"></span><span id="feedStatus">CONNECTING</span><small id="feedAge"></small></div>
+  <div class="sess" id="sessBadge" title="Trading sessions">—</div>
+  <div class="top-right"><button class="chip" id="hdSum" title="Summary">📋</button><button class="chip" id="hdAi" title="AI Analyst">🤖</button><button class="chip bell" id="inboxBtn" title="Alerts inbox">🔔<i id="inboxN" style="display:none">0</i></button><button class="chip adv" id="scalpBtn" title="Scalp mode">⚡ Scalp off</button><button class="chip" id="wakeBtn" title="Screen ON rakhein">☀</button><button class="chip" id="soundBtn" title="Sound">🔇</button><button class="chip" id="notifBtn" title="Notifications">📳</button><button class="chip gold" id="refreshBtn" title="Refresh">⟳</button><span class="clock" id="clock">--:-- PKT</span></div>
+</header>
+
+<div class="banner" id="banner">Loading market data…</div>
+<div class="tradebar" id="tbar"><div class="tb-l"><small class="kick" id="tbKick">MY TRADE · MONITORING</small><b id="tbHead">—</b>
+  <div class="tb-money"><div class="tb-pl" id="tbPl">—</div><div class="tb-prog"><div class="bar"><i id="tbBar"></i><em id="tbMark1"></em></div><small id="tbPts">—</small></div></div>
+  <p class="tbadv" id="tbAdvice"></p><ul class="tblive" id="tbLive"></ul><p id="tbSub" class="muted">—</p><ul class="reasons" id="tbWhy"></ul></div>
+  <div class="tb-r"><button class="btn take" id="tbExt" style="display:none">Apply new TP</button><button class="btn sumbig" id="tbSum">📋 Full summary</button><button class="btn ghost" id="tbShot">📷 MT5 screenshot</button><button class="btn ghost" id="tbEdit">Edit SL/TP</button><button class="btn gold" id="tbClose">Close trade / stop monitoring</button></div></div>
+
+<div class="content">
+<!-- ============ OVERVIEW ============ -->
+<section class="page active" id="v-overview">
+  <div class="dashtabs" id="dashTabs"><button data-tab="now" class="on">📡 Now</button><button data-tab="sig">⚡ Signals</button><button data-tab="news">📰 News</button><button data-tab="more">📋 Details</button></div>
+  <div class="qstrip" id="qStrip"></div>
+  <section class="duo" id="duoCard"><div class="duo-m" data-duo="XAU"></div><div class="duo-m" data-duo="XAG"></div></section>
+  <section class="panel newscard" id="newsCard"><div class="phead"><div><small class="kick">AAJ · USD → GOLD</small><h2>📰 Zaroori news</h2></div></div><div id="newsCardBody" class="detail"></div></section>
+  <section class="panel home" id="homeCard">
+    <div class="hm-top"><span class="mtag" id="hmMetal">GOLD</span><span class="pill" id="hmPill">—</span></div>
+    <h2 id="hmVerdict">Market padh rahe hain…</h2>
+    <div class="hm-grid" id="hmGrid"></div>
+  </section>
+  <section class="panel sigcol" id="sigCol">
+    <div class="phead"><div><small class="kick">GOLD + SILVER · AAJ</small><h2>⚡ Signals</h2></div><span class="pill" id="sigN">—</span></div>
+    <div id="sigList"><p class="hint">Abhi tak koi signal nahi. Signal aate hi yahan aur popup + alarm dono aayenge.</p></div>
+  </section>
+  <section class="panel mkpanel" id="mkPanel">
+    <div class="phead"><div><small class="kick">📡 MARKET ABHI · LIVE NARRATOR</small><h2 id="mkTitle">Market padh rahe hain…</h2></div><span class="pill" id="mkPill">—</span></div>
+    <div class="mkscalp" id="mkScalp"></div>
+    <div class="levels one" id="mkBox"><div><span>Status</span><b>Loading…</b></div></div>
+    <h4 class="mkh">Agar–to plan (broker style)</h4><ul class="reasons" id="mkScen"></ul>
+    <h4 class="mkh">Level map (kal ke data se)</h4><div class="mklv" id="mkLevels"></div>
+    <p class="hint" id="mkFoot"></p>
+  </section>
+  <section class="panel dayplan" id="dayPanel">
+    <div class="phead"><div><small class="kick">📅 AAJ KA PLAN · DAY START</small><h2>Today's plan</h2></div><span class="pill g" id="dayPill">—</span></div>
+    <div class="levels one" id="dayBox"><div><span>Status</span><b>Loading…</b></div></div>
+  </section>
+  <section class="panel qpanel" id="qPanel">
+    <div class="phead"><div><small class="kick">★ QUALITY SIGNALS · STAGED</small><h2>Opportunity scanner</h2></div><span class="pill g" id="qPill">POPUPS ON</span></div>
+    <p class="hint">Popup as soon as a <b>pin-bar candle (hammer / shooting star) closes at the 24-hour low/high</b>. Every popup shows which checks are ✅ verified and which are ⏳ pending, and the <b>tested success rate for that stage</b>. When the next 1-hour candle closes, the same signal <b>updates</b>: ✅ confirmed, or ↩ pullback entry. News and your daily limit are shown as warnings — nothing is blocked.</p>
+    <div class="levels one" id="qBox"><div><span>Status</span><b>Waiting for data…</b></div></div>
+    <div class="row takerow"><button class="btn take" id="takeBuy">▲ Maine BUY li — monitor</button><button class="btn takesell" id="takeSell">▼ Maine SELL li — monitor</button></div>
+  </section>
+  <section class="panel outlook adv" id="outlook">
+    <div class="phead"><div><small class="kick">MARKET OUTLOOK · RIGHT NOW</small><h2 id="olTitle">Analysing…</h2></div><span class="pill" id="olPill">—</span></div>
+    <div class="ol-grid">
+      <div class="ol-side buy" id="olBuy"><span>IF YOU BUY NOW</span><b>—</b><small>—</small></div>
+      <div class="ol-side sell" id="olSell"><span>IF YOU SELL NOW</span><b>—</b><small>—</small></div>
+      <div class="ol-where" id="olWhere"><span>WHERE IS MARKET GOING</span><ul></ul></div>
+    </div>
+    <div class="ol-foot" id="olFoot">—</div>
+  </section>
+  <div class="stats">
+    <div class="stat"><span><span id="priceLbl">LIVE PRICE</span> <sup>USD/oz</sup></span><strong id="price">—</strong><small id="priceSub">—</small><small id="pmexSub" class="pmexline"></small></div>
+    <div class="stat adv"><span>COMPOSITE SIGNAL</span><div class="gauge"><div class="gtrack"><i id="gNeedle"></i></div><b id="compVal">—</b></div><small id="compLabel">—</small></div>
+    <div class="stat adv"><span>CONFIDENCE</span><strong id="conf">—</strong><small id="confSub">timeframe alignment</small></div>
+    <div class="stat adv"><span>REGIME</span><strong id="regime" class="mid">—</strong><small id="regimeSub">ADX · Choppiness · ER</small></div>
+    <div class="stat"><span>BUYERS vs SELLERS</span><div class="bs"><i id="bsBar"></i></div><small id="bsText">—</small></div>
+    <div class="stat"><span>NEXT HIGH-IMPACT EVENT</span><strong id="nextEv" class="mid">—</strong><small id="nextEvSub">—</small></div>
+  </div>
+
+  <div class="grid-main">
+    <section class="panel chart-panel">
+      <div class="phead"><div><small class="kick">PRICE ACTION · PKT</small><h2 id="chartTitle">Gold · 15m</h2></div>
+        <div class="ctrls"><div class="seg" id="tfSeg"><button data-tf="1m">1m</button><button data-tf="5m">5m</button><button data-tf="15m" class="on">15m</button><button data-tf="1h">1H</button><button data-tf="4h">4H</button></div>
+        <div class="seg" id="subSeg"><button data-sub="rsi" class="on">RSI</button><button data-sub="macd">MACD</button><button data-sub="cvd">CVD</button></div>
+        <div class="seg" id="chSize"><button id="chMin" title="Minimise chart">–</button><button id="chMax" title="Full screen chart">⤢</button></div><div class="seg" id="optSeg"><button data-opt="cone" class="on" title="Projection cone">Cone</button><button data-opt="plan" class="on" title="Plan levels">Plan</button></div></div></div>
+      <div class="chart-box"><canvas id="chart"></canvas><div class="tip" id="tip"></div><div class="empty" id="chartEmpty"><b>Waiting for verified candles…</b><p>Check <a href="#" data-go="settings">Data & settings</a> if this persists.</p></div></div>
+      <div class="legend"><span><i style="background:#e9c27a"></i>EMA 21</span><span><i style="background:#78aef4"></i>EMA 50</span><span><i style="background:#c58cf2"></i>VWAP</span><span><i style="background:#3fcf9b"></i>Supertrend</span><span><i class="zone-s"></i>Support zone</span><span><i class="zone-r"></i>Resistance zone</span><span id="chartInfo"></span></div>
+    </section>
+
+    <section class="panel decision adv">
+      <div class="phead"><div><small class="kick">DECISION ENGINE</small><h2>Trade assessment</h2></div><span class="pill" id="planPill">—</span></div>
+      <div class="callout" id="callout"><div class="ico" id="planIco">⏸</div><div><b id="planHead">Waiting for data</b><p id="planTrig">—</p></div></div>
+      <div class="levels">
+        <div><span>Entry / trigger</span><b id="pEntry">—</b></div><div><span>Stop-loss (invalidation)</span><b id="pStop" class="bad">—</b></div>
+        <div><span>Target 1</span><b id="pT1" class="good">—</b></div><div><span>Target 2</span><b id="pT2" class="good">—</b></div>
+        <div><span>Reward : risk</span><b id="pRR">—</b></div><div><span>Stop distance</span><b id="pDist">—</b></div>
+      </div>
+      <ul class="reasons" id="pReasons"></ul>
+      <button class="btn take full" id="planTake">✅ Maine ye trade li — monitor karo</button>
+      <button class="btn ghost full" id="toRisk">Size this on PMEX risk calculator →</button>
+      <div class="gate"><b>NOT A TRADE ORDER</b><p>Conditional scenario on international spot/perp prices. Confirm PMEX contract price, spread and news before acting.</p></div>
+    </section>
+    <section class="panel pmpanel"><div class="phead"><div><small class="kick">MT5 / PMEX</small><h2>Price calibration</h2></div></div><div class="pmexbox"><b>PMEX price mode</b><label class="ck pmck"><input type="checkbox" id="pmMode"> Show everything in PMEX prices (auto offset from COMEX futures)</label><p>Enter the MT5 <b>SELL (red / Bid)</b> price of GO1OZ — MT5 charts use this price. Adding the BUY price lets the app know the spread. Manual calibration overrides auto for 36 h.</p>
+        <div class="pmexrow"><input type="number" id="pmexIn" step="any" inputmode="decimal" placeholder="SELL (red) e.g. 3633.50"><input type="number" id="pmexAsk" step="any" inputmode="decimal" placeholder="BUY (optional)"></div><div class="pmexrow" style="margin-top:6px"><button class="btn gold" id="pmexSet">Set</button><button class="btn ghost" id="pmexClr">Clear</button></div><small id="pmexInfo" class="muted">Not calibrated — levels shown in Binance/spot terms only.</small></div>
+      </section>
+  </div>
+
+  <div class="grid-3">
+    <section class="panel adv">
+      <div class="phead"><div><small class="kick">WHERE IS PRICE HEADING</small><h2>Projection</h2></div><span class="pill" id="projSrc">—</span></div>
+      <table class="tbl" id="projTbl"><thead><tr><th>Horizon</th><th>Likely range (68%)</th><th>Centre</th><th>P(up)</th></tr></thead><tbody></tbody></table>
+      <div class="race" id="race">—</div>
+    </section>
+    <section class="panel adv">
+      <div class="phead"><div><small class="kick">NEXT LEVELS · TOUCH PROBABILITY</small><h2>Targets & ETA</h2></div></div>
+      <div id="targets" class="targets"></div>
+    </section>
+    <section class="panel">
+      <div class="phead"><div><small class="kick">LIVE · MOMENTUM SHIFT DETECTOR</small><h2>Signals feed</h2></div><span class="pill live" id="feedPill">LIVE</span></div>
+      <div id="feed" class="feed"><p class="hint">Events (structure breaks, squeeze fires, volume spikes, sudden moves, news) appear here instantly.</p></div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <section class="panel adv">
+      <div class="phead"><div><small class="kick">MULTI-TIMEFRAME CONFLUENCE</small><h2>Who agrees?</h2></div><span class="pill" id="alignPill">—</span></div>
+      <table class="tbl heat" id="mtf"><thead><tr><th>TF</th><th>Trend</th><th>Momentum</th><th>Volume</th><th>Structure</th><th>Score</th><th>Regime</th></tr></thead><tbody></tbody></table>
+      <p class="hint" id="microTxt"></p>
+    </section>
+    <section class="panel">
+      <div class="phead"><div><small class="kick">MACRO & HEADLINES</small><h2>News pulse</h2></div><span class="pill" id="newsPill">—</span></div>
+      <div class="newsbias"><span>Bearish for metals</span><div class="gtrack"><i id="nNeedle"></i></div><span>Bullish for metals</span></div>
+      <div id="newsMini" class="newslist"></div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="phead"><div><small class="kick">DOLLAR · YIELDS · FUTURES · FUNDS</small><h2>Macro drivers</h2></div><span class="pill" id="macroPill">—</span></div>
+      <div class="levels one" id="macroBox"><p class="hint">Loading macro data…</p></div>
+      <p class="hint" id="macroNote"></p>
+    </section>
+    <section class="panel adv">
+      <div class="phead"><div><small class="kick">EVERY SIGNAL, CHECKED AUTOMATICALLY</small><h2>Live track record</h2></div><span class="pill" id="trackPill">—</span></div>
+      <div class="levels" id="trackBox"></div>
+      <div id="trackList" class="jlist"></div>
+    </section>
+  </div>
+
+</section>
+
+<!-- ============ SCALP ============ -->
+<section class="page" id="v-scalp">
+  <div class="ph"><h1>Scalp <em>mode</em></h1><p>Short trades of 2–30 minutes from 1m / 3m / 5m candles, live order flow and micro levels. Switch <b>⚡ Scalp</b> on (top bar) to get scalp popups and alarms even while you are on another page.</p></div>
+  <section class="panel outlook" id="scOutlook">
+    <div class="phead"><div><small class="kick">SCALP SIGNAL · RIGHT NOW</small><h2 id="scTitle">Analysing…</h2></div><span class="pill" id="scPill">—</span></div>
+    <div class="ol-grid">
+      <div class="ol-side" id="scPlan"><span>SCALP PLAN</span><b>—</b><small>—</small></div><button class="btn take" id="scTake">✅ Maine ye scalp li</button>
+      <div class="ol-side" id="scTime"><span>TIMING</span><b>—</b><small>—</small></div>
+      <div class="ol-where" id="scWhy"><span>WHY</span><ul></ul></div>
+    </div>
+  </section>
+  <div class="grid-3">
+    <section class="panel"><div class="phead"><div><small class="kick">1m · 3m · 5m</small><h2>Micro trend</h2></div><span class="pill" id="scAlign">—</span></div><table class="tbl heat" id="scTf"><thead><tr><th>TF</th><th>Trend</th><th>Momentum</th><th>Volume</th><th>Structure</th><th>Score</th></tr></thead><tbody></tbody></table></section>
+    <section class="panel"><div class="phead"><div><small class="kick">LAST 5 / 15 MINUTES</small><h2>Buyers vs sellers</h2></div></div><div class="levels one" id="scFlow"></div></section>
+    <section class="panel"><div class="phead"><div><small class="kick">WITHIN ~1%</small><h2>Micro levels</h2></div></div><div id="scLevels" class="targets"></div></section>
+  </div>
+  <div class="grid-2">
+    <section class="panel"><div class="phead"><div><small class="kick">WHEN TO SCALP</small><h2>Sessions (PKT)</h2></div><span class="pill" id="scSessPill">—</span></div><div class="levels one" id="scSess"></div></section>
+    <section class="panel"><div class="phead"><div><small class="kick">EVERY SCALP, CHECKED ON 1m CANDLES</small><h2>Scalp track record</h2></div><span class="pill" id="scTrackPill">—</span></div><div class="levels" id="scTrack"></div><div id="scTrackList" class="jlist"></div></section>
+  </div>
+</section>
+
+<!-- ============ FORECAST ============ -->
+<section class="page" id="v-forecast">
+  <div class="ph"><h1>Projection <em>& levels</em></h1><p>Volatility-scaled probability model (drift from the composite signal, calibrated on loaded history when it shows a real edge). These are odds, not promises.</p></div>
+  <div class="grid-2">
+    <section class="panel"><h2>Resistance zones (above)</h2><div id="zonesR" class="zones"></div></section>
+    <section class="panel"><h2>Support zones (below)</h2><div id="zonesS" class="zones"></div></section>
+  </div>
+  <div class="grid-2">
+    <section class="panel"><h2>Horizon ranges</h2><table class="tbl" id="projTbl2"><thead><tr><th>Horizon</th><th>90% low</th><th>68% low</th><th>Centre</th><th>68% high</th><th>90% high</th><th>P(up)</th></tr></thead><tbody></tbody></table><p class="hint" id="sigmaTxt"></p></section>
+    <section class="panel"><h2>Volume profile (5 days, 1h)</h2><canvas id="vpCanvas" height="260"></canvas><p class="hint" id="vpTxt"></p></section>
+  </div>
+</section>
+
+<!-- ============ INDICATORS ============ -->
+<section class="page" id="v-indicators">
+  <div class="ph"><h1>Indicator <em>matrix</em></h1><p>Every vote that feeds the engine. Bar shows −1 (bearish) to +1 (bullish). In RANGE regimes, oscillators are read as mean-reversion.</p></div>
+  <div class="seg big" id="indTf"><button data-itf="5m">5m</button><button data-itf="15m" class="on">15m</button><button data-itf="1h">1H</button><button data-itf="4h">4H</button></div>
+  <section class="panel"><table class="tbl votes" id="votes"><thead><tr><th>Group</th><th>Indicator</th><th>Reading</th><th>Vote</th></tr></thead><tbody></tbody></table></section>
+</section>
+
+<!-- ============ FLOW ============ -->
+<section class="page" id="v-flow">
+  <div class="ph"><h1>Order <em>flow</em></h1><p>From Binance XAUUSDT/XAGUSDT perpetuals: aggressive taker buys vs sells, order-book depth and open interest. Not available on spot-only feeds.</p></div>
+  <div class="stats" id="flowStats"></div>
+  <div class="grid-2">
+    <section class="panel"><h2>Order book (±0.3%)</h2><div id="bookBox"></div></section>
+    <section class="panel"><h2>Live tape — large trades</h2><div id="tape" class="tape"><p class="hint">Live trades appear when the Binance stream is connected.</p></div></section>
+  </div>
+</section>
+
+<!-- ============ NEWS ============ -->
+<section class="page" id="v-news">
+  <div class="ph"><h1>News <em>& events</em></h1><p>Headlines scored for gold/silver impact (rates, dollar, yields, geopolitics, data surprises). High-impact US releases trigger a NEWS LOCK from 15 min before to 10 min after.</p></div>
+  <div class="grid-2">
+    <section class="panel"><div class="phead"><h2>Economic calendar</h2><span class="pill" id="calSrc">—</span></div><div id="calList" class="cal"></div>
+      <details class="manual"><summary>+ Add event manually (if calendar feed is unavailable)</summary>
+      <div class="form"><label>Event<input id="mTitle" placeholder="US CPI"></label><label>Date & time (PKT)<input id="mTime" type="datetime-local"></label><label>Impact<select id="mImpact"><option>High</option><option>Medium</option></select></label><button class="btn gold" id="mAdd">Add</button></div></details></section>
+    <section class="panel"><div class="phead"><h2>Headlines</h2><span class="pill" id="newsSrc">—</span></div><div id="newsList" class="newslist big"></div></section>
+  </div>
+  <section class="panel"><h2>Gold news tone (GDELT, 24h)</h2><canvas id="toneCanvas" height="120"></canvas></section>
+</section>
+
+<!-- ============ ALERTS ============ -->
+<section class="page" id="v-inbox">
+  <div class="phead pagehead"><h1>🔔 Alerts inbox</h1><div class="row"><button class="btn ghost" id="inboxRead">Mark all read</button><button class="btn ghost" id="inboxClear">Clear</button></div></div>
+  <div class="row inboxf"><button class="chip on" data-ibf="all">All</button><button class="chip" data-ibf="loud">Important</button><button class="chip" data-ibf="XAU">Gold</button><button class="chip" data-ibf="XAG">Silver</button></div>
+  <div id="inboxList" class="inbox"></div>
+</section>
+<section class="page" id="v-alerts">
+  <div class="ph"><h1>Alert <em>log</em></h1><p>Everything the detector fired, newest first. Severity 3 = major shift.</p></div>
+  <section class="panel"><div class="form inline"><label>Minimum severity for sound/notify<select id="minSev"><option value="1">1 — all</option><option value="2" selected>2 — important</option><option value="3">3 — major only</option></select></label><label class="ck"><input type="checkbox" id="voiceOn"> Voice announcement (sev 3)</label><label class="ck"><input type="checkbox" id="qOn" checked> ★ Quality signal popups (tested setup) ON</label><label class="ck"><input type="checkbox" id="popOn"> BUY/SELL opportunity popups (OFF by default — not proven, see Accuracy check)</label><label>Opportunity popup when success chance ≥ (and edge &gt; +0.18R)<select id="oppMin"><option value="0.45">45%</option><option value="0.5" selected>50%</option><option value="0.55">55%</option><option value="0.6">60%</option></select></label><label>Scalp popups: at most one every<select id="scGap"><option value="15">15 min</option><option value="20" selected>20 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label><label class="ck"><input type="checkbox" id="scanBoth" checked> Scan Gold & Silver together</label><button class="btn gold" id="testAlert">🔔 Test alert</button><button class="btn ghost" id="clearLog">Clear log</button></div>
+  <div id="log" class="feed tall"></div></section>
+</section>
+
+<!-- ============ RISK ============ -->
+<section class="page" id="v-risk">
+  <div class="ph"><h1>Risk <em>before reward</em></h1><p>PMEX contract-specific sizing. Verify tick size / tick value on the current PMEX contract spec sheet.</p></div>
+  <div class="grid-2">
+    <section class="panel"><div class="form">
+      <label>Account equity (PKR)<input type="number" id="equity" value="50000" min="1"></label>
+      <label>Risk per trade (%)<input type="number" id="riskPct" value="0.5" step="0.1" min="0.1" max="10"></label>
+      <label>Direction<select id="rSide"><option>BUY</option><option>SELL</option></select></label>
+      <label>Entry (contract price)<input type="number" id="entry" step="any"></label>
+      <label>Stop-loss<input type="number" id="stop" step="any"></label>
+      <label>Target<input type="number" id="target" step="any"></label>
+      <label>Tick size (USD)<input type="number" id="tickSize" value="0.1" step="any"></label>
+      <label>Tick value (PKR) <small>verify!</small><input type="number" id="tickValue" value="27.657" step="any"></label>
+      <label>Lots<input type="number" id="lots" value="1" min="1" step="1"></label>
+      <label>Fees + commission (PKR)<input type="number" id="fees" value="0" min="0" step="any"></label>
+      <label>Slippage allowance (ticks)<input type="number" id="slip" value="5" min="0" step="1"></label>
+    </div><button class="btn gold full" id="fillPlan">Fill entry/stop/target from engine plan</button></section>
+    <section class="panel result"><small class="kick">RISK OUTCOME</small><div class="bigrisk" id="rRes">—</div><p id="rFlag">Enter entry and stop</p>
+      <div class="levels one"><div><span>Max allowed risk</span><b id="rMax">—</b></div><div><span>Loss incl. slippage + fees</span><b id="rLoss">—</b></div><div><span>Account % at risk</span><b id="rPct">—</b></div><div><span>Potential reward</span><b id="rRew">—</b></div><div><span>Reward : risk</span><b id="rRR">—</b></div><div><span>Max lots within limit</span><b id="rMaxLots">—</b></div></div>
+      <div class="gate"><b>Rule</b><p>Never widen a stop to avoid a loss. If one lot exceeds your limit, skip the trade.</p></div></section>
+  </div>
+</section>
+
+<!-- ============ JOURNAL ============ -->
+<section class="page" id="v-journal">
+  <div class="ph"><h1>Trade <em>journal</em></h1><p>Stored only on this device. The engine's state is attached to each entry so you can review which signals worked for you.</p></div>
+  <div class="grid-2">
+    <section class="panel"><div class="form"><label>Instrument<select id="jSym"><option>XAU</option><option>XAG</option></select></label><label>Direction<select id="jSide"><option>BUY</option><option>SELL</option></select></label><label>Entry<input type="number" id="jEntry" step="any"></label><label>Exit<input type="number" id="jExit" step="any"></label><label>Net P/L (PKR)<input type="number" id="jPnl" step="any"></label><label>Setup<select id="jSetup"><option>Breakout</option><option>Pullback to zone</option><option>Reversal / CHoCH</option><option>News</option><option>Other</option></select></label></div>
+      <label class="note">Notes / mistakes<textarea id="jNotes"></textarea></label><button class="btn gold full" id="jSave">Save entry</button></section>
+    <section class="panel"><div class="phead"><h2>Discipline stats</h2><button class="btn ghost" id="jExport">↓ CSV</button></div><div class="levels" id="jStats"></div><div id="jList" class="jlist"></div></section>
+  </div>
+</section>
+
+<!-- ============ ACCURACY ============ -->
+<section class="page" id="v-accuracy">
+  <div class="ph"><h1>Accuracy <em>check</em></h1><p>The engine back-tests its own 15m signal on the history it just loaded (walk-forward, no peeking). If there is no measurable edge, projections fall back to a neutral drift.</p></div>
+  <section class="panel"><h2>Independent test on real data (2 Dec 2026)</h2>
+  <p class="hint">The app's own engine was replayed bar-by-bar on real COMEX gold &amp; silver prices (PMEX follows COMEX). Spread assumed: gold $0.60, silver $0.035 per trade.</p>
+  <div class="levels one">
+  <div><span>Scalp popups, last 7 days (old rules)</span><b>Gold 333 popups · 35% hit · −48R after spread &nbsp;|&nbsp; Silver 358 · 38% hit · −104R after spread</b></div>
+  <div><span>Today (2 Dec) alone</span><b>~85 scalp popups per metal; many stops hit within 0–5 min</b></div>
+  <div><span>Stricter V6 scalp rules (same 7 days)</span><b>Gold +2.7R · Silver −13R after spread — still not a proven edge</b></div>
+  <div><span>Claimed vs real success</span><b class="bad">claimed 44% · real 35–38%</b></div>
+  <div><span>BUY/SELL calls, 60 days, after removing the market trend</span><b class="bad">Gold: no edge (−0.06 to +0.03R) · Silver: small, unreliable</b></div>
+  <div><span>Also tested (no edge)</span><b>Trend-following $10–30 targets, dollar (DXY) filters &amp; dollar-shock signal, news-time filters, engulfing / morning-evening star / soldiers-crows patterns</b></div>
+  <div><span>The one setup kept (★ Quality signals)</span><b class="good">1h hammer / shooting star at the 24h level — gold 51 trades 59% (+0.15R), silver 56 trades 55% (+0.04R), 6 months</b></div>
+  <div><span>Conclusion</span><b>The indicators describe the market well but do not predict it. BUY/SELL popups are OFF by default.</b></div>
+  </div></section>
+  <div class="stats" id="accStats"></div>
+  <section class="panel"><h2>Data quality</h2><table class="tbl" id="dq"><thead><tr><th>Timeframe</th><th>Bars</th><th>Status</th><th>Volume</th><th>Taker flow</th></tr></thead><tbody></tbody></table><p class="hint" id="dqNote"></p></section>
+  <section class="panel"><h2>What this app can and cannot know</h2><ul class="reasons">
+    <li>Spot gold/silver (OTC) has no central exchange volume. Real buyer/seller flow here comes from Binance perpetuals, which track spot but are a separate market.</li>
+    <li>Probabilities assume volatility stays similar to the recent past. News shocks break that assumption — which is why NEWS LOCK exists.</li>
+    <li>PMEX prices, spreads and trading hours differ from international spot. Always size from the PMEX contract.</li>
+    <li>No indicator set predicts markets with certainty. Treat every output as conditional odds and manage risk first.</li></ul></section>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section class="page" id="v-ai">
+  <div class="ph"><h1>AI Analyst</h1><p>Ask anything about the market, a signal or your open trade. Every question is sent together with the app's live data (prices, today's plan, levels, signals and their tested success rates, your open trade, news, dollar). The analyst must quote those numbers and say clearly when something is a guess.</p></div>
+  <div class="aiwrap">
+    <section class="panel aichat"><div class="aimsgs" id="aiMsgs"></div>
+      <div class="aichips" id="aiChips"><button>Abhi market kya kar rahi hai aur mujhe kya karna chahiye?</button><button>Meri khuli trade ka kya karun — hold, partial ya close?</button><button>Aaj ka plan aur levels samjhao</button><button>Is waqt ke signal ko check karo — lena chahiye ya nahi?</button><button>Agli news ka gold par kya asar ho sakta hai?</button></div>
+      <div class="aiin"><label class="aiimg" title="Attach MT5 screenshot">📎<input type="file" id="aiFile" accept="image/*" hidden></label><button class="aimic" id="aiMic" title="Voice — bol kar poochein">🎤</button><textarea id="aiText" rows="2" placeholder="Likhein ya 🎤 dabakar bolein… (Urdu / English)"></textarea><button class="btn gold" id="aiSend">Send</button></div>
+      <p class="hint" id="aiImgInfo"></p></section>
+    <section class="panel aiset"><h2>Connect the AI</h2>
+      <p class="hint">The analyst needs an AI key (stored only on this phone, sent only to the AI company). <b>Free option:</b> Google Gemini key from <b>aistudio.google.com</b> → "Get API key" (starts with <code>AIza</code> or <code>AQ.</code>). <b>Paid option:</b> Claude key from <b>console.anthropic.com</b> (starts with <code>sk-ant-</code>).</p>
+      <div class="form one"><label>AI key<input type="password" id="aiKey" autocomplete="off" placeholder="Google key (AIza… / AQ.…) or Claude sk-ant-…"></label>
+      <label>Model (leave as is)<input type="text" id="aiModel" placeholder="auto"></label></div>
+      <div class="row"><button class="btn ghost" id="aiTest">Test key</button><button class="btn ghost" id="aiNew">New chat</button></div>
+      <p class="hint" id="aiStatus">Not connected.</p>
+      <div class="gate"><b>HONEST LIMITS</b><p>The analyst sees exactly what the app sees and nothing more. It can be wrong. It will not promise profit; it shows the tested numbers and the risk. Final decision and risk are yours.</p></div></section>
+  </div>
+</section>
+<section class="page" id="v-settings">
+  <div class="ph"><h1>Data <em>& settings</em></h1><p>Everything runs in your browser. Keys are saved only in this browser (localStorage) — never in the website code.</p></div>
+  <div class="grid-2">
+    <section class="panel"><h2>Market data source</h2><div class="form one">
+      <label>Provider<select id="provSel"><option value="auto">Auto (Binance → Twelve Data → spot only)</option><option value="binance">Binance perpetuals (volume + flow, no key)</option><option value="twelve">Twelve Data spot (needs free key)</option></select></label>
+      <label>Twelve Data API key <small>free at twelvedata.com</small><input id="tdKey" type="password" autocomplete="off"></label>
+      <label>Finnhub API key <small>optional, faster news</small><input id="fhKey" type="password" autocomplete="off"></label>
+    </div><div class="row"><button class="btn gold" id="saveSet">Save & reconnect</button><button class="btn ghost" id="testSet">Test sources</button></div><pre class="test" id="testOut"></pre></section>
+    <section class="panel"><h2>My account &amp; daily limits</h2><div class="form two">
+      <label>Account size (PKR)<input type="number" id="accPkr" step="1000" inputmode="numeric" placeholder="e.g. 500000"></label>
+      <label>Risk per trade (%)<input type="number" id="riskPct" step="0.25" min="0.25" max="3" inputmode="decimal"></label>
+      <label>USD → PKR rate<input type="number" id="usdPkr" step="0.5" inputmode="decimal"></label>
+</div>
+      <p class="hint">Used for lot size in every popup and the PKR value in the trade bar. No daily limit blocks anything. Stored only on this phone.</p>
+      <label class="ck"><input type="checkbox" id="advOn"> Show advanced (old) analysis screens — indicator matrix, projections, scalp mode, order flow</label></section>
+    <section class="panel"><h2>Export my data (for review)</h2><p class="hint">Downloads one file with every signal, popup, alert, track-record result, monitored trade and journal entry stored in this browser. Nothing else (no keys) is included. Upload this file to Claude for review.</p><div class="row"><button class="btn gold" id="expAll">⬇ Export my data</button><select id="expRange"><option value="1">Today</option><option value="3">Last 3 days</option><option value="0">Everything</option></select></div><p class="hint" id="expInfo"></p></section>
+    <section class="panel"><h2>Sources in use</h2><div class="levels one" id="srcList"></div>
+      <div class="gate"><b>Never enter broker passwords here</b><p>This app only reads public market data. It cannot and will not place orders.</p></div></section>
+  </div>
+</section>
+</div>
+<footer><span>METAL GUARDIAN PRO V5</span><span id="foot">—</span><span>DATA QUALITY &gt; SIGNAL QUANTITY</span></footer>
+</main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<button class="sumfab" id="sumBtn" title="Short summary">📋 Summary</button><button class="aifab" id="aiFab" title="Ask the AI analyst">🤖</button>
+<div class="modal" id="sum" role="dialog" aria-modal="true"><div class="mbox"><small class="kick">QUICK SUMMARY</small><h2 id="sumTitle">—</h2><div id="sumBody" class="sumbody"></div><div class="row"><button class="btn gold" id="sumCopy">Copy</button><button class="btn ghost" id="sumX">Close</button></div></div></div>
+<div class="modal" id="opp" role="dialog" aria-modal="true" aria-labelledby="oppTitle"><div class="mbox">
+  <div class="opphero"><span class="mtag" id="oppMetal">GOLD</span><b class="oppside" id="oppSide">▲ BUY</b><span class="unproven" id="oppProof">UNPROVEN</span></div>
+  <h2 id="oppTitle">—</h2>
+  <div class="opptbl" id="oppLv"></div>
+  <p class="oppnext" id="oppNext"></p>
+  <p id="oppSub" class="muted"></p>
+  <details class="oppmore"><summary>Kyun? Poori tafseel ▾</summary><ul class="reasons" id="oppWhy"></ul>
+  <div class="gate"><b>CONFIRM BEFORE ACTING</b><p>Success % test se hai, guarantee nahi. PMEX price, spread aur news check karein. Ek trade mein max 0.5–1% risk.</p></div></details>
+  <button class="btn sumbig" id="oppSum">📋 Full summary</button>
+  <div class="row"><button class="btn take" id="oppTake">✅ I took this trade</button><button class="btn gold" id="oppGo">View chart</button><button class="btn ghost" id="oppX">Dismiss</button></div></div></div>
+<div class="reader" id="reader"><div class="rd-bar"><button class="btn ghost" id="rdBack">← Back</button><b id="rdTitle">—</b><span><button class="chip" id="rdDn">A−</button><button class="chip" id="rdUp">A+</button></span></div><div class="rd-body" id="rdBody"></div></div>
+<input type="file" id="tbShotIn" accept="image/*" hidden>
+<div class="modal" id="take" role="dialog" aria-modal="true" aria-labelledby="takeTitle"><div class="mbox">
+  <small class="kick">✅ I TOOK THIS TRADE</small><h2 id="takeTitle">—</h2><p class="muted">Use the same prices you see in the app (PMEX mode ON = MT5 SELL prices). Put your <b>actual fill price</b> as entry. While this trade is monitored, new opportunity popups are paused.</p>
+  <div class="form two"><label>Metal<select id="tkSym"><option value="XAU">Gold</option><option value="XAG">Silver</option></select></label><label>Side (BUY / SELL)<select id="tkSide"><option value="BUY">▲ BUY</option><option value="SELL">▼ SELL</option></select></label>
+  <label>Entry (your fill)<input type="number" id="tkEntry" step="any" inputmode="decimal"></label><label>Stop-loss<input type="number" id="tkStop" step="any" inputmode="decimal"></label>
+  <label>Target 1 (book 50%)<input type="number" id="tkT1" step="any" inputmode="decimal"></label><label>Target 2 (rest)<input type="number" id="tkT2" step="any" inputmode="decimal"></label><label>Lots (optional)<input type="number" id="tkLots" step="1" min="1" value="1"></label></div>
+  <label class="form">Contract size (oz per lot)<input type="number" id="tkOz" step="any" inputmode="decimal"></label><div class="row"><label class="btn ghost shotbtn">📷 Fill from MT5 screenshot<input type="file" id="tkShot" accept="image/*" hidden></label></div><p class="hint" id="tkShotInfo">Screenshot se entry, SL, TP aur PMEX ki qeemat khud bhar jayegi (AI key chahiye). Bharne ke baad numbers check kar lein.</p>
+  <p class="hint" id="tkNote"></p>
+  <div class="row"><button class="btn take" id="tkSave">Start monitoring</button><button class="btn ghost" id="tkX">Cancel</button></div></div></div>
+<div class="modal" id="tclose" role="dialog" aria-modal="true"><div class="mbox">
+  <small class="kick">CLOSE TRADE</small><h2>Stop monitoring this trade?</h2><p class="muted">Optional: enter your exit price so it is saved in the Trade journal and in the export.</p>
+  <div class="form two"><label>Exit price<input type="number" id="tcExit" step="any" inputmode="decimal"></label><label>Net P/L in PKR (optional)<input type="number" id="tcPnl" step="any"></label></div>
+  <div class="row"><button class="btn gold" id="tcSave">Close & resume signals</button><button class="btn ghost" id="tcX">Keep monitoring</button></div></div></div>
+<script src="js/indicators.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/data.js"></script>
+<script src="js/news.js"></script>
+<script src="js/macro.js"></script>
+<script src="js/track.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
