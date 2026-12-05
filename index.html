@@ -273,6 +273,14 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
 .aimic{flex:0 0 46px;height:46px;border-radius:50%;border:1px solid var(--gold);background:#2a2010;font-size:20px;cursor:pointer}
 .aimic.rec{background:#7a1220;border-color:#ef4444;animation:livep 1.2s infinite}
 
+/* V12.7: tap any box → big reader; See more */
+.sumfab,.aifab{display:none!important}
+.folded{max-height:46vh;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.seemore{display:block;width:100%;margin:6px 0 14px;padding:10px;border-radius:10px;border:1px solid var(--gold);background:#2a2010;color:var(--gold2);font-weight:700;font-size:15px}
+.rd-body{-webkit-overflow-scrolling:touch}
+.duo-m,.tradebar.on,.sigrow,.home{cursor:zoom-in}
+.hm-grid p b,.hm-grid .wide b{display:inline;font-size:inherit;margin:0}
+
 </style>
 </head>
 <body>
@@ -304,7 +312,7 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
   <div class="metals"><button class="metal active" data-sym="XAU"><em class="au">Au</em><span><b>Gold</b><small>XAU/USD</small></span></button><button class="metal" data-sym="XAG"><em class="ag">Ag</em><span><b>Silver</b><small>XAG/USD</small></span></button></div>
   <div class="top-mid"><span class="pulse" id="pulse"></span><span id="feedStatus">CONNECTING</span><small id="feedAge"></small></div>
   <div class="sess" id="sessBadge" title="Trading sessions">—</div>
-  <div class="top-right"><button class="chip fz" id="fzDn" title="Text chhota karein">A−</button><button class="chip fz" id="fzUp" title="Text bada karein">A+</button><button class="chip bell" id="inboxBtn" title="Alerts inbox">🔔<i id="inboxN" style="display:none">0</i></button><button class="chip adv" id="scalpBtn" title="Scalp mode">⚡ Scalp off</button><button class="chip" id="wakeBtn" title="Screen ON rakhein">☀</button><button class="chip" id="soundBtn" title="Sound">🔇</button><button class="chip" id="notifBtn" title="Notifications">📳</button><button class="chip gold" id="refreshBtn" title="Refresh">⟳</button><span class="clock" id="clock">--:-- PKT</span></div>
+  <div class="top-right"><button class="chip" id="hdSum" title="Summary">📋</button><button class="chip" id="hdAi" title="AI Analyst">🤖</button><button class="chip bell" id="inboxBtn" title="Alerts inbox">🔔<i id="inboxN" style="display:none">0</i></button><button class="chip adv" id="scalpBtn" title="Scalp mode">⚡ Scalp off</button><button class="chip" id="wakeBtn" title="Screen ON rakhein">☀</button><button class="chip" id="soundBtn" title="Sound">🔇</button><button class="chip" id="notifBtn" title="Notifications">📳</button><button class="chip gold" id="refreshBtn" title="Refresh">⟳</button><span class="clock" id="clock">--:-- PKT</span></div>
 </header>
 
 <div class="banner" id="banner">Loading market data…</div>
@@ -3148,8 +3156,8 @@ RULES (strict):
   /* ===================== V12: clear dashboard, signals column, live trade card, reader, back button, screenshot ===================== */
   const MN = s => s === 'XAU' ? 'GOLD' : 'SILVER';
   /* text size (whole app) */
-  let FZ = +LS.get('fz', 1) || 1; const setFz = v => { FZ = Math.min(1.7, Math.max(0.85, Math.round(v * 100) / 100)); document.body.style.setProperty('--fz', FZ); LS.set('fz', FZ); };
-  setFz(FZ); $('fzUp').addEventListener('click', () => setFz(FZ + 0.1)); $('fzDn').addEventListener('click', () => setFz(FZ - 0.1));
+  document.body.style.setProperty('--fz', 1); LS.set('fz', 1); // whole-app zoom removed: tap any box to read it big instead
+  $('hdSum').addEventListener('click', () => $('sumBtn').click()); $('hdAi').addEventListener('click', () => nav('ai'));
   $('inboxBtn').addEventListener('click', () => nav('inbox'));
   /* ---- contract size (oz per lot) ---- */
   const ozDef = sym => +LS.get('oz_' + sym, sym === 'XAU' ? 1 : 10) || (sym === 'XAU' ? 1 : 10);
@@ -3176,7 +3184,7 @@ RULES (strict):
       <div class="acts"><button class="btn ghost" data-sa="open">Open</button><button class="btn ghost" data-sa="sum">📋 Summary</button>${cls === 'act' ? `<button class="btn take" data-sa="take">I took it</button>` : ''}${s.off ? `<button class="btn ghost" data-sa="on">Turn ON</button>` : `<button class="btn ghost" data-sa="off">Off</button>`}</div></div>`; }).join('');
   }
   $('sigList').addEventListener('click', e => {
-    const row = e.target.closest('[data-sig]'); if (!row) return; const xs = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3), s = xs[+row.dataset.sig]; if (!s) return; const a = e.target.dataset.sa || 'open';
+    const row = e.target.closest('[data-sig]'); if (!row) return; const xs = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3), s = xs[+row.dataset.sig]; if (!s) return; const a = e.target.dataset.sa || 'sum';
     if (a === 'off' || a === 'on') { s.off = a === 'off'; LS.set('sigs', st.sigs); renderSignals(); toast(s.off ? `${MN(s.sym)} ${s.side} signal OFF — is par mazeed popup/alarm nahi aayega` : 'Signal dobara ON'); return; }
     if (a === 'sum') return openDetail(s.sym, { kind: 'signal', p: { ...s.plan, side: s.side, entry: s.entry, stop: s.stop, t1: s.t1, t2: s.t2 } }, `📋 ${MN(s.sym)} ${s.side} signal — poori detail`);
     if (a === 'take') return openTake({ sym: s.sym, kind: s.kind, side: s.side, entry: s.entry, stop: s.stop, t1: s.t1, t2: s.t2, sigKey: s.sigKey, timeStop: s.timeStop });
@@ -3219,13 +3227,20 @@ RULES (strict):
       h.addEventListener('click', e => { if (e.target.closest('button,select,input,a,label')) return; p.classList.toggle('closed'); const c = [...document.querySelectorAll('.panel.coll.closed')].map(x => x.id); LS.set('closedP', c); });
     });
   }
-  let rdSrc = null, rdT = null; let RZ = +LS.get('rz', 1.15) || 1.15;
-  const setRz = v => { RZ = Math.min(2.2, Math.max(0.9, Math.round(v * 100) / 100)); $('rdBody').style.setProperty('--rz', RZ); LS.set('rz', RZ); };
+  let rdSrc = null, rdT = null; let RZ = +LS.get('rz2', 1.25) || 1.25;
+  const setRz = v => { RZ = Math.min(2.2, Math.max(0.9, Math.round(v * 100) / 100)); $('rdBody').style.setProperty('--rz', RZ); LS.set('rz2', RZ); };
   function openReader(id, html, title) {
-    rdSrc = id; const src = id && $(id), fill = () => { if (!rdSrc) return; const s = $(rdSrc); if (s) { const c = s.cloneNode(true); c.classList.remove('closed'); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); $('rdBody').innerHTML = ''; $('rdBody').appendChild(c); } };
+    rdSrc = id; const src = id && $(id), fill = () => { if (!rdSrc) return; const s = $(rdSrc); if (s) { const c = s.cloneNode(true); c.classList.remove('closed'); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); const y = $('rdBody').scrollTop; $('rdBody').innerHTML = ''; $('rdBody').appendChild(c); $('rdBody').scrollTop = y; } };
     if (html) { $('rdBody').innerHTML = html; } else fill();
+    setTimeout(seeMore, 30);
     $('rdTitle').textContent = title || (src && (src.querySelector('h2') || {}).textContent) || 'Parhein'; setRz(RZ); $('reader').classList.add('show');
     clearInterval(rdT); if (!html) rdT = setInterval(fill, 3000);
+  }
+  function seeMore() { // long parts of a summary fold behind "See more ▾"
+    const body = $('rdBody'); const blocks = body.querySelectorAll('.detail > ul, .detail > div, .detail > p, .levels, .reasons, .mklv, .sesscard');
+    blocks.forEach(b => { if (b.dataset.sm || b.scrollHeight < window.innerHeight * 0.55) return; b.dataset.sm = '1'; b.classList.add('folded');
+      const btn = document.createElement('button'); btn.className = 'seemore'; btn.textContent = 'See more ▾';
+      btn.addEventListener('click', () => { const f = b.classList.toggle('folded'); btn.textContent = f ? 'See more ▾' : 'See less ▴'; }); b.after(btn); });
   }
   const closeReader = () => { $('reader').classList.remove('show'); clearInterval(rdT); rdSrc = null; };
   $('rdBack').addEventListener('click', () => closeReader()); $('rdUp').addEventListener('click', () => setRz(RZ + 0.15)); $('rdDn').addEventListener('click', () => setRz(RZ - 0.15));
@@ -3295,6 +3310,7 @@ RULES (strict):
   function openDetail(sym, focus, title) { openReader(null, `<div class="detail">${detailHTML(sym, focus)}</div>`, title || `📋 ${nmOf(sym)} — poori detail`); }
   $('toast').addEventListener('click', () => { $('toast').classList.remove('show'); if (st.toastCtx && (st.toastCtx.news || st.toastCtx.event)) return openNewsDetail(st.toastCtx); openDetail(st.myTrade && st.tbBlink ? st.myTrade.sym : st.sym, st.myTrade && st.tbBlink ? { kind: 'trade' } : null); });
   $('oppSum').addEventListener('click', () => { alarmStop(); const sym = $('opp').dataset.sym || st.sym; openDetail(sym, { kind: 'signal', p: st.oppPlan ? { ...st.oppPlan, ...(st.oppFull || {}) } : null }, `📋 ${nmOf(sym)} signal — poori detail`); });
+  $('tbar').addEventListener('click', e => { if (e.target.closest('button,a,input,label')) return; const tr = st.myTrade; if (tr) openDetail(tr.sym, { kind: 'trade' }, `📋 Meri ${tr.side} ${nmOf(tr.sym)} trade — poori detail`); });
   $('tbSum').addEventListener('click', () => { const tr = st.myTrade; if (tr) openDetail(tr.sym, { kind: 'trade' }, `📋 Meri ${tr.side} ${nmOf(tr.sym)} trade — poori detail`); });
   $('homeCard').addEventListener('click', e => { if (e.target.closest('button,a')) return; openDetail(st.sym, null); });
   $('sumBtn').addEventListener('click', e => { e.stopImmediatePropagation(); const s = buildSummary(); openReader(null, `<div class="detail">${detailHTML(st.sym, st.myTrade && st.myTrade.sym === st.sym ? { kind: 'trade' } : null)}<hr><h3>${esc(s.title)}</h3>${s.html}</div>`, `📋 ${nmOf(st.sym)} — summary`); }, true);
@@ -3356,7 +3372,7 @@ RULES (strict):
       el.className = 'duo-m m-' + sym + (st.sym === sym ? ' cur' : '');
       el.innerHTML = `<span class="mtag m-${sym}">${MN(sym)}</span><div class="px">${cp && isNum(cp.price) ? fx(cp.price, dp) : '…'}</div><div class="rg ${mk && /UP|TEZI/.test(mk.ms.regime) ? 'good' : mk && /DOWN|MANDI/.test(mk.ms.regime) ? 'bad' : ''}">${mk ? esc(REG[mk.ms.regime][0]) : '—'}</div>${mk ? `<small>1 ghanta: ${fx(mk.ms.exp1h.lo, dp)}–${fx(mk.ms.exp1h.hi, dp)}</small><small>15 min: ${mk.ms.d15 >= 0 ? '+' : ''}${fx(mk.ms.d15, dp)}</small>` : ''}${q ? `<div class="act">⚡ ${q.side} signal ACTIVE</div>` : '<small>Koi active signal nahi</small>'}`; });
   }
-  document.querySelectorAll('[data-duo]').forEach(el => el.addEventListener('click', () => { const b = document.querySelector(`.metal[data-sym=${el.dataset.duo}]`); if (b && st.sym !== el.dataset.duo) b.click(); }));
+  document.querySelectorAll('[data-duo]').forEach(el => el.addEventListener('click', () => { const sym = el.dataset.duo, b = document.querySelector(`.metal[data-sym=${sym}]`); if (b && st.sym !== sym) b.click(); openDetail(sym, st.myTrade && st.myTrade.sym === sym ? { kind: 'trade' } : null, `📋 ${nmOf(sym)} — poori detail`); }));
   function renderNewsCard() {
     if (!(DASH === 'B' && TAB === 'news')) return; const now = Date.now(), cal = (N.state.calendar || []).filter(e => /High|Medium/.test(e.impact) && e.t > now - 6 * 3600e3 && e.t < now + 36 * 3600e3), hl = (N.state.headlines || []).slice(0, 8);
     $('newsCardBody').innerHTML = newsHTML(); return; $('newsCardBody').innerHTML = `<h3>Calendar (PKT)</h3><ul>${cal.map(e => `<li><b>${pkt(e.t)}</b> ${esc(e.title)}${e.impact === 'High' ? ' <b class="bad">BARI</b>' : ''}${e.forecast ? ` · forecast ${esc(e.forecast)}` : ''}${e.actual ? ` · <b>actual ${esc(e.actual)}</b>` : ''}<br><small>${esc(newsVerdict(e) || usdGuide(e.title))}</small></li>`).join('') || '<li>Koi bari news nahi</li>'}</ul><h3>Headlines</h3><ul>${hl.map(h => `<li>${h.t ? pkt(h.t) + ' · ' : ''}${esc(h.title)}</li>`).join('')}</ul>`;
@@ -3573,7 +3589,7 @@ RULES (strict):
     const sym = st.sym, mk = st.mk[sym], dp = dpOf(sym), nm = nmOf(sym), now = Date.now(), el = $('mkPanel'); if (!el) return;
     if (!mk) { $('mkTitle').textContent = D.spotMarketOpen() ? 'Market padh rahe hain…' : 'Market band hai (weekend)'; return; }
     const { ms, map, sc } = mk, lab = REG[ms.regime], row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
-    el.className = 'panel mkpanel ' + (/UP|TEZI/.test(ms.regime) ? 'up' : /DOWN|MANDI/.test(ms.regime) ? 'dn' : '');
+    el.className = 'panel mkpanel ' + (/UP|TEZI/.test(ms.regime) ? 'up' : /DOWN|MANDI/.test(ms.regime) ? 'dn' : '') + (el.classList.contains('coll') ? ' coll' : '') + (el.classList.contains('closed') ? ' closed' : '');
     $('mkTitle').textContent = `${nm}: ${lab[2]}`; $('mkPill').textContent = lab[0]; $('mkPill').className = 'pill ' + lab[1];
     const a = st.zoneAct[sym], wk = st.zoneAct[sym + '_weak'], k = kOf(sym);
     let zs = '';
