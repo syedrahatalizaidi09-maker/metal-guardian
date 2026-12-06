@@ -27,6 +27,7 @@
     <button data-view="alerts">◉ <span>Alert log</span><i id="alertCount"></i></button>
     <button data-view="risk">⛨ <span>Risk calculator</span></button>
     <button data-view="journal">▤ <span>Trade journal</span></button>
+    <button data-view="report">📊 <span>Signal report</span></button>
     <button data-view="accuracy">✓ <span>Accuracy check</span></button>
     <button data-view="settings">⚙ <span>Data & settings</span></button>
   </nav>
@@ -283,6 +284,20 @@
 </section>
 
 <!-- ============ ACCURACY ============ -->
+<section class="page" id="v-report">
+  <div class="ph"><h1>Signal <em>report</em></h1><p>App ne jitne signals diye — gold aur silver alag — kitno ne target hit kiya, kitne fail huay, aur har signal ke waqt market ka haal. Isi se pata chalega kahan galti hui aur kaun sa angle miss hua.</p></div>
+  <section class="panel"><div class="row">
+    <select id="rpSym"><option value="ALL">Gold + Silver</option><option value="XAU">Gold</option><option value="XAG">Silver</option></select>
+    <select id="rpRange"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="0">Everything</option></select>
+    <select id="rpKind"><option value="TESTED">Tested signals</option><option value="ALL">All (info-only bhi)</option><option value="quality">★ Quality</option><option value="zone">⚡ Zone scalp</option><option value="robot">🤖 Robot</option><option value="zone-info">ℹ Info only</option></select>
+    <button class="btn ghost" id="rpRefresh">⟳</button></div>
+    <p class="hint" id="rpRobotInfo"></p><div id="rpSum"></div></section>
+  <section class="panel"><h2>Galti kahan hui? (haari trades ka jaiza)</h2><div id="rpLessons"></div>
+    <p class="hint">Sirf ginti hai, andaza nahi. Koi naya rule tabhi lagega jab backtest me sabit ho.</p></section>
+  <section class="panel"><h2>Har signal</h2>
+    <div class="row"><button class="btn gold" id="rpSave">⬇ Download report</button><button class="btn ghost" id="rpShare">📤 Share</button><button class="btn ghost" id="rpCopy">Copy summary</button></div>
+    <p class="hint" id="rpInfo"></p><div id="rpList"></div></section>
+</section>
 <section class="page" id="v-accuracy">
   <div class="ph"><h1>Accuracy <em>check</em></h1><p>The engine back-tests its own 15m signal on the history it just loaded (walk-forward, no peeking). If there is no measurable edge, projections fall back to a neutral drift.</p></div>
   <section class="panel"><h2>Independent test on real data (2 Dec 2026)</h2>
@@ -326,6 +341,7 @@
 <section class="page" id="v-settings">
   <div class="ph"><h1>Data <em>& settings</em></h1><p>Everything runs in your browser. Keys are saved only in this browser (localStorage) — never in the website code.</p></div>
   <div class="grid-2">
+    <section class="panel"><h2>☁ Account (login)</h2><div id="acBox"></div></section>
     <section class="panel"><h2>Market data source</h2><div class="form one">
       <label>Provider<select id="provSel"><option value="auto">Auto (Binance → Twelve Data → spot only)</option><option value="binance">Binance perpetuals (volume + flow, no key)</option><option value="twelve">Twelve Data spot (needs free key)</option></select></label>
       <label>Twelve Data API key <small>free at twelvedata.com</small><input id="tdKey" type="password" autocomplete="off"></label>
@@ -338,7 +354,7 @@
 </div>
       <p class="hint">Used for lot size in every popup and the PKR value in the trade bar. No daily limit blocks anything. Stored only on this phone.</p>
       <label class="ck"><input type="checkbox" id="advOn"> Show advanced (old) analysis screens — indicator matrix, projections, scalp mode, order flow</label></section>
-    <section class="panel"><h2>Export my data (for review)</h2><p class="hint">Downloads one file with every signal, popup, alert, track-record result, monitored trade and journal entry stored in this browser. Nothing else (no keys) is included. Upload this file to Claude for review.</p><div class="row"><button class="btn gold" id="expAll">⬇ Export my data</button><select id="expRange"><option value="1">Today</option><option value="3">Last 3 days</option><option value="0">Everything</option></select></div><p class="hint" id="expInfo"></p></section>
+    <section class="panel"><h2>Export my data (for review)</h2><p class="hint">Downloads one file with every signal, popup, alert, track-record result, monitored trade and journal entry stored in this browser. Nothing else (no keys) is included. Upload this file to Claude for review.</p><div class="row"><button class="btn gold" id="expAll">⬇ Export my data</button><button class="btn ghost" id="expShare">📤 Share</button><select id="expRange"><option value="1">Today</option><option value="3">Last 3 days</option><option value="0">Everything</option></select></div><p class="hint" id="expInfo"></p></section>
     <section class="panel"><h2>Sources in use</h2><div class="levels one" id="srcList"></div>
       <div class="gate"><b>Never enter broker passwords here</b><p>This app only reads public market data. It cannot and will not place orders.</p></div></section>
   </div>
@@ -382,5 +398,8 @@
 <script src="js/track.js"></script>
 <script src="js/chart.js"></script>
 <script src="js/app.js"></script>
+<script src="js/report.js"></script>
+<script src="js/cloud-config.js"></script>
+<script src="js/cloud.js"></script>
 </body>
 </html>

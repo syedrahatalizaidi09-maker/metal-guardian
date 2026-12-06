@@ -18,8 +18,15 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Signing key from GitHub Secrets (if set)
+        env:
+          KS_B64: ${{ secrets.MG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/mg.jks"; echo "MG_KS_FILE=$RUNNER_TEMP/mg.jks" >> "$GITHUB_ENV"; echo "Using secret key"; else echo "Secret not set: using repo key"; fi
       - name: Build APK
         working-directory: android
+        env:
+          MG_KS_PASS: ${{ secrets.MG_KEY_PASS }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon

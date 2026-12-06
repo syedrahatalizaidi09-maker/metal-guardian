@@ -6,7 +6,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -23,6 +23,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Open the signal log (branch signal-log → logbr/)
+        run: |
+          git config user.name "metal-guardian-robot"; git config user.email "robot@users.noreply.github.com"
+          if git fetch --depth 1 origin signal-log 2>/dev/null; then git worktree add logbr FETCH_HEAD; git -C logbr checkout -B signal-log;
+          else git worktree add --detach logbr; (cd logbr && git checkout --orphan signal-log && git rm -rfq . && echo '# Metal Guardian signal log' > README.md); fi
       - name: Analyse market and send alerts
         continue-on-error: true
         env:
@@ -30,10 +35,21 @@ jobs:
           PMEX_OFFSET: ${{ secrets.PMEX_OFFSET }}
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: node robot.js
+      - name: Save the signal log to GitHub
+        continue-on-error: true
+        run: |
+          cd logbr
+          git add -A
+          if git diff --cached --quiet; then echo "no change"; else git commit -qm "signal log $(date -u +%FT%TZ)" && git push -q origin signal-log; fi
+      - name: Site files only (no android key, research or source on the website)
+        run: |
+          mkdir -p _site
+          cp index.html sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png _site/
+          [ -d data ] && cp -r data _site/ || true
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: '_site'
       - name: Wait for the site package to register
         run: sleep 15
       - id: deployment

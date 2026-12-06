@@ -9,6 +9,34 @@ const TOPIC = (process.env.NTFY_TOPIC || '').trim(), SITE = (process.env.SITE_UR
 const OFFSET = { XAU: +process.env.PMEX_OFFSET || 0, XAG: +process.env.PMEX_OFFSET_SILVER || 0 };
 const UA = { 'User-Agent': 'Mozilla/5.0 (MetalGuardian robot)', Accept: '*/*' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* ---- V13 signal log: every signal + its result, saved on the 'signal-log' branch (logbr/) for review ---- */
+const LOGF = 'logbr/signals.json';
+let SLOG = { signals: [], lastScan: {} };
+try { SLOG = JSON.parse(fs.readFileSync(LOGF, 'utf8')); SLOG.signals = SLOG.signals || []; SLOG.lastScan = SLOG.lastScan || {}; } catch { }
+function logSignal(rec) { if (SLOG.signals.some(x => x.id === rec.id)) return false; SLOG.signals.push({ status: 'pending', immediate: true, source: 'robot', ...rec }); return true; }
+/* Same judging rules as the app (track.js): 5m candles after the signal, SL before TP if both in one candle. */
+function judge(list, sym, bars5) {
+  const done = new Set(['win', 'loss', 'open-timeout', 'expired']);
+  for (const r of list) {
+    if (r.sym !== sym || done.has(r.status)) continue;
+    const zone = /zone/.test(r.kind), trigMax = zone ? 30 * 60e3 : 4 * 3600e3, openMax = zone ? 3 * 3600e3 : 24 * 3600e3;
+    const after = bars5.filter(b => b.t >= r.t - 1000 && b.closed !== false); if (!after.length) continue;
+    const buy = r.side === 'BUY', dir = buy ? 1 : -1;
+    r.status = 'pending'; r.best = 0; r.worst = 0; delete r.trigT;
+    for (const b of after) {
+      if (r.status === 'pending') { const hit = r.immediate || (buy ? b.h >= r.entry : b.l <= r.entry); if (hit) { r.status = 'triggered'; r.trigT = Math.max(b.t, r.t); } else if (b.t - r.t > trigMax) { r.status = 'expired'; r.endT = b.t; break; } else continue; }
+      r.best = Math.max(r.best, ((buy ? b.h : b.l) - r.entry) * dir); r.worst = Math.max(r.worst, (r.entry - (buy ? b.l : b.h)) * dir);
+      if (r.t2 && (buy ? b.h >= r.t2 : b.l <= r.t2)) r.hitT2 = true;
+      const sl = buy ? b.l <= r.stop : b.h >= r.stop, tp = buy ? b.h >= r.t1 : b.l <= r.t1;
+      if (sl) { r.status = 'loss'; r.endT = b.t; r.R = -1; r.sameBar = !!tp; break; }
+      if (tp) { r.status = 'win'; r.endT = b.t; r.R = r.rr; break; }
+      if (b.t - (r.trigT || r.t) > openMax) { r.status = 'open-timeout'; r.endT = b.t; r.exit = b.c; r.R = (b.c - r.entry) * dir / Math.abs(r.entry - r.stop); break; }
+    }
+    if (r.endT) r.mins = Math.round((r.endT - (r.trigT || r.t)) / 60e3);
+    r.best = +r.best.toFixed(3); r.worst = +r.worst.toFixed(3);
+  }
+}
+function sessNow(t) { try { return E.sessions(t).list.filter(x => x.open).map(x => x.key).join('+') || 'off'; } catch { return null; } }
 async function get(url, type = 'json', tries = 3) {
   let err; for (let k = 0; k < tries; k++) {
     try { const r = await fetch(url, { headers: UA }); if (!r.ok) throw new Error('HTTP ' + r.status); return type === 'json' ? await r.json() : await r.text(); }
@@ -93,6 +121,22 @@ async function ntfy(title, message, priority = 3, tags = []) {
       const an = E.analyze({ sym, bars, price, news, macro, marketOpen: open, source: 'COMEX futures (Yahoo)' }, []);
       results[sym] = { price, state: an.plan.state, composite: an.composite, confidence: an.confidence };
       console.log(sym, f(price, dp), an.plan.state, 'comp', f(an.composite * 100, 0), 'conf', f(an.confidence * 100, 0));
+      try { // V13: replay the app's ⚡ zone-scalp rule on every 5m candle since the last robot run (max 6 h)
+        const k = sym === 'XAU' ? 1 : 0.012, from = Math.max(SLOG.lastScan[sym] || 0, now - 6 * 3600e3);
+        const ends = bars['5m'].map(b => b.t + 300e3).filter(T => T > from && T <= now);
+        for (const T of ends) {
+          const cut = (arr, ms) => arr.filter(b => b.t < T).map(b => ({ ...b, closed: b.t + ms <= T }));
+          const b5 = cut(bars['5m'], 300e3), b15 = cut(bars['15m'], 900e3), b1h = cut(bars['1h'], 3600e3), px = b5[b5.length - 1].c;
+          const map = E.levelMap({ sym, bars5: b5, now: T, price: px }), ms = E.marketState({ sym, bars5: b5, bars15: b15, bars1h: b1h, now: T, price: px });
+          const z = map && ms ? E.zoneScalp({ sym, bars5: b5, map, ms, now: T }) : null; if (!z) continue;
+          const d = z.dir, e = z.entry ?? px, cool = SLOG.signals.some(x => /zone/.test(x.kind) && x.sym === sym && x.side === z.side && x.lvl === z.level.k && T - x.t < 30 * 60e3);
+          if (cool) continue;
+          const tested = !!z.tested, why = tested ? null : sym === 'XAG' ? 'silver: untested (negative in test)' : !z.withTrend ? 'counter-trend' : 'deep sweep';
+          logSignal({ id: `RZ:${z.key}`, kind: tested ? 'robot-zone' : 'robot-zone-info', setup: 'ZONE-' + z.level.k, lvl: z.level.k, sym, side: z.side, t: T, price: px, entry: e, stop: e - d * z.sl, t1: e + d * 10 * k, t2: e + d * 15 * k, rr: 10 * k / z.sl, pWin: tested ? E.Z_STATS.withTrend.t10 : null, why, ctx: { session: sessNow(T), regime: ms.regime, trend1h: ms.trend > 0 ? 'UP' : 'DOWN', move15: +(+ms.d15).toFixed(2), news30: null, pmexOffset: off } });
+        }
+        SLOG.lastScan[sym] = now;
+        judge(SLOG.signals, sym, bars['5m']);
+      } catch (e) { console.log('signal log error', sym, e.message); }
       if (!open) continue;
       const p = an.plan;
       if (process.env.OPP_ALERTS === 'on' && /^WATCH (BUY|SELL)$/.test(p.state) && Number.isFinite(p.pWin) && p.pWin >= 0.4 && p.ev >= 0.12) { // BUY/SELL calls OFF: 60-day replay showed no edge beyond the trend
@@ -108,6 +152,7 @@ async function ntfy(title, message, priority = 3, tags = []) {
           if (now > s.validUntil) continue;
           const d = s.dir, e = price, sl = e - d * 1.5 * s.atr, tp = e + d * 1.5 * s.atr, tp2 = e + d * 2.5 * s.atr, stt = s.stats, stage = s.stage === 'PATTERN' ? '⏳ not yet confirmed' : s.stage === 'CONFIRMED' ? '✅ CONFIRMED' : '↩ pullback entry (confirmation failed)';
           const warn = [nearNews ? '⚠️ Big US news within 30 min — high risk' : '', Math.abs(price - s.entry) > s.validMove ? `⚠️ Price already moved ${f(Math.abs(price - s.entry), dp)} from the candle close` : ''].filter(Boolean);
+          logSignal({ id: `RQ:${s.key}:${s.stage}`, kind: 'robot-quality', setup: 'PIN-' + s.stage, sym, side: s.side, t: now, price, entry: e, stop: sl, t1: tp, t2: tp2, rr: 1, pWin: stt.win, ctx: { session: sessNow(now), regime: an.regime, news30: nearNews ? (news.lock.title || (news.next && news.next.title)) : null, pmexOffset: off } });
           send(`q:${s.key}:${s.stage}`, 1440, `★ ${s.side} ${nm} — ${stage} · ${f(stt.win * 100, 0)}%`, `${s.name}\nEntry ~${f(e, dp)} · SL ${f(sl, dp)} · TP1 ${f(tp, dp)} (book 50%) · TP2 ${f(tp2, dp)}\n${s.stage === 'PATTERN' ? `Confirmation at ${pkt(s.confirmAt)} PKT` : `Valid till ${pkt(s.validUntil)} PKT`} · hold max 24h\n${s.checks.map(c => (c.req ? (c.ok === true ? '✅ ' : c.pending ? '⏳ ' : '↩ ') : c.ok ? '➕ ' : '➖ ') + c.t).join('\n')}${warn.length ? '\n' + warn.join('\n') : ''}\nTested this stage: ${stt.n} trades, ${f(stt.win * 100, 0)}% (${stt.period}). Guarantee nahi.\nCOMEX price (≈PMEX${off ? ', offset applied' : ''}) · ${pkt(now)} PKT`, 5, [d > 0 ? 'chart_with_upwards_trend' : 'chart_with_downwards_trend']);
         }
       } catch (e) { console.log('quality error', e.message); }
@@ -134,5 +179,18 @@ async function ntfy(title, message, priority = 3, tags = []) {
   out.robot.alerts = alerts.map(a => a.title); out.robot.results = Object.fromEntries(Object.entries(results).map(([k, v]) => [k, { price: v.price, state: v.state, composite: v.composite }]));
   fs.mkdirSync('data', { recursive: true });
   fs.writeFileSync('data/market.json', JSON.stringify(out)); fs.writeFileSync('data/state.json', JSON.stringify(state));
+  try { // V13 signal log + a short readable summary for review
+    if (fs.existsSync('logbr')) {
+      SLOG.signals = SLOG.signals.filter(x => now - x.t < 120 * 864e5).slice(-3000); SLOG.updated = now;
+      fs.writeFileSync(LOGF, JSON.stringify(SLOG));
+      const isDone = r => ['win', 'loss', 'open-timeout'].includes(r.status), isWin = r => r.status === 'win' || (r.status === 'open-timeout' && r.R > 0);
+      const lines = ['# Metal Guardian robot — signal log', '', `Updated ${new Date(now).toISOString()} · ${SLOG.signals.length} signals (last 120 days). Prices = COMEX + PMEX offset. Full data: signals.json`, '', '| Metal | Kind | Signals | Target | SL | Time-out | No entry | Open | Success | Net R |', '|---|---|---|---|---|---|---|---|---|---|'];
+      const g = {}; for (const r of SLOG.signals) (g[r.sym + ' ' + r.kind] = g[r.sym + ' ' + r.kind] || []).push(r);
+      for (const [k, a] of Object.entries(g).sort()) { const d = a.filter(isDone), w = d.filter(isWin).length, R = d.reduce((s, r) => s + (r.R || 0), 0);
+        lines.push(`| ${k.split(' ')[0]} | ${k.split(' ')[1]} | ${a.length} | ${a.filter(r => r.status === 'win').length} | ${a.filter(r => r.status === 'loss').length} | ${a.filter(r => r.status === 'open-timeout').length} | ${a.filter(r => r.status === 'expired').length} | ${a.filter(r => r.status === 'pending' || r.status === 'triggered').length} | ${d.length ? Math.round(w / d.length * 100) + '%' : '—'} | ${R.toFixed(1)} |`); }
+      fs.writeFileSync('logbr/README.md', lines.join('\n') + '\n');
+      console.log('signal log:', SLOG.signals.length);
+    }
+  } catch (e) { console.log('signal log write failed', e.message); }
   console.log('done. alerts:', alerts.length, 'errors:', out.errors);
 })().catch(e => { console.error('robot failed', e); process.exitCode = 0; });
