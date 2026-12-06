@@ -1,3 +1,6 @@
 # Metal Guardian robot — signal log
 
-Robot har run par yahan signals.json aur ye table update karega.
+Updated 2026-12-06T11:12:49.292Z · 0 signals (last 120 days). Prices = COMEX + PMEX offset. Full data: signals.json
+
+| Metal | Kind | Signals | Target | SL | Time-out | No entry | Open | Success | Net R |
+|---|---|---|---|---|---|---|---|---|---|
