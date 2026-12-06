@@ -22,7 +22,7 @@ Read this first. It replaces re-explaining the project in every new chat.
 - V13: Export/Share go through `MGAndroid.saveFile/shareFile` (WebView can't download blob: links) → Downloads/MetalGuardian/.
 - V13: robot logs every ★ quality signal and replays the ⚡ zone rule on every 5m candle since its last run → branch **`signal-log`** (`signals.json` + `README.md` table), judged with the same rules as `track.js`. Read it for reviews: `git fetch origin signal-log`.
 - V13: signing key from Secrets `MG_KEYSTORE_B64` + `MG_KEY_PASS` (fallback: old repo key until set; switching key needs one uninstall). Pages publishes only `_site` (index, sw, manifest, icons, data/).
-- `index.html` (repo root) = **built single file — never edit by hand**. Build: `python3 src/build.py`, then bump `mg5-shell-vNN` in `sw.js` (currently **v33**).
+- `index.html` (repo root) = **built single file — never edit by hand**. Build: `python3 src/build.py`, then bump `mg5-shell-vNN` in `sw.js` (currently **v34**).
 - `robot.js` = `cat src/js/indicators.js src/js/engine.js src/robot/main.js` (robot only needs the engine; rebuild only if engine/robot changes).
 - `android/` Kotlin: `MainActivity` (shows the shared WebView, back button, file chooser, 🎤 voice, notification tap → opens alert), `MonitorService` (foreground service, wake lock, calls `window.__mgPulse()` every 5 s), `WebHolder` (single WebView, pinch zoom), `Bridge` (`window.MGAndroid`: notify(level,title,body,tag), status, keepScreen, voice), `Notifier` (channels: loud = insistent until app opened + full-screen `AlertActivity` on lock screen; alert = heads-up once; soft), `BootReceiver`. Signing key `android/app/mg-release.jks` (pass in build.gradle.kts) so updates install over the old app.
 - `research/` backtest scripts (zone scalp). Price data is not in the repo — get it with the "Get data for review" workflow or Yahoo/Binance.
@@ -49,4 +49,4 @@ Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) 
 - **Data review pending:** needs his app Export file (☰ → Data & settings → Export). Check the shooting-star signals of 4 Dec afternoon, his 3 trades (2 closed in profit, 1 silver SELL open), and his AI chat for confusion points; improve only what tests confirm.
 - Confirm silver contract size (oz per lot) for PKR P/L.
 - Known: `track.js` evaluation only counts candles that start after a signal. V13 fixed the hidden `if (!after.length)` crash; time-outs now count by R sign everywhere.
-- Pending (V13): Firebase project + config from him; then he adds signing Secrets, uninstalls once, installs new APK, logs in. Then delete `android/app/mg-release.jks` from repo.
+- V13: Firebase project `metal-guardian` (asia-south1, Spark) live, rules published. Pending: he creates his account in the app; then he adds signing Secrets, uninstalls once, installs new APK, logs in. Then delete `android/app/mg-release.jks` from repo.
