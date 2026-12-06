@@ -299,6 +299,7 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
     <button data-view="alerts">◉ <span>Alert log</span><i id="alertCount"></i></button>
     <button data-view="risk">⛨ <span>Risk calculator</span></button>
     <button data-view="journal">▤ <span>Trade journal</span></button>
+    <button data-view="report">📊 <span>Signal report</span></button>
     <button data-view="accuracy">✓ <span>Accuracy check</span></button>
     <button data-view="settings">⚙ <span>Data & settings</span></button>
   </nav>
@@ -555,6 +556,20 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
 </section>
 
 <!-- ============ ACCURACY ============ -->
+<section class="page" id="v-report">
+  <div class="ph"><h1>Signal <em>report</em></h1><p>App ne jitne signals diye — gold aur silver alag — kitno ne target hit kiya, kitne fail huay, aur har signal ke waqt market ka haal. Isi se pata chalega kahan galti hui aur kaun sa angle miss hua.</p></div>
+  <section class="panel"><div class="row">
+    <select id="rpSym"><option value="ALL">Gold + Silver</option><option value="XAU">Gold</option><option value="XAG">Silver</option></select>
+    <select id="rpRange"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="0">Everything</option></select>
+    <select id="rpKind"><option value="TESTED">Tested signals</option><option value="ALL">All (info-only bhi)</option><option value="quality">★ Quality</option><option value="zone">⚡ Zone scalp</option><option value="robot">🤖 Robot</option><option value="zone-info">ℹ Info only</option></select>
+    <button class="btn ghost" id="rpRefresh">⟳</button></div>
+    <p class="hint" id="rpRobotInfo"></p><div id="rpSum"></div></section>
+  <section class="panel"><h2>Galti kahan hui? (haari trades ka jaiza)</h2><div id="rpLessons"></div>
+    <p class="hint">Sirf ginti hai, andaza nahi. Koi naya rule tabhi lagega jab backtest me sabit ho.</p></section>
+  <section class="panel"><h2>Har signal</h2>
+    <div class="row"><button class="btn gold" id="rpSave">⬇ Download report</button><button class="btn ghost" id="rpShare">📤 Share</button><button class="btn ghost" id="rpCopy">Copy summary</button></div>
+    <p class="hint" id="rpInfo"></p><div id="rpList"></div></section>
+</section>
 <section class="page" id="v-accuracy">
   <div class="ph"><h1>Accuracy <em>check</em></h1><p>The engine back-tests its own 15m signal on the history it just loaded (walk-forward, no peeking). If there is no measurable edge, projections fall back to a neutral drift.</p></div>
   <section class="panel"><h2>Independent test on real data (2 Dec 2026)</h2>
@@ -598,6 +613,7 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
 <section class="page" id="v-settings">
   <div class="ph"><h1>Data <em>& settings</em></h1><p>Everything runs in your browser. Keys are saved only in this browser (localStorage) — never in the website code.</p></div>
   <div class="grid-2">
+    <section class="panel"><h2>☁ Account (login)</h2><div id="acBox"></div></section>
     <section class="panel"><h2>Market data source</h2><div class="form one">
       <label>Provider<select id="provSel"><option value="auto">Auto (Binance → Twelve Data → spot only)</option><option value="binance">Binance perpetuals (volume + flow, no key)</option><option value="twelve">Twelve Data spot (needs free key)</option></select></label>
       <label>Twelve Data API key <small>free at twelvedata.com</small><input id="tdKey" type="password" autocomplete="off"></label>
@@ -610,7 +626,7 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
 </div>
       <p class="hint">Used for lot size in every popup and the PKR value in the trade bar. No daily limit blocks anything. Stored only on this phone.</p>
       <label class="ck"><input type="checkbox" id="advOn"> Show advanced (old) analysis screens — indicator matrix, projections, scalp mode, order flow</label></section>
-    <section class="panel"><h2>Export my data (for review)</h2><p class="hint">Downloads one file with every signal, popup, alert, track-record result, monitored trade and journal entry stored in this browser. Nothing else (no keys) is included. Upload this file to Claude for review.</p><div class="row"><button class="btn gold" id="expAll">⬇ Export my data</button><select id="expRange"><option value="1">Today</option><option value="3">Last 3 days</option><option value="0">Everything</option></select></div><p class="hint" id="expInfo"></p></section>
+    <section class="panel"><h2>Export my data (for review)</h2><p class="hint">Downloads one file with every signal, popup, alert, track-record result, monitored trade and journal entry stored in this browser. Nothing else (no keys) is included. Upload this file to Claude for review.</p><div class="row"><button class="btn gold" id="expAll">⬇ Export my data</button><button class="btn ghost" id="expShare">📤 Share</button><select id="expRange"><option value="1">Today</option><option value="3">Last 3 days</option><option value="0">Everything</option></select></div><p class="hint" id="expInfo"></p></section>
     <section class="panel"><h2>Sources in use</h2><div class="levels one" id="srcList"></div>
       <div class="gate"><b>Never enter broker passwords here</b><p>This app only reads public market data. It cannot and will not place orders.</p></div></section>
   </div>
@@ -2008,7 +2024,7 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
   'use strict';
   const KEY = 'mg5_track';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
-  const save = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-500))); } catch { } };
+  const save = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-1500))); } catch { } };
 
   function record(an, source, kind = 'swing') {
     const p = an && an.plan; if (!p || !p.entry || !/^(WATCH|SCALP) (BUY|SELL)$/.test(p.state) || !Number.isFinite(p.pWin)) return null;
@@ -2019,41 +2035,52 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
     const rec = { id: Date.now() + Math.random().toString(36).slice(2, 6), sym: an.sym, side: p.side, t: Date.now(), price: an.price, entry: p.entry, stop: p.stop, t1: p.t1, rr: p.rr, pWin: p.pWin, comp: an.composite, conf: an.confidence, source, kind, timeStop: p.timeStop || null, immediate: Math.abs(p.entry - an.price) < 0.15 * a, status: 'pending' };
     list.push(rec); save(list); return rec;
   }
-  /* Judge open records of one symbol using its 5m bars (must cover the time since the signal). */
+  /* Judge open records of one symbol using its 5m bars (must cover the time since the signal).
+     V13: also records best/worst move from entry ($), minutes to result and whether TP2 was reached
+     (so the Signal report can show *why* a signal failed). */
   function evaluate(sym, bars5, kind = 'swing') {
     if (!bars5 || bars5.length < 10) return 0; const list = load(); let changed = 0;
-    const bms = bars5[bars5.length - 1].t - bars5[bars5.length - 2].t, trigMax = kind === 'scalp' || kind === 'zone' ? 30 * 60e3 : 4 * 3600e3, openMax = kind === 'scalp' ? 2 * 3600e3 : kind === 'zone' ? 3 * 3600e3 : 24 * 3600e3;
+    const bms = bars5[bars5.length - 1].t - bars5[bars5.length - 2].t, trigMax = kind === 'scalp' || kind === 'zone' || kind === 'zone-info' ? 30 * 60e3 : 4 * 3600e3, openMax = kind === 'scalp' ? 2 * 3600e3 : kind === 'zone' || kind === 'zone-info' ? 3 * 3600e3 : 24 * 3600e3;
     for (const r of list) {
       if ((r.kind || 'swing') !== kind || r.sym !== sym || !(r.status === 'pending' || r.status === 'triggered')) continue;
-      const after = bars5.filter(b => b.t >= r.t - 1000 && b.closed !== false); // only candles that START after the signal (fixes loss-before-trigger) if (!after.length) continue;
+      const after = bars5.filter(b => b.t >= r.t - 1000 && b.closed !== false); // only candles that START after the signal
+      if (!after.length) continue; // no closed candle yet (V13 fix: this line was hidden inside the comment above → crash)
       if (after[0].t > r.t + 2 * bms) continue; // data gap — cannot judge fairly yet
-      const buy = r.side === 'BUY';
+      const buy = r.side === 'BUY', dir = buy ? 1 : -1, was = r.status + '|' + r.best + '|' + r.worst;
       for (const b of after) {
         if (r.status === 'pending') {
           const hit = r.immediate || (buy ? b.h >= r.entry : b.l <= r.entry);
-          if (hit) { r.status = 'triggered'; r.trigT = Math.max(b.t, r.t); } else if (b.t - r.t > trigMax) { r.status = 'expired'; r.endT = b.t; changed++; break; } else continue;
+          if (hit) { r.status = 'triggered'; r.trigT = Math.max(b.t, r.t); } else if (b.t - r.t > trigMax) { r.status = 'expired'; r.endT = b.t; break; } else continue;
         }
+        const fav = ((buy ? b.h : b.l) - r.entry) * dir, adv = (r.entry - (buy ? b.l : b.h)) * dir;
+        r.best = Math.max(r.best || 0, fav); r.worst = Math.max(r.worst || 0, adv);
+        if (r.t2 && (buy ? b.h >= r.t2 : b.l <= r.t2)) r.hitT2 = true;
         const sl = buy ? b.l <= r.stop : b.h >= r.stop, tp = buy ? b.h >= r.t1 : b.l <= r.t1;
-        if (sl) { r.status = 'loss'; r.endT = b.t; r.R = -1; changed++; break; }
-        if (tp) { r.status = 'win'; r.endT = b.t; r.R = r.rr; changed++; break; }
-        if (b.t - (r.trigT || r.t) > openMax) { r.status = 'open-timeout'; r.endT = b.t; r.R = (b.c - r.entry) * (buy ? 1 : -1) / Math.abs(r.entry - r.stop); changed++; break; }
+        if (sl) { r.status = 'loss'; r.endT = b.t; r.R = -1; r.sameBar = !!tp; break; }
+        if (tp) { r.status = 'win'; r.endT = b.t; r.R = r.rr; break; }
+        if (b.t - (r.trigT || r.t) > openMax) { r.status = 'open-timeout'; r.endT = b.t; r.exit = b.c; r.R = (b.c - r.entry) * dir / Math.abs(r.entry - r.stop); break; }
       }
+      if (r.endT) r.mins = Math.round((r.endT - (r.trigT || r.t)) / 60e3);
+      if (was !== r.status + '|' + r.best + '|' + r.worst) changed++;
     }
-    if (changed) save(list); else save(list);
+    if (changed) save(list); // V13: no write when nothing changed (saves phone storage + cloud sync)
     return changed;
   }
+  /* V13: one rule everywhere — a time-out counts by its R (profit → win, loss → loss). */
+  const isDone = r => r.status === 'win' || r.status === 'loss' || r.status === 'open-timeout';
+  const isWin = r => r.status === 'win' || (r.status === 'open-timeout' && r.R > 0);
   function stats(kind) {
-    const list = load().filter(r => !kind || (r.kind || 'swing') === kind), done = list.filter(r => r.status === 'win' || r.status === 'loss');
-    const wins = done.filter(r => r.status === 'win').length, netR = done.reduce((s, r) => s + (r.R || 0), 0);
+    const list = load().filter(r => !kind || (r.kind || 'swing') === kind), done = list.filter(isDone);
+    const wins = done.filter(isWin).length, netR = done.reduce((s, r) => s + (r.R || 0), 0);
     const pred = done.length ? done.reduce((s, r) => s + r.pWin, 0) / done.length : null;
     return { total: list.length, pending: list.filter(r => r.status === 'pending' || r.status === 'triggered').length, expired: list.filter(r => r.status === 'expired').length, done: done.length, wins, losses: done.length - wins, winRate: done.length ? wins / done.length : null, predicted: pred, netR, avgR: done.length ? netR / done.length : null, list };
   }
   /* V7: add a ready-made record (quality signals) */
   function add(rec) { const list = load(); if (list.some(x => x.id === rec.id)) return null; list.push({ status: 'pending', immediate: true, ...rec }); save(list); return rec; }
   function list(kind, setup) { return load().filter(r => (!kind || (r.kind || 'swing') === kind) && (!setup || r.setup === setup)); }
-  function statsOf(arr) { const done = arr.filter(r => r.status === 'win' || r.status === 'loss' || r.status === 'open-timeout'); const wins = done.filter(r => r.status === 'win').length; const netR = done.reduce((s, r) => s + (Number.isFinite(r.R) ? r.R : 0), 0); return { total: arr.length, open: arr.filter(r => r.status === 'pending' || r.status === 'triggered').length, done: done.length, wins, losses: done.length - wins, winRate: done.length ? wins / done.length : null, netR }; }
+  function statsOf(arr) { const done = arr.filter(isDone); const wins = done.filter(isWin).length; const netR = done.reduce((s, r) => s + (Number.isFinite(r.R) ? r.R : 0), 0); return { total: arr.length, open: arr.filter(r => r.status === 'pending' || r.status === 'triggered').length, done: done.length, wins, losses: done.length - wins, winRate: done.length ? wins / done.length : null, netR }; }
   function clear() { save([]); }
-  root.MGT = { record, evaluate, stats, clear, add, list, statsOf };
+  root.MGT = { record, evaluate, stats, clear, add, list, statsOf, isDone, isWin, KEY };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -2162,6 +2189,23 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
   'use strict';
   const $ = id => document.getElementById(id), E = window.MGE, D = window.MGD, N = window.MGN, M = window.MGM, T = window.MGT, fx = E.fx, isNum = window.MGI.isNum;
   const LS = { get(k, d) { try { const v = localStorage.getItem('mg5_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('mg5_' + k, JSON.stringify(v)); } catch { } } };
+  /* V13: save a file on the phone. Inside the Android app the WebView cannot download blob: links,
+     so the file goes through MGAndroid.saveFile (Downloads folder). Returns a short status text. */
+  function saveFile(name, mime, text) {
+    const A = window.MGAndroid;
+    if (A && typeof A.saveFile === 'function') { try { return String(A.saveFile(name, mime, text)); } catch (e) { return 'ERR:' + e.message; } }
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return 'BROWSER'; }
+    catch (e) { return 'ERR:' + e.message; }
+  }
+  function shareFile(name, mime, text) { const A = window.MGAndroid; if (A && typeof A.shareFile === 'function') { try { return String(A.shareFile(name, mime, text)); } catch (e) { return 'ERR:' + e.message; } } return 'NOSHARE'; }
+  window.MGReportIO = { saveFile: (...x) => saveFile(...x), shareFile: (...x) => shareFile(...x), saveMsg: (...x) => saveMsg(...x) };
+  const canShare = () => !!(window.MGAndroid && typeof window.MGAndroid.shareFile === 'function');
+  const oldApp = () => !!(window.MGAndroid && typeof window.MGAndroid.saveFile !== 'function');
+  function saveMsg(r, name) {
+    if (r === 'BROWSER') return `✅ ${name} download ho gayi — phone ke Downloads folder mein dekhein.`;
+    if (r.startsWith('ERR')) return `❌ File save nahi hui (${r.slice(4)}). "Share" button try karein.`;
+    return `✅ Saved: ${r} — Files app → Downloads mein "${name}".`;
+  }
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pkt = (t, o = {}) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true, ...o }).format(new Date(t));
   /* PMEX price mode: all analysis runs on Binance data shifted by (PMEX − Binance).
@@ -2750,7 +2794,7 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
     const a = jGet(); a.push({ symbol: $('jSym').value, side, setup: $('jSetup').value, entry: en, exit: ex, pnl, notes: $('jNotes').value.slice(0, 400), date: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), engine });
     localStorage.setItem('mg5_journal', JSON.stringify(a.slice(-1000))); $('jNotes').value = ''; renderJournal(); toast('Saved on this device');
   });
-  $('jExport').addEventListener('click', () => { const cols = ['date', 'symbol', 'side', 'entry', 'exit', 'pnl', 'setup', 'notes']; const safe = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; const csv = [cols.join(','), ...jGet().map(r => cols.map(c => safe(r[c])).join(','))].join('\r\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'MetalGuardian_Journal.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); });
+  $('jExport').addEventListener('click', () => { const cols = ['date', 'symbol', 'side', 'entry', 'exit', 'pnl', 'setup', 'notes']; const safe = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; const csv = [cols.join(','), ...jGet().map(r => cols.map(c => safe(r[c])).join(','))].join('\r\n'); const a = null; void a; toast(saveMsg(saveFile('MetalGuardian_Journal.csv', 'text/csv', csv), 'MetalGuardian_Journal.csv')); });
 
   /* ---------------- V6: proof label, "I took this trade" monitor, export ---------------- */
   function proofOf(kind) {
@@ -2942,17 +2986,25 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
   $('planTake').addEventListener('click', () => { const an = st.an, p = an && an.plan; openTake(p && p.entry ? { sym: st.sym, kind: 'swing', side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2 } : { sym: st.sym, kind: 'manual' }); });
   $('scTake').addEventListener('click', () => { const sc = st.sc, p = sc && sc.plan; openTake(p && p.entry ? { sym: st.sym, kind: 'scalp', side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2, timeStop: p.timeStop } : { sym: st.sym, kind: 'scalp' }); });
   /* Export everything stored on this device for review (no API keys). */
-  $('expAll').addEventListener('click', () => {
+  function buildExport() {
     const days = +$('expRange').value, PK = 5 * 3600e3, since = days ? Math.floor((Date.now() + PK) / 864e5) * 864e5 - PK - (days - 1) * 864e5 : 0;
     const keep = (a, f) => (a || []).filter(x => (x[f] || 0) >= since);
     const an = st.an, snap = an ? { sym: an.sym, price: an.price, composite: an.composite, confidence: an.confidence, alignment: an.alignment, regime: an.regime, plan: an.plan, per: Object.fromEntries(Object.entries(an.per || {}).map(([k, v]) => [k, +v.score.toFixed(3)])), flow: an.flow, backtest: an.backtest && { ok: an.backtest.ok, hitRate: an.backtest.hitRate, signals: an.backtest.signals } } : null;
-    const out = { app: 'MetalGuardian Pro', version: '11.0', exportedAt: new Date().toISOString(), exportedPKT: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), rangeDays: days || 'all',
+    const out = { app: 'MetalGuardian Pro', version: '13.0', exportedAt: new Date().toISOString(), exportedPKT: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), rangeDays: days || 'all',
       settings: { pmMode: st.pmMode, pmexCalibration: st.pmex, autoOffset: st.autoOff, oppMin: st.oppMin, popOn: st.popOn, scGap: st.scGap, scalp: st.scalp, provider: st.prov, minSev: st.minSev },
       openTrade: st.myTrade, myTrades: keep(LS.get('mytrades', []), 't'), signals: keep(LS.get('track', []), 't'), alerts: keep(st.log, 'at'), journal: jGet(),
       trackStats: { swing: T.stats(), scalp: T.stats('scalp'), zone: T.statsOf(T.list('zone')), quality: T.statsOf(T.list('quality')) }, day: dayState(), qsig: LS.get('qsig', {}), zoneSignals: st.zoneAct, market: { XAU: mkContext('XAU'), XAG: mkContext('XAG') }, aiChat: LS.get('aiHist', []).slice(-40), currentAnalysis: snap, scalpNow: st.sc && st.sc.ok ? { composite: st.sc.composite, confidence: st.sc.confidence, plan: st.sc.plan, trend15: st.sc.trend15 } : null };
     const name = `MetalGuardian_data_${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }).replace(/-/g, '')}.json`;
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-    $('expInfo').textContent = `Saved ${name}: ${out.signals.length} signals, ${out.alerts.length} alerts, ${out.myTrades.length} monitored trades, ${out.journal.length} journal rows. Find it in your phone's Downloads folder and upload it in the Claude chat.`;
+    return { out, name, text: JSON.stringify(out, null, 1) };
+  }
+  const expCount = o => `${o.signals.length} signals, ${o.alerts.length} alerts, ${o.myTrades.length} monitored trades, ${o.journal.length} journal rows`;
+  $('expAll').addEventListener('click', () => {
+    const x = buildExport(), r = saveFile(x.name, 'application/json', x.text);
+    $('expInfo').textContent = saveMsg(r, x.name) + ` (${expCount(x.out)})` + (oldApp() ? ' ⚠ Purani app: agar file na mile to nayi APK install karein.' : '');
+  });
+  $('expShare').addEventListener('click', () => {
+    const x = buildExport(), r = shareFile(x.name, 'application/json', x.text);
+    $('expInfo').textContent = r === 'NOSHARE' ? 'Share sirf Android app mein hai — "Export my data" use karein.' : r.startsWith('ERR') ? `❌ Share nahi hua (${r.slice(4)})` : `📤 Share khul gaya — Claude app ya WhatsApp chunein. (${expCount(x.out)})`;
   });
 
   /* ---------------- V9: STAGED QUALITY SIGNALS (pattern → confirmed / pullback), never blocked ---------------- */
@@ -2973,13 +3025,20 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
     return ev.length ? `${ev[0].title} at ${pkt(ev[0].t)}` : null;
   }
   const rate = s => s ? `${fx(s.win * 100, 0)}% (${s.n} tests)` : '—';
+  /* V13: market picture at the moment of a signal — the Signal report uses it to find the missed angle. */
+  function sigCtx(sym) {
+    try {
+      const mk = st.mk[sym], ms = mk && mk.ms, sc = mk && mk.sc, n = st.news, nb = newsBlock(Date.now(), 30);
+      return { session: (() => { const ss = E.sessions(); return ss.list.filter(x => x.open).map(x => x.key).join('+') || 'off'; })(), regime: ms && ms.regime, trend1h: ms ? (ms.trend > 0 ? 'UP' : 'DOWN') : null, move15: ms && +(+ms.d15).toFixed(2), move60: ms && +(+ms.d60).toFixed(2), atr1h: ms && +(+ms.atr1h).toFixed(2), where: sc && sc.between || null, news30: nb, nextNews: n && n.next ? `${n.next.title} @ ${pkt(n.next.t)}` : null, pmex: !!st.pmMode };
+    } catch { return null; }
+  }
   function checkQuality(s, sym, priceNow) {
     const map = LS.get('qsig', {}), prev = map[s.key], nm = nmOf(sym), dp = dpOf(sym), tr = st.myTrade;
     if (prev && prev.stage === s.stage) return;
     map[s.key] = { stage: s.stage, t: Date.now(), side: s.side, sym }; const ks = Object.keys(map); if (ks.length > 200) delete map[ks[0]]; LS.set('qsig', map); setTimeout(renderQuality, 0);
     if (Date.now() > s.validUntil) return; // found too late (app was closed) — the robot covers these
     const d = s.dir, entry = priceNow, sl = entry - d * 1.5 * s.atr, t1 = entry + d * 1.5 * s.atr, t2 = entry + d * 2.5 * s.atr, sg = STAGE[s.stage], stt = s.stats;
-    T.add({ id: `${s.key}:${s.stage}`, kind: 'quality', setup: 'PIN-' + s.stage, sym, side: s.side, t: Date.now(), price: priceNow, entry, stop: sl, t1, rr: 1, pWin: stt.win, source: 'live' });
+    T.add({ id: `${s.key}:${s.stage}`, kind: 'quality', setup: 'PIN-' + s.stage, sym, side: s.side, t: Date.now(), price: priceNow, entry, stop: sl, t1, t2, rr: 1, pWin: stt.win, source: 'live', ctx: sigCtx(sym) });
     dayEvent(s.stage === 'PATTERN' ? 'SIGNAL' : 'UPDATE', sym, s.side, `${s.side} ${nm} · ${sg.short} · ${rate(stt)} · entry ${fx(entry, dp)} SL ${fx(sl, dp)} TP1 ${fx(t1, dp)}`, `Q:${s.key}:${s.stage}`);
     // the user is already in THIS signal → update the trade instead of a new popup
     if (tr && tr.sigKey === s.key) {
@@ -3479,7 +3538,7 @@ RULES (strict):
     if (open) { regimeAlert(sym, ms, sc); levelBreak(sym, sc, ms, price); }
     if (z && open) zoneSignal(sym, z, price, ms);
     zoneValidity(sym, price);
-    try { T.evaluate(sym, sb['5m'], 'zone'); } catch { }
+    try { T.evaluate(sym, sb['5m'], 'zone'); T.evaluate(sym, sb['5m'], 'zone-info'); } catch { }
   }
   function regimeAlert(sym, ms, sc) {
     const R = st.mkReg[sym] || (st.mkReg[sym] = { cur: null, cand: null, candT: 0, last: {} }), now = Date.now(), nm = nmOf(sym), dp = dpOf(sym);
@@ -3509,11 +3568,11 @@ RULES (strict):
     if (now > z.validUntil) return;
     const moved = (price - z.entry) * d; if (moved > z.validMove) { mkLog(sym, 'ZONE_INFO', d, 1, `${z.side} zone signal at ${z.level.n} — missed, price already ${usd(sym, moved)} away`); return; }
     const ck = sym + z.level.k + z.side; if (zCool[ck] && now - zCool[ck] < 30 * 60e3) { mkLog(sym, 'ZONE_INFO', d, 1, `Repeat ${z.side} rejection at ${z.level.n} within 30 min (same opportunity, no new popup)`); return; }
-    if (!z.tested) { const why = sym === 'XAG' ? 'silver par ye setup test mein ghaate mein raha' : !z.withTrend ? 'trend ke KHILAF (test mein ghaata)' : `wick ${usd(sym, z.pen)} level ke paar — deep sweep (test: 42%, ghaata)`; mkLog(sym, 'ZONE_INFO', d, 1, `${z.side} rejection at ${z.level.n} ${fx(z.level.p, dp)} — ${why}; information only`); st.zoneAct[sym + '_weak'] = { ...z, at: now, whyWeak: why }; return; }
+    if (!z.tested) { const why = sym === 'XAG' ? 'silver par ye setup test mein ghaate mein raha' : !z.withTrend ? 'trend ke KHILAF (test mein ghaata)' : `wick ${usd(sym, z.pen)} level ke paar — deep sweep (test: 42%, ghaata)`; mkLog(sym, 'ZONE_INFO', d, 1, `${z.side} rejection at ${z.level.n} ${fx(z.level.p, dp)} — ${why}; information only`); st.zoneAct[sym + '_weak'] = { ...z, at: now, whyWeak: why }; try { const e = price, sl = e - d * z.sl; T.add({ id: 'ZI:' + z.key, kind: 'zone-info', setup: 'INFO-' + z.level.k, sym, side: z.side, t: now, price, entry: e, stop: sl, t1: e + d * 10 * k, t2: e + d * 15 * k, rr: 10 * k / z.sl, pWin: null, source: 'info', why, ctx: sigCtx(sym) }); } catch { } return; }
     zCool[ck] = now; LS.set('zcool', zCool);
     const entry = price, stop = entry - d * z.sl, t1 = entry + d * 10 * k, t2 = entry + d * 15 * k, nx = z.next, ground = ms.trend === d && (ms.burst === d || (ms.breakout && ms.breakout.dir === d) || Math.abs(ms.slope) > 0.3), t3 = nx && (nx.p - entry) * d > 18 * k ? nx.p - d * 1 * k : entry + d * 20 * k;
     const act = { ...z, entry, stop, t1, t2, t3, ground, at: now, status: 'active' }; st.zoneAct[sym] = act; LS.set('zact', st.zoneAct);
-    T.add({ id: 'Z:' + z.key, kind: 'zone', setup: 'ZONE-' + z.level.k, sym, side: z.side, t: now, price, entry, stop, t1, rr: 10 * k / z.sl, pWin: E.Z_STATS.withTrend.t10, source: 'live' });
+    T.add({ id: 'Z:' + z.key, kind: 'zone', setup: 'ZONE-' + z.level.k, sym, side: z.side, t: now, price, entry, stop, t1, t2, rr: 10 * k / z.sl, pWin: E.Z_STATS.withTrend.t10, source: 'live', ctx: sigCtx(sym) });
     dayEvent('SIGNAL', sym, z.side, `⚡ Zone scalp ${z.side} ${nm} @ ${z.level.k} · entry ${fx(entry, dp)} SL ${fx(stop, dp)} T1 ${fx(t1, dp)} T2 ${fx(t2, dp)}`, 'ZS:' + z.key);
     const nb = newsBlock(now, 20), S = E.Z_STATS.withTrend;
     const reasons = [...z.why, `Validity: ${pkt(z.validUntil)} PKT tak (20 min) aur jab tak price entry se ${usd(sym, z.validMove)} se zyada aage na nikal jaye — us ke baad entry na lein.`,
@@ -3673,6 +3732,305 @@ RULES (strict):
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
   }
   start();
+})();
+
+</script>
+<script>
+/* Metal Guardian Pro V13 — Signal report.
+   Every signal the app recorded (track list) + the robot's server-side log on GitHub:
+   how many signals, how many hit the target, how many failed, and for each failure the
+   market picture at signal time, so a review can find the missed angle.
+   Uses: window.MGT (track.js), window.MGReportIO = { saveFile, shareFile, saveMsg, toast } from app.js. */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), T = window.MGT;
+  const ROBOT_LOG = 'https://raw.githubusercontent.com/syedrahatalizaidi09-maker/metal-guardian/signal-log/signals.json';
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const f = (x, d = 2) => Number.isFinite(x) ? x.toFixed(d) : '—';
+  const dpOf = s => s === 'XAG' ? 3 : 2, nm = s => s === 'XAU' ? 'Gold' : 'Silver';
+  const pk = t => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(t));
+  const KIND = { quality: '★ Quality (pin bar)', zone: '⚡ Zone scalp', 'zone-info': 'ℹ Zone — info only (untested)', scalp: 'Scalp (old)', swing: 'Swing plan (old)', 'robot-quality': '🤖 Robot ★ Quality (COMEX)', 'robot-zone': '🤖 Robot ⚡ Zone (COMEX)', 'robot-zone-info': '🤖 Robot ℹ Zone info-only' };
+  const RES = { win: ['✅ TARGET', 'good'], loss: ['❌ SL HIT', 'bad'], 'open-timeout': ['⌛ TIME-OUT', ''], expired: ['· no entry', 'muted'], pending: ['⏳ waiting', ''], triggered: ['▶ running', ''] };
+  let robot = { list: [], at: 0, err: '' };
+
+  async function loadRobot(force) {
+    if (!force && Date.now() - robot.at < 10 * 60e3) return;
+    try {
+      const r = await fetch(ROBOT_LOG + '?ts=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status === 404 ? 'robot log abhi bana nahi (pehla signal aane par banega)' : 'HTTP ' + r.status);
+      const j = await r.json(); robot = { list: j.signals || [], at: Date.now(), err: '' };
+    } catch (e) { robot = { list: robot.list, at: Date.now(), err: e.message }; }
+  }
+
+  function filtered() {
+    const sym = $('rpSym').value, days = +$('rpRange').value, kind = $('rpKind').value, PK = 5 * 3600e3;
+    const since = days ? Math.floor((Date.now() + PK) / 864e5) * 864e5 - PK - (days - 1) * 864e5 : 0;
+    let all = T.list().concat(robot.list);
+    all = all.filter(r => r.t >= since && (sym === 'ALL' || r.sym === sym));
+    if (kind === 'TESTED') all = all.filter(r => ['quality', 'zone', 'robot-quality', 'robot-zone'].includes(r.kind));
+    else if (kind === 'robot') all = all.filter(r => /^robot/.test(r.kind));
+    else if (kind === 'zone-info') all = all.filter(r => /zone-info$/.test(r.kind));
+    else if (kind !== 'ALL') all = all.filter(r => (r.kind || 'swing') === kind);
+    return all.sort((a, b) => b.t - a.t);
+  }
+
+  function summarize(arr) {
+    const done = arr.filter(T.isDone), wins = done.filter(T.isWin), loss = done.filter(r => !T.isWin(r));
+    const avg = (a, k) => { const v = a.map(r => r[k]).filter(Number.isFinite); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+    return { n: arr.length, done: done.length, win: wins.length, loss: loss.length, hitTP: arr.filter(r => r.status === 'win').length, hitSL: arr.filter(r => r.status === 'loss').length,
+      timeout: arr.filter(r => r.status === 'open-timeout').length, noEntry: arr.filter(r => r.status === 'expired').length, open: arr.filter(r => r.status === 'pending' || r.status === 'triggered').length,
+      rate: done.length ? wins.length / done.length : null, netR: done.reduce((s, r) => s + (Number.isFinite(r.R) ? r.R : 0), 0),
+      bestL: avg(loss, 'best'), minsW: avg(wins, 'mins'), minsL: avg(loss, 'mins'), lossList: loss };
+  }
+
+  /* Automatic "where did it go wrong" — counts only, no guessing. */
+  function lessons(lossList, allDone) {
+    const out = [], n = lossList.length; if (!n) return out;
+    const pct = x => Math.round(x / n * 100) + '%';
+    const nearTP = lossList.filter(r => Number.isFinite(r.best) && r.t1 && r.best >= 0.5 * Math.abs(r.t1 - r.entry)).length;
+    if (nearTP) out.push(`${nearTP}/${n} (${pct(nearTP)}) haari trades pehle target ke aadhe raste tak gayi thin, phir SL laga → aadha target par 50% book / SL entry par laane ka rule test karna chahiye.`);
+    const fast = lossList.filter(r => Number.isFinite(r.mins) && r.mins <= 10).length;
+    if (fast) out.push(`${fast}/${n} (${pct(fast)}) SL 10 min ke andar laga → entry jaldi ho rahi hai ya SL tight hai.`);
+    const same = lossList.filter(r => r.sameBar).length;
+    if (same) out.push(`${same} trades me TP aur SL ek hi 5-min candle me lage (hum inhe LOSS ginte hain — asal result mumkin hai behtar ho).`);
+    const counter = lossList.filter(r => r.ctx && r.ctx.trend1h && ((r.side === 'BUY') !== (r.ctx.trend1h === 'UP'))).length;
+    if (counter) out.push(`${counter}/${n} (${pct(counter)}) haari trades 1h trend ke KHILAF thin.`);
+    const news = lossList.filter(r => r.ctx && r.ctx.news30).length;
+    if (news) out.push(`${news}/${n} (${pct(news)}) haari trades bari US news ke 30 min ke andar thin.`);
+    const by = k => { const m = {}; for (const r of lossList) { const v = r.ctx && r.ctx[k]; if (v) m[v] = (m[v] || 0) + 1; } return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+    const sess = by('session'); if (sess.length) out.push('Haari trades session wise: ' + sess.map(([k, v]) => `${k} ${v}`).join(' · '));
+    const reg = by('regime'); if (reg.length) out.push('Haari trades market mood wise: ' + reg.map(([k, v]) => `${k} ${v}`).join(' · '));
+    if (allDone < 20) out.push(`⚠ Sirf ${allDone} mukammal signals — ye ginti abhi chhoti hai, is se pakka natija na nikalein (kam az kam 30–50 chahiye).`);
+    return out;
+  }
+
+  function card(title, s) {
+    const rate = s.rate === null ? '—' : Math.round(s.rate * 100) + '%';
+    return `<div class="panel" style="margin:8px 0"><h3 style="margin:0 0 6px">${esc(title)}</h3><div class="levels">
+      <div><span>Signals</span><b>${s.n}</b></div><div><span>Target hit</span><b class="good">${s.hitTP}</b></div><div><span>SL hit (fail)</span><b class="bad">${s.hitSL}</b></div>
+      <div><span>Time-out</span><b>${s.timeout}</b></div><div><span>No entry</span><b>${s.noEntry}</b></div><div><span>Abhi chal rahe</span><b>${s.open}</b></div>
+      <div><span>Success rate</span><b>${rate} <small class="muted">(${s.win}/${s.done})</small></b></div><div><span>Net result</span><b class="${s.netR >= 0 ? 'good' : 'bad'}">${s.netR >= 0 ? '+' : ''}${f(s.netR, 1)}R</b></div>
+      <div><span>Avg time to target</span><b>${s.minsW === null ? '—' : Math.round(s.minsW) + ' min'}</b></div></div></div>`;
+  }
+
+  function rowHTML(r) {
+    const dp = dpOf(r.sym), [lab, cls] = RES[r.status] || [r.status, ''], c = r.ctx || {};
+    const ctx = [c.session && 'session ' + c.session, c.regime, c.trend1h && '1h ' + c.trend1h, c.news30 && '📰 ' + c.news30].filter(Boolean).map(esc).join(' · ');
+    const mv = Number.isFinite(r.best) ? ` · best +${f(r.best, dp)} / worst −${f(r.worst || 0, dp)}` : '';
+    return `<div class="rprow" style="border-bottom:1px solid #ffffff14;padding:7px 0"><b class="${r.side === 'BUY' ? 'good' : 'bad'}">${r.side === 'BUY' ? '▲' : '▼'} ${nm(r.sym)} ${esc(r.side)}</b> · <small>${esc(KIND[r.kind || 'swing'] || r.kind)}${r.setup ? ' · ' + esc(r.setup) : ''}</small> <b class="${cls}" style="float:right">${lab}</b>
+      <br><small class="muted">${pk(r.t)} PKT · entry ${f(r.entry, dp)} · SL ${f(r.stop, dp)} · TP ${f(r.t1, dp)}${r.t2 ? ' / ' + f(r.t2, dp) : ''}${Number.isFinite(r.mins) ? ' · ' + r.mins + ' min' : ''}${mv}${r.hitT2 ? ' · TP2 ✓' : ''}</small>
+      ${ctx ? `<br><small class="muted">${ctx}</small>` : ''}${r.why ? `<br><small class="muted">Info only: ${esc(r.why)}</small>` : ''}</div>`;
+  }
+
+  function render() {
+    if (!$('rpSum')) return;
+    const arr = filtered(), groups = {};
+    for (const r of arr) { const k = `${r.sym}|${r.kind || 'swing'}`; (groups[k] = groups[k] || []).push(r); }
+    const order = ['quality', 'zone', 'robot-quality', 'robot-zone', 'zone-info', 'robot-zone-info', 'scalp', 'swing'];
+    const keys = Object.keys(groups).sort((a, b) => a.split('|')[0].localeCompare(b.split('|')[0]) || order.indexOf(a.split('|')[1]) - order.indexOf(b.split('|')[1]));
+    const tot = summarize(arr.filter(r => !/info$/.test(r.kind)));
+    let h = card('Total (info-only chhor kar · app aur robot dono — ek hi signal dono me aa sakta hai)', tot);
+    for (const k of keys) { const [sym, kind] = k.split('|'); h += card(`${nm(sym)} — ${KIND[kind] || kind}`, summarize(groups[k])); }
+    $('rpSum').innerHTML = arr.length ? h : '<p class="hint">Is range me koi signal record nahi hua. (App jab khuli/chal rahi ho tab hi signals yahan record hote hain; robot ke signals neeche.)</p>';
+    const ls = lessons(tot.lossList, tot.done);
+    $('rpLessons').innerHTML = ls.length ? '<ul class="reasons">' + ls.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="hint">Abhi koi haari trade nahi — ya data kam hai.</p>';
+    $('rpList').innerHTML = arr.slice(0, 150).map(rowHTML).join('') + (arr.length > 150 ? `<p class="hint">+${arr.length - 150} aur — poori list "Download report" me.</p>` : '');
+    $('rpRobotInfo').textContent = robot.err ? 'Robot log: ' + robot.err : robot.at ? `Robot log: ${robot.list.length} signals (GitHub, updated ${pk(robot.at)})` : 'Robot log load ho raha hai…';
+  }
+
+  function reportFile() {
+    const arr = filtered(), tot = summarize(arr.filter(r => !/info$/.test(r.kind)));
+    const groups = {}; for (const r of arr) { const k = `${nm(r.sym)} ${r.kind || 'swing'}`; (groups[k] = groups[k] || []).push(r); }
+    const sum = Object.fromEntries(Object.entries(groups).map(([k, v]) => { const s = summarize(v); delete s.lossList; return [k, s]; }));
+    delete tot.lossList;
+    return { app: 'MetalGuardian Pro', report: 'signals', version: '13.0', madePKT: pk(Date.now()), filter: { metal: $('rpSym').value, days: $('rpRange').value, kind: $('rpKind').value }, total: tot, groups: sum, lessons: lessons(summarize(arr.filter(r => !/info$/.test(r.kind))).lossList, tot.done), signals: arr };
+  }
+  function summaryText() {
+    const x = reportFile(), t = x.total, r = t.rate === null ? '—' : Math.round(t.rate * 100) + '%';
+    return [`Metal Guardian signal report (${x.madePKT} PKT)`, `Signals ${t.n} · target ${t.hitTP} · SL ${t.hitSL} · time-out ${t.timeout} · no entry ${t.noEntry} · open ${t.open}`, `Success ${r} · net ${f(t.netR, 1)}R`,
+      ...Object.entries(x.groups).map(([k, s]) => `${k}: ${s.n} signals, ${s.hitTP} target, ${s.hitSL} SL, ${s.rate === null ? '—' : Math.round(s.rate * 100) + '%'}`), ...x.lessons].join('\n');
+  }
+
+  function init() {
+    if (!$('rpSum')) return;
+    ['rpSym', 'rpRange', 'rpKind'].forEach(id => $(id).addEventListener('change', render));
+    const IO = () => window.MGReportIO;
+    const name = () => `MetalGuardian_signals_${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }).replace(/-/g, '')}.json`;
+    $('rpSave').addEventListener('click', () => { const n = name(); $('rpInfo').textContent = IO().saveMsg(IO().saveFile(n, 'application/json', JSON.stringify(reportFile(), null, 1)), n); });
+    $('rpShare').addEventListener('click', () => { const n = name(), r = IO().shareFile(n, 'application/json', JSON.stringify(reportFile(), null, 1)); $('rpInfo').textContent = r === 'NOSHARE' ? 'Share sirf Android app me hai — Download use karein.' : r.startsWith('ERR') ? '❌ ' + r.slice(4) : '📤 Share khul gaya.'; });
+    $('rpCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summaryText()); $('rpInfo').textContent = '✅ Summary copy ho gayi — chat me paste karein.'; } catch { $('rpInfo').textContent = summaryText(); } });
+    $('rpRefresh').addEventListener('click', async () => { await loadRobot(true); render(); });
+    document.querySelectorAll('[data-view="report"]').forEach(b => b.addEventListener('click', async () => { render(); await loadRobot(false); render(); }));
+  }
+  window.MGReport = { render, init, loadRobot };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+</script>
+<script>
+/* Firebase web config for login + sync (these values are public by design; safety comes from the
+   Firestore rules: each user can only read/write users/{his uid}). null = cloud login switched off. */
+window.MG_FIREBASE = null;
+
+</script>
+<script>
+/* Metal Guardian Pro V13 — ☁ Account: one email + password, same data on phone, tablet and computer.
+   Firebase Auth (email/password) + Firestore (free Spark plan). Every mg5_ key in localStorage is mirrored to
+   users/{uid}/kv/{key} = { v: "<json string>", at: <ms>, dev: "<device id>" }.
+   - API keys and device-only settings are NOT synced (stay on each device).
+   - Lists (signals, trades, alerts, chat) are MERGED, never overwritten; single values: newest wins.
+   - Important keys (open trade, journal, AI chat) sync within ~3 s; the rest every 2 min (stays inside the free quota). */
+(function () {
+  'use strict';
+  const CFG = window.MG_FIREBASE, $ = id => document.getElementById(id), P = 'mg5_';
+  const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const NOSYNC = /^(aiKey|tdKey|fhKey|aiModel|prov|c_.*|calLast|wake|sound|voice|autoRefresh|adv|__.*)$/;
+  const FAST = /^(mytrade|mytrades|journal|aiHist|pmex|pmMode|oz_XAU|oz_XAG|closedP|accPkr|riskPct|usdPkr|maxTrades|maxLoss)$/;
+  const RELOAD = /^(mytrade|mytrades|journal|aiHist|pmex|pmMode|oz_XAU|oz_XAG|accPkr|riskPct|usdPkr)$/;
+  const raw = { get: Storage.prototype.getItem, set: Storage.prototype.setItem, del: Storage.prototype.removeItem };
+  const ls = { get: k => raw.get.call(localStorage, k), set: (k, v) => raw.set.call(localStorage, k, v) };
+  const meta = () => { try { return JSON.parse(ls.get(P + '__ts') || '{}'); } catch { return {}; } };
+  const setMeta = m => ls.set(P + '__ts', JSON.stringify(m));
+  let dev = ls.get(P + '__dev'); if (!dev) { dev = Math.random().toString(36).slice(2, 10); ls.set(P + '__dev', dev); }
+  const st = { user: null, db: null, fb: null, dirty: new Set(), fastT: 0, slowT: 0, last: 0, err: '', ready: false, unsub: null, reloadT: 0 };
+  const syncable = k => k.startsWith(P) && !NOSYNC.test(k.slice(P.length));
+
+  /* ---- 1. watch every write to localStorage (whole app, all modules) ---- */
+  Storage.prototype.setItem = function (k, v) {
+    const old = this === localStorage ? raw.get.call(this, k) : null;
+    raw.set.call(this, k, v);
+    if (this === localStorage && syncable(String(k)) && old !== String(v)) mark(String(k).slice(P.length));
+  };
+  Storage.prototype.removeItem = function (k) {
+    raw.del.call(this, k);
+    if (this === localStorage && syncable(String(k))) mark(String(k).slice(P.length));
+  };
+  function mark(key) {
+    const m = meta(); m[key] = Date.now(); setMeta(m);
+    if (!st.user) return; st.dirty.add(key);
+    if (FAST.test(key)) { clearTimeout(st.fastT); st.fastT = setTimeout(flush, 3000); }
+    else if (!st.slowT) st.slowT = setTimeout(flush, 120e3);
+  }
+
+  /* ---- 2. merge rules ---- */
+  const idOf = x => x && typeof x === 'object' ? (x.id ?? `${x.t ?? x.at ?? ''}|${x.sym ?? ''}|${x.side ?? ''}|${x.title ?? x.type ?? x.text ?? ''}`) : JSON.stringify(x);
+  const richer = (a, b) => (Object.keys(b || {}).length > Object.keys(a || {}).length ? b : a);
+  const tOf = x => (x && typeof x === 'object' ? (x.t ?? x.at ?? x.time ?? 0) : 0);
+  function merge(localStr, remoteStr, localAt, remoteAt) {
+    if (localStr === null || localStr === undefined) return remoteStr;
+    if (remoteStr === null || remoteStr === undefined) return localStr;
+    let a, b; try { a = JSON.parse(localStr); b = JSON.parse(remoteStr); } catch { return remoteAt >= localAt ? remoteStr : localStr; }
+    if (Array.isArray(a) && Array.isArray(b)) {
+      const m = new Map(); for (const x of a) m.set(idOf(x), x);
+      for (const x of b) { const k = idOf(x); m.set(k, m.has(k) ? (remoteAt >= localAt ? richer(m.get(k), x) : richer(x, m.get(k))) : x); }
+      const out = [...m.values()]; if (out.some(x => tOf(x))) out.sort((p, q) => tOf(p) - tOf(q));
+      const cap = Math.max(a.length, b.length, 50) + 50; return JSON.stringify(out.slice(-cap));
+    }
+    return remoteAt >= localAt ? remoteStr : localStr;
+  }
+
+  /* ---- 3. Firebase ---- */
+  const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = SDK + src; s.onload = ok; s.onerror = () => no(new Error('Firebase load nahi hua (internet?)')); document.head.appendChild(s); });
+  async function boot() {
+    if (!CFG) { ui(); return; }
+    try {
+      await load('firebase-app-compat.js'); await load('firebase-auth-compat.js'); await load('firebase-firestore-compat.js');
+      const fb = st.fb = window.firebase; fb.initializeApp(CFG);
+      st.db = fb.firestore(); try { st.db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch { }
+      await fb.auth().setPersistence(fb.auth.Auth.Persistence.LOCAL);
+      fb.auth().onAuthStateChanged(u => { st.user = u; st.ready = true; if (u) start(); else stop(); ui(); });
+    } catch (e) { st.err = e.message; ui(); }
+  }
+  const col = () => st.db.collection('users').doc(st.user.uid).collection('kv');
+  async function start() {
+    try {
+      st.err = ''; const snap = await col().get(), m = meta(), remote = {}, writes = []; let changedImportant = false;
+      snap.forEach(d => { remote[d.id] = d.data(); });
+      const keys = new Set(Object.keys(remote));
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (syncable(k)) keys.add(k.slice(P.length)); }
+      for (const key of keys) {
+        const r = remote[key], loc = ls.get(P + key), la = m[key] || 0;
+        const merged = merge(loc, r ? r.v : null, la, r ? r.at : 0);
+        if (merged !== null && merged !== loc) { ls.set(P + key, merged); m[key] = Date.now(); if (RELOAD.test(key)) changedImportant = true; }
+        if (merged !== null && (!r || merged !== r.v)) writes.push(key);
+      }
+      setMeta(m); writes.forEach(k => st.dirty.add(k)); await flush();
+      listen();
+      const flag = 'mg5_cloudFirst_' + st.user.uid;
+      if (changedImportant && !sessionStorage.getItem(flag)) { sessionStorage.setItem(flag, '1'); location.reload(); return; }
+      sessionStorage.setItem(flag, '1');
+    } catch (e) { st.err = e.message; }
+    ui();
+  }
+  function listen() {
+    if (st.unsub) st.unsub();
+    st.unsub = col().onSnapshot(qs => {
+      let important = false; const m = meta();
+      qs.docChanges().forEach(ch => {
+        if (ch.type === 'removed') return; const d = ch.doc.data(), key = ch.doc.id;
+        if (!d || d.dev === dev || !syncable(P + key)) return;
+        const loc = ls.get(P + key), merged = merge(loc, d.v, m[key] || 0, d.at);
+        if (merged !== loc) { ls.set(P + key, merged); m[key] = d.at; if (RELOAD.test(key)) important = true; }
+        if (merged !== d.v) st.dirty.add(key);
+      });
+      setMeta(m); st.last = Date.now(); ui();
+      if (important) softReload();
+    }, e => { st.err = e.message; ui(); });
+  }
+  /* another device changed the open trade / journal / chat → refresh this screen (not while typing) */
+  function softReload() {
+    clearTimeout(st.reloadT);
+    st.reloadT = setTimeout(function go() {
+      const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && !document.hidden) { st.reloadT = setTimeout(go, 5000); return; }
+      location.reload();
+    }, 2500);
+  }
+  async function flush() {
+    clearTimeout(st.fastT); clearTimeout(st.slowT); st.slowT = 0;
+    if (!st.user || !st.dirty.size) return;
+    const keys = [...st.dirty]; st.dirty.clear();
+    try {
+      const b = st.db.batch(), m = meta(); let n = 0;
+      for (const key of keys) {
+        const v = ls.get(P + key), ref = col().doc(key);
+        if (v === null) { b.delete(ref); n++; continue; }
+        if (v.length > 900000) { st.err = `${key} bohat bara hai (${Math.round(v.length / 1024)} KB) — sync skip`; continue; }
+        b.set(ref, { v, at: m[key] || Date.now(), dev }); n++;
+      }
+      if (n) await b.commit(); st.last = Date.now(); st.err = '';
+    } catch (e) { keys.forEach(k => st.dirty.add(k)); st.err = e.message; st.slowT = setTimeout(flush, 60e3); }
+    ui();
+  }
+  function stop() { if (st.unsub) { st.unsub(); st.unsub = null; } }
+  window.addEventListener('pagehide', () => { if (st.dirty.size) flush(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && st.dirty.size) flush(); });
+
+  /* ---- 4. Account panel ---- */
+  const pk = t => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(t));
+  const ERR = { 'auth/invalid-credential': 'Email ya password ghalat hai', 'auth/wrong-password': 'Password ghalat hai', 'auth/user-not-found': 'Ye email registered nahi', 'auth/email-already-in-use': 'Is email se account pehle se bana hai — Login karein', 'auth/weak-password': 'Password kam az kam 6 characters', 'auth/invalid-email': 'Email sahi likhein', 'auth/network-request-failed': 'Internet nahi mil raha', 'auth/too-many-requests': 'Bohat koshishen — thori der baad', 'auth/operation-not-allowed': 'Naya account band hai (sirf maalik ka account)' };
+  const say = (t, cls = '') => { const el = $('acMsg'); if (el) { el.textContent = t; el.className = 'hint ' + cls; } };
+  function ui() {
+    const box = $('acBox'); if (!box) return;
+    if (!CFG) { box.innerHTML = '<p class="hint">☁ Cloud login abhi setup nahi hua (Firebase config pending). Tab tak data sirf is device par hai.</p>'; return; }
+    if (st.err && !st.ready) { box.innerHTML = `<p class="hint bad">☁ ${st.err}</p>`; return; }
+    if (!st.ready) { box.innerHTML = '<p class="hint">☁ Connect ho raha hai…</p>'; return; }
+    if (st.user) {
+      box.innerHTML = `<div class="levels one"><div><span>Logged in</span><b class="good">${String(st.user.email).replace(/[<>&]/g, '')}</b></div><div><span>Last sync</span><b>${st.last ? pk(st.last) + ' PKT' : '—'}${st.dirty.size ? ` · ${st.dirty.size} baqi` : ' ✓'}</b></div></div>
+        ${st.err ? `<p class="hint bad">⚠ ${st.err.replace(/[<>&]/g, '')}</p>` : ''}<div class="row"><button class="btn gold" id="acSync">⟳ Sync now</button><button class="btn ghost" id="acOut">Logout</button></div><p class="hint" id="acMsg">Isi email/password se tablet aur computer par login karein — trade, signals, journal aur AI chat har jagah same.</p>`;
+      $('acSync').onclick = async () => { const m = meta(); Object.keys(m).forEach(k => st.dirty.add(k)); await flush(); say('✅ Sync ho gaya', 'good'); };
+      $('acOut').onclick = async () => { await flush(); await st.fb.auth().signOut(); };
+      return;
+    }
+    box.innerHTML = `<div class="form one"><label>Email<input id="acEmail" type="email" autocomplete="username" inputmode="email"></label><label>Password<input id="acPass" type="password" autocomplete="current-password"></label></div>
+      <div class="row"><button class="btn gold" id="acIn">Login</button><button class="btn ghost" id="acNew">New account</button><button class="btn ghost" id="acForgot">Forgot password</button></div><p class="hint" id="acMsg">Login ke baad is device ka data cloud se mil jayega aur har device par same rahega.</p>`;
+    const cred = () => [$('acEmail').value.trim(), $('acPass').value];
+    const run = async (fn, okMsg) => { try { say('…'); await fn(); if (okMsg) say(okMsg, 'good'); } catch (e) { say('❌ ' + (ERR[e.code] || e.message), 'bad'); } };
+    $('acIn').onclick = () => run(() => st.fb.auth().signInWithEmailAndPassword(...cred()));
+    $('acNew').onclick = () => run(() => st.fb.auth().createUserWithEmailAndPassword(...cred()), '✅ Account ban gaya');
+    $('acForgot').onclick = () => run(() => st.fb.auth().sendPasswordResetEmail(cred()[0]), '📧 Password reset email bhej di — inbox/spam dekhein');
+  }
+  window.MGCloud = { flush, state: st, merge };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
 </script>

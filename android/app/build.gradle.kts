@@ -15,13 +15,22 @@ android {
         versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }
 
-    // Fixed key kept in the repo, so every new APK installs over the old one (updates keep your settings).
+    // V13: the signing key comes from GitHub Secrets (MG_KEYSTORE_B64 + MG_KEY_PASS, decoded by apk.yml).
+    // Until those secrets exist, the old key in the repo is used so updates still install over the old app.
     signingConfigs {
         create("mg") {
-            storeFile = file("mg-release.jks")
-            storePassword = "mgpro2026"
-            keyAlias = "mg"
-            keyPassword = "mgpro2026"
+            val ks = System.getenv("MG_KS_FILE")
+            if (!ks.isNullOrBlank()) {
+                storeFile = file(ks)
+                storePassword = System.getenv("MG_KS_PASS")
+                keyAlias = System.getenv("MG_KS_ALIAS") ?: "mg"
+                keyPassword = System.getenv("MG_KS_PASS")
+            } else {
+                storeFile = file("mg-release.jks")
+                storePassword = "mgpro2026"
+                keyAlias = "mg"
+                keyPassword = "mgpro2026"
+            }
         }
     }
     buildTypes {

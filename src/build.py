@@ -4,7 +4,7 @@ import os
 src = os.path.dirname(os.path.abspath(__file__)) + '/'
 h = open(src + 'index.html').read(); css = open(src + 'css/styles.css').read()
 h = h.replace('<link rel="stylesheet" href="css/styles.css">', '<style>\n' + css + '\n</style>')
-for f in ['indicators', 'engine', 'data', 'news', 'macro', 'track', 'chart', 'app']:
+for f in ['indicators', 'engine', 'data', 'news', 'macro', 'track', 'chart', 'app', 'report', 'cloud-config', 'cloud']:
     js = open(src + f'js/{f}.js').read().replace('</script>', '<\\/script>')
     h = h.replace(f'<script src="js/{f}.js"></script>', '<script>\n' + js + '\n</script>')
 open(src + '../index.html', 'w').write(h)

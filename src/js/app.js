@@ -3,6 +3,23 @@
   'use strict';
   const $ = id => document.getElementById(id), E = window.MGE, D = window.MGD, N = window.MGN, M = window.MGM, T = window.MGT, fx = E.fx, isNum = window.MGI.isNum;
   const LS = { get(k, d) { try { const v = localStorage.getItem('mg5_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('mg5_' + k, JSON.stringify(v)); } catch { } } };
+  /* V13: save a file on the phone. Inside the Android app the WebView cannot download blob: links,
+     so the file goes through MGAndroid.saveFile (Downloads folder). Returns a short status text. */
+  function saveFile(name, mime, text) {
+    const A = window.MGAndroid;
+    if (A && typeof A.saveFile === 'function') { try { return String(A.saveFile(name, mime, text)); } catch (e) { return 'ERR:' + e.message; } }
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return 'BROWSER'; }
+    catch (e) { return 'ERR:' + e.message; }
+  }
+  function shareFile(name, mime, text) { const A = window.MGAndroid; if (A && typeof A.shareFile === 'function') { try { return String(A.shareFile(name, mime, text)); } catch (e) { return 'ERR:' + e.message; } } return 'NOSHARE'; }
+  window.MGReportIO = { saveFile: (...x) => saveFile(...x), shareFile: (...x) => shareFile(...x), saveMsg: (...x) => saveMsg(...x) };
+  const canShare = () => !!(window.MGAndroid && typeof window.MGAndroid.shareFile === 'function');
+  const oldApp = () => !!(window.MGAndroid && typeof window.MGAndroid.saveFile !== 'function');
+  function saveMsg(r, name) {
+    if (r === 'BROWSER') return `✅ ${name} download ho gayi — phone ke Downloads folder mein dekhein.`;
+    if (r.startsWith('ERR')) return `❌ File save nahi hui (${r.slice(4)}). "Share" button try karein.`;
+    return `✅ Saved: ${r} — Files app → Downloads mein "${name}".`;
+  }
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pkt = (t, o = {}) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true, ...o }).format(new Date(t));
   /* PMEX price mode: all analysis runs on Binance data shifted by (PMEX − Binance).
@@ -591,7 +608,7 @@
     const a = jGet(); a.push({ symbol: $('jSym').value, side, setup: $('jSetup').value, entry: en, exit: ex, pnl, notes: $('jNotes').value.slice(0, 400), date: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), engine });
     localStorage.setItem('mg5_journal', JSON.stringify(a.slice(-1000))); $('jNotes').value = ''; renderJournal(); toast('Saved on this device');
   });
-  $('jExport').addEventListener('click', () => { const cols = ['date', 'symbol', 'side', 'entry', 'exit', 'pnl', 'setup', 'notes']; const safe = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; const csv = [cols.join(','), ...jGet().map(r => cols.map(c => safe(r[c])).join(','))].join('\r\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'MetalGuardian_Journal.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); });
+  $('jExport').addEventListener('click', () => { const cols = ['date', 'symbol', 'side', 'entry', 'exit', 'pnl', 'setup', 'notes']; const safe = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; const csv = [cols.join(','), ...jGet().map(r => cols.map(c => safe(r[c])).join(','))].join('\r\n'); const a = null; void a; toast(saveMsg(saveFile('MetalGuardian_Journal.csv', 'text/csv', csv), 'MetalGuardian_Journal.csv')); });
 
   /* ---------------- V6: proof label, "I took this trade" monitor, export ---------------- */
   function proofOf(kind) {
@@ -783,17 +800,25 @@
   $('planTake').addEventListener('click', () => { const an = st.an, p = an && an.plan; openTake(p && p.entry ? { sym: st.sym, kind: 'swing', side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2 } : { sym: st.sym, kind: 'manual' }); });
   $('scTake').addEventListener('click', () => { const sc = st.sc, p = sc && sc.plan; openTake(p && p.entry ? { sym: st.sym, kind: 'scalp', side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2, timeStop: p.timeStop } : { sym: st.sym, kind: 'scalp' }); });
   /* Export everything stored on this device for review (no API keys). */
-  $('expAll').addEventListener('click', () => {
+  function buildExport() {
     const days = +$('expRange').value, PK = 5 * 3600e3, since = days ? Math.floor((Date.now() + PK) / 864e5) * 864e5 - PK - (days - 1) * 864e5 : 0;
     const keep = (a, f) => (a || []).filter(x => (x[f] || 0) >= since);
     const an = st.an, snap = an ? { sym: an.sym, price: an.price, composite: an.composite, confidence: an.confidence, alignment: an.alignment, regime: an.regime, plan: an.plan, per: Object.fromEntries(Object.entries(an.per || {}).map(([k, v]) => [k, +v.score.toFixed(3)])), flow: an.flow, backtest: an.backtest && { ok: an.backtest.ok, hitRate: an.backtest.hitRate, signals: an.backtest.signals } } : null;
-    const out = { app: 'MetalGuardian Pro', version: '11.0', exportedAt: new Date().toISOString(), exportedPKT: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), rangeDays: days || 'all',
+    const out = { app: 'MetalGuardian Pro', version: '13.0', exportedAt: new Date().toISOString(), exportedPKT: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), rangeDays: days || 'all',
       settings: { pmMode: st.pmMode, pmexCalibration: st.pmex, autoOffset: st.autoOff, oppMin: st.oppMin, popOn: st.popOn, scGap: st.scGap, scalp: st.scalp, provider: st.prov, minSev: st.minSev },
       openTrade: st.myTrade, myTrades: keep(LS.get('mytrades', []), 't'), signals: keep(LS.get('track', []), 't'), alerts: keep(st.log, 'at'), journal: jGet(),
       trackStats: { swing: T.stats(), scalp: T.stats('scalp'), zone: T.statsOf(T.list('zone')), quality: T.statsOf(T.list('quality')) }, day: dayState(), qsig: LS.get('qsig', {}), zoneSignals: st.zoneAct, market: { XAU: mkContext('XAU'), XAG: mkContext('XAG') }, aiChat: LS.get('aiHist', []).slice(-40), currentAnalysis: snap, scalpNow: st.sc && st.sc.ok ? { composite: st.sc.composite, confidence: st.sc.confidence, plan: st.sc.plan, trend15: st.sc.trend15 } : null };
     const name = `MetalGuardian_data_${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }).replace(/-/g, '')}.json`;
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-    $('expInfo').textContent = `Saved ${name}: ${out.signals.length} signals, ${out.alerts.length} alerts, ${out.myTrades.length} monitored trades, ${out.journal.length} journal rows. Find it in your phone's Downloads folder and upload it in the Claude chat.`;
+    return { out, name, text: JSON.stringify(out, null, 1) };
+  }
+  const expCount = o => `${o.signals.length} signals, ${o.alerts.length} alerts, ${o.myTrades.length} monitored trades, ${o.journal.length} journal rows`;
+  $('expAll').addEventListener('click', () => {
+    const x = buildExport(), r = saveFile(x.name, 'application/json', x.text);
+    $('expInfo').textContent = saveMsg(r, x.name) + ` (${expCount(x.out)})` + (oldApp() ? ' ⚠ Purani app: agar file na mile to nayi APK install karein.' : '');
+  });
+  $('expShare').addEventListener('click', () => {
+    const x = buildExport(), r = shareFile(x.name, 'application/json', x.text);
+    $('expInfo').textContent = r === 'NOSHARE' ? 'Share sirf Android app mein hai — "Export my data" use karein.' : r.startsWith('ERR') ? `❌ Share nahi hua (${r.slice(4)})` : `📤 Share khul gaya — Claude app ya WhatsApp chunein. (${expCount(x.out)})`;
   });
 
   /* ---------------- V9: STAGED QUALITY SIGNALS (pattern → confirmed / pullback), never blocked ---------------- */
@@ -814,13 +839,20 @@
     return ev.length ? `${ev[0].title} at ${pkt(ev[0].t)}` : null;
   }
   const rate = s => s ? `${fx(s.win * 100, 0)}% (${s.n} tests)` : '—';
+  /* V13: market picture at the moment of a signal — the Signal report uses it to find the missed angle. */
+  function sigCtx(sym) {
+    try {
+      const mk = st.mk[sym], ms = mk && mk.ms, sc = mk && mk.sc, n = st.news, nb = newsBlock(Date.now(), 30);
+      return { session: (() => { const ss = E.sessions(); return ss.list.filter(x => x.open).map(x => x.key).join('+') || 'off'; })(), regime: ms && ms.regime, trend1h: ms ? (ms.trend > 0 ? 'UP' : 'DOWN') : null, move15: ms && +(+ms.d15).toFixed(2), move60: ms && +(+ms.d60).toFixed(2), atr1h: ms && +(+ms.atr1h).toFixed(2), where: sc && sc.between || null, news30: nb, nextNews: n && n.next ? `${n.next.title} @ ${pkt(n.next.t)}` : null, pmex: !!st.pmMode };
+    } catch { return null; }
+  }
   function checkQuality(s, sym, priceNow) {
     const map = LS.get('qsig', {}), prev = map[s.key], nm = nmOf(sym), dp = dpOf(sym), tr = st.myTrade;
     if (prev && prev.stage === s.stage) return;
     map[s.key] = { stage: s.stage, t: Date.now(), side: s.side, sym }; const ks = Object.keys(map); if (ks.length > 200) delete map[ks[0]]; LS.set('qsig', map); setTimeout(renderQuality, 0);
     if (Date.now() > s.validUntil) return; // found too late (app was closed) — the robot covers these
     const d = s.dir, entry = priceNow, sl = entry - d * 1.5 * s.atr, t1 = entry + d * 1.5 * s.atr, t2 = entry + d * 2.5 * s.atr, sg = STAGE[s.stage], stt = s.stats;
-    T.add({ id: `${s.key}:${s.stage}`, kind: 'quality', setup: 'PIN-' + s.stage, sym, side: s.side, t: Date.now(), price: priceNow, entry, stop: sl, t1, rr: 1, pWin: stt.win, source: 'live' });
+    T.add({ id: `${s.key}:${s.stage}`, kind: 'quality', setup: 'PIN-' + s.stage, sym, side: s.side, t: Date.now(), price: priceNow, entry, stop: sl, t1, t2, rr: 1, pWin: stt.win, source: 'live', ctx: sigCtx(sym) });
     dayEvent(s.stage === 'PATTERN' ? 'SIGNAL' : 'UPDATE', sym, s.side, `${s.side} ${nm} · ${sg.short} · ${rate(stt)} · entry ${fx(entry, dp)} SL ${fx(sl, dp)} TP1 ${fx(t1, dp)}`, `Q:${s.key}:${s.stage}`);
     // the user is already in THIS signal → update the trade instead of a new popup
     if (tr && tr.sigKey === s.key) {
@@ -1320,7 +1352,7 @@ RULES (strict):
     if (open) { regimeAlert(sym, ms, sc); levelBreak(sym, sc, ms, price); }
     if (z && open) zoneSignal(sym, z, price, ms);
     zoneValidity(sym, price);
-    try { T.evaluate(sym, sb['5m'], 'zone'); } catch { }
+    try { T.evaluate(sym, sb['5m'], 'zone'); T.evaluate(sym, sb['5m'], 'zone-info'); } catch { }
   }
   function regimeAlert(sym, ms, sc) {
     const R = st.mkReg[sym] || (st.mkReg[sym] = { cur: null, cand: null, candT: 0, last: {} }), now = Date.now(), nm = nmOf(sym), dp = dpOf(sym);
@@ -1350,11 +1382,11 @@ RULES (strict):
     if (now > z.validUntil) return;
     const moved = (price - z.entry) * d; if (moved > z.validMove) { mkLog(sym, 'ZONE_INFO', d, 1, `${z.side} zone signal at ${z.level.n} — missed, price already ${usd(sym, moved)} away`); return; }
     const ck = sym + z.level.k + z.side; if (zCool[ck] && now - zCool[ck] < 30 * 60e3) { mkLog(sym, 'ZONE_INFO', d, 1, `Repeat ${z.side} rejection at ${z.level.n} within 30 min (same opportunity, no new popup)`); return; }
-    if (!z.tested) { const why = sym === 'XAG' ? 'silver par ye setup test mein ghaate mein raha' : !z.withTrend ? 'trend ke KHILAF (test mein ghaata)' : `wick ${usd(sym, z.pen)} level ke paar — deep sweep (test: 42%, ghaata)`; mkLog(sym, 'ZONE_INFO', d, 1, `${z.side} rejection at ${z.level.n} ${fx(z.level.p, dp)} — ${why}; information only`); st.zoneAct[sym + '_weak'] = { ...z, at: now, whyWeak: why }; return; }
+    if (!z.tested) { const why = sym === 'XAG' ? 'silver par ye setup test mein ghaate mein raha' : !z.withTrend ? 'trend ke KHILAF (test mein ghaata)' : `wick ${usd(sym, z.pen)} level ke paar — deep sweep (test: 42%, ghaata)`; mkLog(sym, 'ZONE_INFO', d, 1, `${z.side} rejection at ${z.level.n} ${fx(z.level.p, dp)} — ${why}; information only`); st.zoneAct[sym + '_weak'] = { ...z, at: now, whyWeak: why }; try { const e = price, sl = e - d * z.sl; T.add({ id: 'ZI:' + z.key, kind: 'zone-info', setup: 'INFO-' + z.level.k, sym, side: z.side, t: now, price, entry: e, stop: sl, t1: e + d * 10 * k, t2: e + d * 15 * k, rr: 10 * k / z.sl, pWin: null, source: 'info', why, ctx: sigCtx(sym) }); } catch { } return; }
     zCool[ck] = now; LS.set('zcool', zCool);
     const entry = price, stop = entry - d * z.sl, t1 = entry + d * 10 * k, t2 = entry + d * 15 * k, nx = z.next, ground = ms.trend === d && (ms.burst === d || (ms.breakout && ms.breakout.dir === d) || Math.abs(ms.slope) > 0.3), t3 = nx && (nx.p - entry) * d > 18 * k ? nx.p - d * 1 * k : entry + d * 20 * k;
     const act = { ...z, entry, stop, t1, t2, t3, ground, at: now, status: 'active' }; st.zoneAct[sym] = act; LS.set('zact', st.zoneAct);
-    T.add({ id: 'Z:' + z.key, kind: 'zone', setup: 'ZONE-' + z.level.k, sym, side: z.side, t: now, price, entry, stop, t1, rr: 10 * k / z.sl, pWin: E.Z_STATS.withTrend.t10, source: 'live' });
+    T.add({ id: 'Z:' + z.key, kind: 'zone', setup: 'ZONE-' + z.level.k, sym, side: z.side, t: now, price, entry, stop, t1, t2, rr: 10 * k / z.sl, pWin: E.Z_STATS.withTrend.t10, source: 'live', ctx: sigCtx(sym) });
     dayEvent('SIGNAL', sym, z.side, `⚡ Zone scalp ${z.side} ${nm} @ ${z.level.k} · entry ${fx(entry, dp)} SL ${fx(stop, dp)} T1 ${fx(t1, dp)} T2 ${fx(t2, dp)}`, 'ZS:' + z.key);
     const nb = newsBlock(now, 20), S = E.Z_STATS.withTrend;
     const reasons = [...z.why, `Validity: ${pkt(z.validUntil)} PKT tak (20 min) aur jab tak price entry se ${usd(sym, z.validMove)} se zyada aage na nikal jaye — us ke baad entry na lein.`,

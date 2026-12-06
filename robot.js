@@ -852,7 +852,106 @@
     bias = votes >= 3 ? 1 : votes <= -3 ? -1 : 0;
     return { sym, at: now, price: px, atr1h: A[i], bias, biasWhy: why, yHigh: yd && yd.h, yLow: yd && yd.l, tHigh: td && td.h, tLow: td && td.l, h24, l24, rounds, overnight: ovn };
   }
-  root.MGE = { qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
+
+  /* ================= V11: MARKET NARRATOR — level map, market state, scenarios, trend-zone scalps =================
+     Zone scalp tested on 49 days of real COMEX 5-minute data (spread $0.60 incl.): rejection candle at a volume-profile level
+     (POH/POL/POC/VAH/VAL of the previous day) IN the direction of the bigger trend → 90 trades (~1.8/day):
+     $10 target hit first 51% · $15 target 44% (+0.14R avg, both halves positive) · $20 target 36%.
+     The same rejection AGAINST the trend lost (−0.14R) and breakouts through levels lost (−0.08 to −0.33R) → shown as information only. */
+  /* V11.2: final numbers measured with the app's own engine, 30-min repeat gap per level (51 weekdays): 71 trades, +$10 first 55%, +$15 first 45% (+0.17R).
+     V11.1 re-test (4 Dec): splitting by how far the wick went THROUGH the level.
+     Gold, with trend, wick ≤ $1 beyond the level (no 'sweep'): 71 trades, +$10 first 55% (+0.14R), +$15 first 48% (+0.22R), both halves positive.
+     Gold, deep sweep (> $1 through the level): 31 trades, 42% / 35%, negative → information only.
+     Silver (same rules, scaled): 83 trades, 46% / 37%, negative in every variant tested → information only. */
+  const Z_STATS = { withTrend: { n: 71, t10: 0.55, t15: 0.45, t20: 0.38, avgR10: 0.14, avgR15: 0.17, period: '51 weekdays' }, sweep: { n: 31, t10: 0.42, t15: 0.35, avgR15: -0.08 }, silver: { n: 83, t10: 0.46, t15: 0.37, avgR15: -0.05 }, against: { n: 95, t15: 0.35, avgR15: -0.14 }, period: '49 days' };
+  const PKO = 5 * 3600e3, pkDay = t => Math.floor((t + PKO) / 864e5);
+  function volumeProfile(bars, step) {
+    const bins = new Map(); let tot = 0;
+    for (const b of bars) { const k = Math.round(b.c / step) * step, v = b.v || 1; bins.set(k, (bins.get(k) || 0) + v); tot += v; }
+    const ks = [...bins.keys()].sort((a, b) => a - b), vs = ks.map(k => bins.get(k)); if (!ks.length) return null;
+    let i = vs.indexOf(Math.max(...vs)), a = i, b = i, sum = vs[i];
+    while (sum < 0.7 * tot && (a > 0 || b < ks.length - 1)) { if (b < ks.length - 1 && (a === 0 || vs[b + 1] >= vs[a - 1])) sum += vs[++b]; else sum += vs[--a]; }
+    return { poc: ks[i], vah: ks[b], val: ks[a] };
+  }
+  function levelMap(inp) {
+    const sym = inp.sym, now = inp.now || Date.now(), b5 = (inp.bars5 || []).filter(b => b.t + 300e3 <= now), step = sym === 'XAU' ? 1 : 0.02, rn = sym === 'XAU' ? 50 : 0.5;
+    const today = pkDay(now); let prev = null;
+    for (let d = today - 1; d >= today - 4 && !prev; d--) { const xs = b5.filter(b => pkDay(b.t) === d); if (xs.length > 100) prev = xs; }
+    if (!prev) return null;
+    const H = Math.max(...prev.map(b => b.h)), L = Math.min(...prev.map(b => b.l)), Cc = prev[prev.length - 1].c, P = (H + L + Cc) / 3, vp = volumeProfile(prev, step);
+    const td = b5.filter(b => pkDay(b.t) === today), tvp = td.length > 24 ? volumeProfile(td, step) : null;
+    const lv = [
+      { n: 'POH (yesterday high)', k: 'POH', p: H, vp: true }, { n: 'POL (yesterday low)', k: 'POL', p: L, vp: true },
+      { n: 'POC (yesterday most traded)', k: 'POC', p: vp.poc, vp: true }, { n: 'VAH (value area high)', k: 'VAH', p: vp.vah, vp: true }, { n: 'VAL (value area low)', k: 'VAL', p: vp.val, vp: true },
+      { n: 'Pivot', k: 'P', p: P }, { n: 'R1', k: 'R1', p: 2 * P - L }, { n: 'S1', k: 'S1', p: 2 * P - H }, { n: 'R2', k: 'R2', p: P + (H - L) }, { n: 'S2', k: 'S2', p: P - (H - L) },
+      { n: 'R3', k: 'R3', p: H + 2 * (P - L) }, { n: 'S3', k: 'S3', p: L - 2 * (H - P) }, { n: 'R4', k: 'R4', p: H + 3 * (P - L) }, { n: 'S4', k: 'S4', p: L - 3 * (H - P) }
+    ];
+    if (tvp) lv.push({ n: "Today's POC (developing)", k: 'tPOC', p: tvp.poc });
+    const px = isNum(inp.price) ? inp.price : b5[b5.length - 1].c; for (let k = -2; k <= 2; k++) lv.push({ n: 'Round number', k: 'RN', p: Math.round(px / rn) * rn + k * rn });
+    lv.sort((a, b) => a.p - b.p);
+    return { sym, levels: lv, prevH: H, prevL: L, prevC: Cc, P, poc: vp.poc, vah: vp.vah, val: vp.val, todayH: td.length ? Math.max(...td.map(b => b.h)) : null, todayL: td.length ? Math.min(...td.map(b => b.l)) : null };
+  }
+  function atrOf(B, n = 14) { if (!B || B.length < n + 2) return null; let a = 0; for (let i = B.length - n; i < B.length; i++) a += Math.max(B[i].h - B[i].l, Math.abs(B[i].h - B[i - 1].c), Math.abs(B[i].l - B[i - 1].c)); return a / n; }
+  function marketState(inp) {
+    const now = inp.now || Date.now(), sym = inp.sym, dp = sym === 'XAG' ? 3 : 2;
+    const B5 = (inp.bars5 || []).filter(b => b.t + 300e3 <= now), B15 = (inp.bars15 || []).filter(b => b.t + 900e3 <= now), B1 = (inp.bars1h || []).filter(b => b.t + 3600e3 <= now);
+    if (B5.length < 30 || B15.length < 30 || B1.length < 90) return null;
+    const px = isNum(inp.price) ? inp.price : B5[B5.length - 1].c, a5 = atrOf(B5), a15 = atrOf(B15), a1 = atrOf(B1);
+    const c1 = B1.map(b => b.c), e20 = qEma(c1, 20), e80 = qEma(c1, 80), tr = e20[e20.length - 1] > e80[e80.length - 1] ? 1 : -1;
+    const slope = (e20[e20.length - 1] - e20[e20.length - 6]) / a1;
+    const look = B15.slice(-17, -1), rH = Math.max(...look.map(b => b.h)), rL = Math.min(...look.map(b => b.l)), last15 = B15[B15.length - 1];
+    const width = rH - rL, ranging = width < 2.2 * a1;
+    let breakout = null; if (last15.c > rH + 0.2 * a15) breakout = { dir: 1, level: rH }; else if (last15.c < rL - 0.2 * a15) breakout = { dir: -1, level: rL };
+    const d15 = px - B5[Math.max(0, B5.length - 3)].o, d60 = px - B5[Math.max(0, B5.length - 12)].o;
+    const burst = Math.abs(d15) > 1.6 * a15 ? Math.sign(d15) : Math.abs(d60) > 1.8 * a1 ? Math.sign(d60) : 0;
+    let regime, txt;
+    if (breakout) { regime = breakout.dir > 0 ? 'BREAKOUT_UP' : 'BREAKOUT_DOWN'; txt = `BREAKOUT ${breakout.dir > 0 ? 'UP' : 'DOWN'} — 15m candle closed ${breakout.dir > 0 ? 'above' : 'below'} the 4-hour range ${breakout.dir > 0 ? 'high' : 'low'} ${fx(breakout.level, dp)}`; }
+    else if (burst) { regime = burst > 0 ? 'TEZI' : 'MANDI'; txt = `${burst > 0 ? 'TEZI (strong buying)' : 'MANDI (strong selling)'} — ${d15 >= 0 ? '+' : ''}${fx(d15, dp)} in 15 min, ${d60 >= 0 ? '+' : ''}${fx(d60, dp)} in 1 hour`; }
+    else if (ranging) { regime = 'RANGE'; txt = `CONSOLIDATION — sideways between ${fx(rL, dp)} and ${fx(rH, dp)} for 4 hours (width ${fx(width, dp)})`; }
+    else { regime = tr > 0 ? 'TREND_UP' : 'TREND_DOWN'; txt = `TRENDING ${tr > 0 ? 'UP' : 'DOWN'} — price ${tr > 0 ? 'above' : 'below'} the 1h averages${Math.abs(slope) > 0.3 ? ', moving steadily' : ', slowly'}`; }
+    return { sym, at: now, price: px, trend: tr, slope, regime, txt, rangeH: rH, rangeL: rL, ranging, breakout, burst, d15, d60, atr5: a5, atr15: a15, atr1h: a1,
+      exp1h: { lo: px - a1, hi: px + a1 }, exp4h: { lo: px - 2 * a1, hi: px + 2 * a1 } };
+  }
+  function clusterLevels(lv, tol) { const out = []; for (const l of lv) { const c = out[out.length - 1]; if (c && l.p - c.hi <= tol) { c.hi = l.p; c.names.push(l.k); c.vp = c.vp || l.vp; } else out.push({ lo: l.p, hi: l.p, names: [l.k], vp: !!l.vp }); } return out.map(c => ({ ...c, mid: (c.lo + c.hi) / 2 })); }
+  function scenarios(map, ms, sym) {
+    if (!map || !ms) return null; const px = ms.price, dp = sym === 'XAG' ? 3 : 2, tol = sym === 'XAU' ? 4 : 0.06, gap = sym === 'XAU' ? 8 : 0.12, buf = sym === 'XAU' ? 4 : 0.06;
+    const cl = clusterLevels(map.levels.filter(l => l.k !== 'RN' || true), tol);
+    const above = cl.filter(c => c.lo > px + 1e-9 && c.lo - px >= 0).sort((a, b) => a.lo - b.lo), below = cl.filter(c => c.hi < px).sort((a, b) => b.hi - a.hi);
+    const R = above[0], R2 = above.find(c => c.lo - (R ? R.hi : px) >= gap), S = below[0], S2 = below.find(c => (S ? S.lo : px) - c.hi >= gap);
+    const z = c => `${fx(c.lo, dp)}${c.hi - c.lo > 0.01 ? '–' + fx(c.hi, dp) : ''} (${c.names.join('/')})`, out = [];
+    if (R) {
+      out.push({ side: 'SELL', type: 'rejection', zone: R, text: `SELL if a strong rejection candle forms at ${z(R)}`, sl: R.hi + buf, t1: S ? S.hi : px - 10, t2: S2 ? S2.hi : null, prefer: ms.trend < 0 });
+      out.push({ side: 'BUY', type: 'breakout', zone: R, text: `BUY only if a 15m candle closes ABOVE ${fx(R.hi, dp)} with momentum`, sl: R.lo - buf, t1: R2 ? R2.lo : R.hi + 10, t2: R2 && above[above.indexOf(R2) + 1] ? above[above.indexOf(R2) + 1].lo : null, prefer: ms.trend > 0 });
+    }
+    if (S) {
+      out.push({ side: 'BUY', type: 'rejection', zone: S, text: `BUY if a strong bullish rejection candle forms at ${z(S)}`, sl: S.lo - buf, t1: R ? R.lo : px + 10, t2: R2 ? R2.lo : null, prefer: ms.trend > 0 });
+      out.push({ side: 'SELL', type: 'breakdown', zone: S, text: `SELL only if a 15m candle closes BELOW ${fx(S.lo, dp)} with momentum`, sl: S.hi + buf, t1: S2 ? S2.hi : S.lo - 10, t2: S2 && below[below.indexOf(S2) + 1] ? below[below.indexOf(S2) + 1].hi : null, prefer: ms.trend < 0 });
+    }
+    return { R, S, R2, S2, list: out, between: R && S ? `Price ${fx(px, dp)} is between support ${z(S)} and resistance ${z(R)}` : '' };
+  }
+  function zoneScalp(inp) { // last CLOSED 5m candle: rejection at a volume-profile level
+    const now = inp.now || Date.now(), sym = inp.sym, map = inp.map, ms = inp.ms; if (!map || !ms) return null;
+    const B5 = (inp.bars5 || []).filter(b => b.t + 300e3 <= now); if (B5.length < 5) return null;
+    const b = B5[B5.length - 1], rng = b.h - b.l + 1e-9, k = sym === 'XAU' ? 1 : 0.012, dp = sym === 'XAG' ? 3 : 2;
+    const touch = 1 * k, deep = 6 * k, close = 2 * k, slMin = 8 * k, slMax = 14 * k;
+    for (const l of map.levels.filter(x => x.vp)) {
+      const x = l.p; let d = 0, sl = 0;
+      if (b.l <= x + touch && b.l >= x - deep && b.c >= x + close && b.c > b.o && (Math.min(b.o, b.c) - b.l) >= 0.4 * rng) { d = 1; sl = b.c - Math.min(b.l, x) + 2 * k; }
+      else if (b.h >= x - touch && b.h <= x + deep && b.c <= x - close && b.c < b.o && (b.h - Math.max(b.o, b.c)) >= 0.4 * rng) { d = -1; sl = Math.max(b.h, x) - b.c + 2 * k; }
+      if (!d) continue; sl = Math.max(sl, slMin); if (sl > slMax) continue;
+      const pen = d > 0 ? x - b.l : b.h - x, sweep = pen > 1 * k, withT = ms.trend === d, e = b.c, nxt = d > 0 ? map.levels.filter(y => y.p > e + 10 * k).sort((p, q) => p.p - q.p)[0] : map.levels.filter(y => y.p < e - 10 * k).sort((p, q) => q.p - p.p)[0];
+      const tested = withT && !sweep && sym === 'XAU';
+      return { id: 'ZONE', key: `${sym}:Z:${b.t}`, sym, side: d > 0 ? 'BUY' : 'SELL', dir: d, level: l, withTrend: withT, sweep, pen, tested, barT: b.t, entry: e, stop: e - d * sl, sl,
+        t1: e + d * 10 * k, t2: e + d * 15 * k, t3: e + d * 20 * k, next: nxt || null, validUntil: b.t + 300e3 + 20 * 60e3, validMove: 4 * k,
+        why: [`5-min candle ${d > 0 ? 'rejected the low' : 'rejected the high'} at ${l.n} ${fx(x, dp)} — long ${d > 0 ? 'lower' : 'upper'} wick, closed ${d > 0 ? 'up' : 'down'}`,
+          `Bigger trend (1h EMA20 vs EMA80): ${ms.trend > 0 ? 'UP' : 'DOWN'} → ${withT ? 'trade is WITH the trend' : 'trade is AGAINST the trend (tested: loses — information only)'}`,
+          `Wick ${pen > 0 ? fx(pen, dp) + ' level ke paar gayi' : 'level tak'} → ${sweep ? 'deep SWEEP (tested weaker: 42%)' : 'clean rejection (tested best)'}`,
+          `Market now: ${ms.txt}`], stats: sym === 'XAG' ? Z_STATS.silver : !withT ? Z_STATS.against : sweep ? Z_STATS.sweep : Z_STATS.withTrend };
+    }
+    return null;
+  }
+
+  root.MGE = { levelMap, marketState, scenarios, zoneScalp, Z_STATS, qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);
 /* ===== Metal Guardian robot — runs on GitHub's servers (Actions) every ~10 minutes =====
    1) Collects COMEX futures (≈ PMEX), Dollar Index, US 10Y, CFTC positioning, calendar and news → data/market.json (read by the app)
@@ -865,6 +964,34 @@ const TOPIC = (process.env.NTFY_TOPIC || '').trim(), SITE = (process.env.SITE_UR
 const OFFSET = { XAU: +process.env.PMEX_OFFSET || 0, XAG: +process.env.PMEX_OFFSET_SILVER || 0 };
 const UA = { 'User-Agent': 'Mozilla/5.0 (MetalGuardian robot)', Accept: '*/*' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* ---- V13 signal log: every signal + its result, saved on the 'signal-log' branch (logbr/) for review ---- */
+const LOGF = 'logbr/signals.json';
+let SLOG = { signals: [], lastScan: {} };
+try { SLOG = JSON.parse(fs.readFileSync(LOGF, 'utf8')); SLOG.signals = SLOG.signals || []; SLOG.lastScan = SLOG.lastScan || {}; } catch { }
+function logSignal(rec) { if (SLOG.signals.some(x => x.id === rec.id)) return false; SLOG.signals.push({ status: 'pending', immediate: true, source: 'robot', ...rec }); return true; }
+/* Same judging rules as the app (track.js): 5m candles after the signal, SL before TP if both in one candle. */
+function judge(list, sym, bars5) {
+  const done = new Set(['win', 'loss', 'open-timeout', 'expired']);
+  for (const r of list) {
+    if (r.sym !== sym || done.has(r.status)) continue;
+    const zone = /zone/.test(r.kind), trigMax = zone ? 30 * 60e3 : 4 * 3600e3, openMax = zone ? 3 * 3600e3 : 24 * 3600e3;
+    const after = bars5.filter(b => b.t >= r.t - 1000 && b.closed !== false); if (!after.length) continue;
+    const buy = r.side === 'BUY', dir = buy ? 1 : -1;
+    r.status = 'pending'; r.best = 0; r.worst = 0; delete r.trigT;
+    for (const b of after) {
+      if (r.status === 'pending') { const hit = r.immediate || (buy ? b.h >= r.entry : b.l <= r.entry); if (hit) { r.status = 'triggered'; r.trigT = Math.max(b.t, r.t); } else if (b.t - r.t > trigMax) { r.status = 'expired'; r.endT = b.t; break; } else continue; }
+      r.best = Math.max(r.best, ((buy ? b.h : b.l) - r.entry) * dir); r.worst = Math.max(r.worst, (r.entry - (buy ? b.l : b.h)) * dir);
+      if (r.t2 && (buy ? b.h >= r.t2 : b.l <= r.t2)) r.hitT2 = true;
+      const sl = buy ? b.l <= r.stop : b.h >= r.stop, tp = buy ? b.h >= r.t1 : b.l <= r.t1;
+      if (sl) { r.status = 'loss'; r.endT = b.t; r.R = -1; r.sameBar = !!tp; break; }
+      if (tp) { r.status = 'win'; r.endT = b.t; r.R = r.rr; break; }
+      if (b.t - (r.trigT || r.t) > openMax) { r.status = 'open-timeout'; r.endT = b.t; r.exit = b.c; r.R = (b.c - r.entry) * dir / Math.abs(r.entry - r.stop); break; }
+    }
+    if (r.endT) r.mins = Math.round((r.endT - (r.trigT || r.t)) / 60e3);
+    r.best = +r.best.toFixed(3); r.worst = +r.worst.toFixed(3);
+  }
+}
+function sessNow(t) { try { return E.sessions(t).list.filter(x => x.open).map(x => x.key).join('+') || 'off'; } catch { return null; } }
 async function get(url, type = 'json', tries = 3) {
   let err; for (let k = 0; k < tries; k++) {
     try { const r = await fetch(url, { headers: UA }); if (!r.ok) throw new Error('HTTP ' + r.status); return type === 'json' ? await r.json() : await r.text(); }
@@ -949,6 +1076,22 @@ async function ntfy(title, message, priority = 3, tags = []) {
       const an = E.analyze({ sym, bars, price, news, macro, marketOpen: open, source: 'COMEX futures (Yahoo)' }, []);
       results[sym] = { price, state: an.plan.state, composite: an.composite, confidence: an.confidence };
       console.log(sym, f(price, dp), an.plan.state, 'comp', f(an.composite * 100, 0), 'conf', f(an.confidence * 100, 0));
+      try { // V13: replay the app's ⚡ zone-scalp rule on every 5m candle since the last robot run (max 6 h)
+        const k = sym === 'XAU' ? 1 : 0.012, from = Math.max(SLOG.lastScan[sym] || 0, now - 6 * 3600e3);
+        const ends = bars['5m'].map(b => b.t + 300e3).filter(T => T > from && T <= now);
+        for (const T of ends) {
+          const cut = (arr, ms) => arr.filter(b => b.t < T).map(b => ({ ...b, closed: b.t + ms <= T }));
+          const b5 = cut(bars['5m'], 300e3), b15 = cut(bars['15m'], 900e3), b1h = cut(bars['1h'], 3600e3), px = b5[b5.length - 1].c;
+          const map = E.levelMap({ sym, bars5: b5, now: T, price: px }), ms = E.marketState({ sym, bars5: b5, bars15: b15, bars1h: b1h, now: T, price: px });
+          const z = map && ms ? E.zoneScalp({ sym, bars5: b5, map, ms, now: T }) : null; if (!z) continue;
+          const d = z.dir, e = z.entry ?? px, cool = SLOG.signals.some(x => /zone/.test(x.kind) && x.sym === sym && x.side === z.side && x.lvl === z.level.k && T - x.t < 30 * 60e3);
+          if (cool) continue;
+          const tested = !!z.tested, why = tested ? null : sym === 'XAG' ? 'silver: untested (negative in test)' : !z.withTrend ? 'counter-trend' : 'deep sweep';
+          logSignal({ id: `RZ:${z.key}`, kind: tested ? 'robot-zone' : 'robot-zone-info', setup: 'ZONE-' + z.level.k, lvl: z.level.k, sym, side: z.side, t: T, price: px, entry: e, stop: e - d * z.sl, t1: e + d * 10 * k, t2: e + d * 15 * k, rr: 10 * k / z.sl, pWin: tested ? E.Z_STATS.withTrend.t10 : null, why, ctx: { session: sessNow(T), regime: ms.regime, trend1h: ms.trend > 0 ? 'UP' : 'DOWN', move15: +(+ms.d15).toFixed(2), news30: null, pmexOffset: off } });
+        }
+        SLOG.lastScan[sym] = now;
+        judge(SLOG.signals, sym, bars['5m']);
+      } catch (e) { console.log('signal log error', sym, e.message); }
       if (!open) continue;
       const p = an.plan;
       if (process.env.OPP_ALERTS === 'on' && /^WATCH (BUY|SELL)$/.test(p.state) && Number.isFinite(p.pWin) && p.pWin >= 0.4 && p.ev >= 0.12) { // BUY/SELL calls OFF: 60-day replay showed no edge beyond the trend
@@ -964,6 +1107,7 @@ async function ntfy(title, message, priority = 3, tags = []) {
           if (now > s.validUntil) continue;
           const d = s.dir, e = price, sl = e - d * 1.5 * s.atr, tp = e + d * 1.5 * s.atr, tp2 = e + d * 2.5 * s.atr, stt = s.stats, stage = s.stage === 'PATTERN' ? '⏳ not yet confirmed' : s.stage === 'CONFIRMED' ? '✅ CONFIRMED' : '↩ pullback entry (confirmation failed)';
           const warn = [nearNews ? '⚠️ Big US news within 30 min — high risk' : '', Math.abs(price - s.entry) > s.validMove ? `⚠️ Price already moved ${f(Math.abs(price - s.entry), dp)} from the candle close` : ''].filter(Boolean);
+          logSignal({ id: `RQ:${s.key}:${s.stage}`, kind: 'robot-quality', setup: 'PIN-' + s.stage, sym, side: s.side, t: now, price, entry: e, stop: sl, t1: tp, t2: tp2, rr: 1, pWin: stt.win, ctx: { session: sessNow(now), regime: an.regime, news30: nearNews ? (news.lock.title || (news.next && news.next.title)) : null, pmexOffset: off } });
           send(`q:${s.key}:${s.stage}`, 1440, `★ ${s.side} ${nm} — ${stage} · ${f(stt.win * 100, 0)}%`, `${s.name}\nEntry ~${f(e, dp)} · SL ${f(sl, dp)} · TP1 ${f(tp, dp)} (book 50%) · TP2 ${f(tp2, dp)}\n${s.stage === 'PATTERN' ? `Confirmation at ${pkt(s.confirmAt)} PKT` : `Valid till ${pkt(s.validUntil)} PKT`} · hold max 24h\n${s.checks.map(c => (c.req ? (c.ok === true ? '✅ ' : c.pending ? '⏳ ' : '↩ ') : c.ok ? '➕ ' : '➖ ') + c.t).join('\n')}${warn.length ? '\n' + warn.join('\n') : ''}\nTested this stage: ${stt.n} trades, ${f(stt.win * 100, 0)}% (${stt.period}). Guarantee nahi.\nCOMEX price (≈PMEX${off ? ', offset applied' : ''}) · ${pkt(now)} PKT`, 5, [d > 0 ? 'chart_with_upwards_trend' : 'chart_with_downwards_trend']);
         }
       } catch (e) { console.log('quality error', e.message); }
@@ -990,5 +1134,18 @@ async function ntfy(title, message, priority = 3, tags = []) {
   out.robot.alerts = alerts.map(a => a.title); out.robot.results = Object.fromEntries(Object.entries(results).map(([k, v]) => [k, { price: v.price, state: v.state, composite: v.composite }]));
   fs.mkdirSync('data', { recursive: true });
   fs.writeFileSync('data/market.json', JSON.stringify(out)); fs.writeFileSync('data/state.json', JSON.stringify(state));
+  try { // V13 signal log + a short readable summary for review
+    if (fs.existsSync('logbr')) {
+      SLOG.signals = SLOG.signals.filter(x => now - x.t < 120 * 864e5).slice(-3000); SLOG.updated = now;
+      fs.writeFileSync(LOGF, JSON.stringify(SLOG));
+      const isDone = r => ['win', 'loss', 'open-timeout'].includes(r.status), isWin = r => r.status === 'win' || (r.status === 'open-timeout' && r.R > 0);
+      const lines = ['# Metal Guardian robot — signal log', '', `Updated ${new Date(now).toISOString()} · ${SLOG.signals.length} signals (last 120 days). Prices = COMEX + PMEX offset. Full data: signals.json`, '', '| Metal | Kind | Signals | Target | SL | Time-out | No entry | Open | Success | Net R |', '|---|---|---|---|---|---|---|---|---|---|'];
+      const g = {}; for (const r of SLOG.signals) (g[r.sym + ' ' + r.kind] = g[r.sym + ' ' + r.kind] || []).push(r);
+      for (const [k, a] of Object.entries(g).sort()) { const d = a.filter(isDone), w = d.filter(isWin).length, R = d.reduce((s, r) => s + (r.R || 0), 0);
+        lines.push(`| ${k.split(' ')[0]} | ${k.split(' ')[1]} | ${a.length} | ${a.filter(r => r.status === 'win').length} | ${a.filter(r => r.status === 'loss').length} | ${a.filter(r => r.status === 'open-timeout').length} | ${a.filter(r => r.status === 'expired').length} | ${a.filter(r => r.status === 'pending' || r.status === 'triggered').length} | ${d.length ? Math.round(w / d.length * 100) + '%' : '—'} | ${R.toFixed(1)} |`); }
+      fs.writeFileSync('logbr/README.md', lines.join('\n') + '\n');
+      console.log('signal log:', SLOG.signals.length);
+    }
+  } catch (e) { console.log('signal log write failed', e.message); }
   console.log('done. alerts:', alerts.length, 'errors:', out.errors);
 })().catch(e => { console.error('robot failed', e); process.exitCode = 0; });
