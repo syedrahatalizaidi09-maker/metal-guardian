@@ -19,7 +19,7 @@ function judge(list, sym, bars5) {
   const done = new Set(['win', 'loss', 'open-timeout', 'expired']);
   for (const r of list) {
     if (r.sym !== sym || done.has(r.status)) continue;
-    const zone = /zone/.test(r.kind), trigMax = zone ? 30 * 60e3 : 4 * 3600e3, openMax = zone ? 3 * 3600e3 : 24 * 3600e3;
+    const zone = /zone/.test(r.kind), big = r.kind === 'robot-big', trigMax = zone || big ? 30 * 60e3 : 4 * 3600e3, openMax = zone ? 3 * 3600e3 : big ? 4 * 3600e3 : 24 * 3600e3;
     const after = bars5.filter(b => b.t >= r.t - 1000 && b.closed !== false); if (!after.length) continue;
     const buy = r.side === 'BUY', dir = buy ? 1 : -1;
     r.status = 'pending'; r.best = 0; r.worst = 0; delete r.trigT;
@@ -100,7 +100,7 @@ async function ntfy(title, message, priority = 3, tags = []) {
   // ---- analysis + alerts ----
   const alerts = [], send = (key, ttlMin, title, msg, pr, tags) => { if (state.sent[key] && now - state.sent[key] < ttlMin * 60e3) return; state.sent[key] = now; alerts.push({ title, msg, pr, tags }); };
   const open = spotMarketOpen(), news = newsFrom(out.calendar), macro = macroFrom(out.series);
-  if (!state.hello) { state.hello = true; alerts.push({ title: 'Metal Guardian robot connected', msg: `Robot chal raha hai. Har ~10 min Gold/Silver check hoga. ${pkt(now)} PKT`, pr: 3, tags: ['white_check_mark'] }); }
+  if (!state.hello) { state.hello = true; alerts.push({ title: 'Metal Guardian robot connected', msg: `Robot chal raha hai. Har ~10 min Gold check hoga. ${pkt(now)} PKT`, pr: 3, tags: ['white_check_mark'] }); }
   // news: upcoming high-impact US event & data surprise
   for (const e of news.events.filter(e => e.impact === 'High' && e.country === 'US')) {
     const dt = e.t - now;
@@ -112,7 +112,7 @@ async function ntfy(title, message, priority = 3, tags = []) {
     }
   }
   const results = {};
-  for (const [sym, ysym, nm] of [['XAU', 'GC%3DF', 'GOLD'], ['XAG', 'SI%3DF', 'SILVER']]) {
+  for (const [sym, ysym, nm] of [['XAU', 'GC%3DF', 'GOLD']]) { // V14: gold only
     try {
       const b5 = await yahooBars(ysym, '5m', '5d'), b60 = await yahooBars(ysym, '60m', '60d'), off = OFFSET[sym];
       const sh = arr => arr.map(b => ({ ...b, o: b.o + off, h: b.h + off, l: b.l + off, c: b.c + off }));
@@ -128,10 +128,12 @@ async function ntfy(title, message, priority = 3, tags = []) {
           const cut = (arr, ms) => arr.filter(b => b.t < T).map(b => ({ ...b, closed: b.t + ms <= T }));
           const b5 = cut(bars['5m'], 300e3), b15 = cut(bars['15m'], 900e3), b1h = cut(bars['1h'], 3600e3), px = b5[b5.length - 1].c;
           const map = E.levelMap({ sym, bars5: b5, now: T, price: px }), ms = E.marketState({ sym, bars5: b5, bars15: b15, bars1h: b1h, now: T, price: px });
+          const bm = E.bigMove({ sym, bars5: b5, now: T + 1000 });
+          if (bm && !SLOG.signals.some(x => x.kind === 'robot-big' && T - x.t < 30 * 60e3)) logSignal({ id: `RB:${bm.key}`, kind: 'robot-big', setup: 'BIG-PULLBACK', lvl: 'BIG', sym, side: bm.side, t: T, price: px, entry: bm.entry, stop: bm.stop, t1: bm.tp, t2: bm.tp, rr: 1, pWin: E.BIG_STATS.win, immediate: false });
           const z = map && ms ? E.zoneScalp({ sym, bars5: b5, map, ms, now: T }) : null; if (!z) continue;
           const d = z.dir, e = z.entry ?? px, cool = SLOG.signals.some(x => /zone/.test(x.kind) && x.sym === sym && x.side === z.side && x.lvl === z.level.k && T - x.t < 30 * 60e3);
           if (cool) continue;
-          const tested = !!z.tested, why = tested ? null : sym === 'XAG' ? 'silver: untested (negative in test)' : !z.withTrend ? 'counter-trend' : 'deep sweep';
+          const tested = !!z.tested, why = tested ? null : sym === 'XAG' ? 'silver: untested (negative in test)' : !z.withTrend ? 'counter-trend' : z.late ? 'late entry (> $25 from 2h extreme)' : 'deep sweep';
           logSignal({ id: `RZ:${z.key}`, kind: tested ? 'robot-zone' : 'robot-zone-info', setup: 'ZONE-' + z.level.k, lvl: z.level.k, sym, side: z.side, t: T, price: px, entry: e, stop: e - d * z.sl, t1: e + d * 10 * k, t2: e + d * 15 * k, rr: 10 * k / z.sl, pWin: tested ? E.Z_STATS.withTrend.t10 : null, why, ctx: { session: sessNow(T), regime: ms.regime, trend1h: ms.trend > 0 ? 'UP' : 'DOWN', move15: +(+ms.d15).toFixed(2), news30: null, pmexOffset: off } });
         }
         SLOG.lastScan[sym] = now;
