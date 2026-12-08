@@ -582,7 +582,10 @@
      Gold, with trend, wick ≤ $1 beyond the level (no 'sweep'): 71 trades, +$10 first 55% (+0.14R), +$15 first 48% (+0.22R), both halves positive.
      Gold, deep sweep (> $1 through the level): 31 trades, 42% / 35%, negative → information only.
      Silver (same rules, scaled): 83 trades, 46% / 37%, negative in every variant tested → information only. */
-  const Z_STATS = { withTrend: { n: 71, t10: 0.55, t15: 0.45, t20: 0.38, avgR10: 0.14, avgR15: 0.17, period: '51 weekdays' }, sweep: { n: 31, t10: 0.42, t15: 0.35, avgR15: -0.08 }, silver: { n: 83, t10: 0.46, t15: 0.37, avgR15: -0.05 }, against: { n: 95, t15: 0.35, avgR15: -0.14 }, period: '49 days' };
+  /* V14 re-test (8 Dec 2026, latest 49 weekdays of COMEX 5-min, spread $0.60): with-trend clean rejections = 64 trades, 48% @+$10, 44% @+$15 (+0.18R).
+     Skipping LATE entries (close already > $25 beyond the 2-hour low/high in the trade direction, e.g. BUY at the top of a rally) → 60 trades, 52% @+$10, 47% @+$15, +0.26R; the 4 skipped all lost.
+     Management: at +$8 move stop to entry+$0.5 → full-stop losses fall from 56% to 44% with the same average R. */
+  const Z_STATS = { withTrend: { n: 60, t10: 0.52, t15: 0.47, avgR10: 0.12, avgR15: 0.26, fullLoss: 0.44, period: '49 weekdays (Oct–Dec 2026)' }, late: { n: 4, t15: 0, avgR15: -1.08 }, sweep: { n: 31, t10: 0.42, t15: 0.35, avgR15: -0.08 }, silver: { n: 83, t10: 0.46, t15: 0.37, avgR15: -0.05 }, against: { n: 95, t15: 0.35, avgR15: -0.14 }, period: '49 days' };
   const PKO = 5 * 3600e3, pkDay = t => Math.floor((t + PKO) / 864e5);
   function volumeProfile(bars, step) {
     const bins = new Map(); let tot = 0;
@@ -659,16 +662,36 @@
       else if (b.h >= x - touch && b.h <= x + deep && b.c <= x - close && b.c < b.o && (b.h - Math.max(b.o, b.c)) >= 0.4 * rng) { d = -1; sl = Math.max(b.h, x) - b.c + 2 * k; }
       if (!d) continue; sl = Math.max(sl, slMin); if (sl > slMax) continue;
       const pen = d > 0 ? x - b.l : b.h - x, sweep = pen > 1 * k, withT = ms.trend === d, e = b.c, nxt = d > 0 ? map.levels.filter(y => y.p > e + 10 * k).sort((p, q) => p.p - q.p)[0] : map.levels.filter(y => y.p < e - 10 * k).sort((p, q) => q.p - p.p)[0];
-      const tested = withT && !sweep && sym === 'XAU';
-      return { id: 'ZONE', key: `${sym}:Z:${b.t}`, sym, side: d > 0 ? 'BUY' : 'SELL', dir: d, level: l, withTrend: withT, sweep, pen, tested, barT: b.t, entry: e, stop: e - d * sl, sl,
-        t1: e + d * 10 * k, t2: e + d * 15 * k, t3: e + d * 20 * k, next: nxt || null, validUntil: b.t + 300e3 + 20 * 60e3, validMove: 4 * k,
+      const win = B5.slice(-25), extFrom = d > 0 ? Math.min(...win.map(q => q.l)) : Math.max(...win.map(q => q.h)), ext = (b.c - extFrom) * d, late = ext > 25 * k;
+      const tested = withT && !sweep && !late && sym === 'XAU';
+      return { id: 'ZONE', key: `${sym}:Z:${b.t}`, sym, side: d > 0 ? 'BUY' : 'SELL', dir: d, level: l, withTrend: withT, sweep, pen, late, ext, tested, barT: b.t, entry: e, stop: e - d * sl, sl,
+        t1: e + d * 10 * k, t2: e + d * 15 * k, t3: e + d * 20 * k, next: nxt || null, validUntil: b.t + 300e3 + 15 * 60e3, validMove: 3 * k, zoneLo: d > 0 ? e - 1.5 * k : e - 0.5 * k, zoneHi: d > 0 ? e + 0.5 * k : e + 1.5 * k, be: 8 * k,
         why: [`5-min candle ${d > 0 ? 'rejected the low' : 'rejected the high'} at ${l.n} ${fx(x, dp)} — long ${d > 0 ? 'lower' : 'upper'} wick, closed ${d > 0 ? 'up' : 'down'}`,
           `Bigger trend (1h EMA20 vs EMA80): ${ms.trend > 0 ? 'UP' : 'DOWN'} → ${withT ? 'trade is WITH the trend' : 'trade is AGAINST the trend (tested: loses — information only)'}`,
           `Wick ${pen > 0 ? fx(pen, dp) + ' level ke paar gayi' : 'level tak'} → ${sweep ? 'deep SWEEP (tested weaker: 42%)' : 'clean rejection (tested best)'}`,
-          `Market now: ${ms.txt}`], stats: sym === 'XAG' ? Z_STATS.silver : !withT ? Z_STATS.against : sweep ? Z_STATS.sweep : Z_STATS.withTrend };
+          late ? `LATE: price pehle hi 2 ghante ke ${d > 0 ? 'low' : 'high'} se ${fx(ext, dp)} ${d > 0 ? 'upar' : 'neeche'} hai (> $25) — rally ke aakhir mein entry (test: 4/4 loss)` : `Entry late nahi: 2 ghante ke ${d > 0 ? 'low' : 'high'} se sirf ${fx(ext, dp)}`,
+          `Market now: ${ms.txt}`], stats: sym === 'XAG' ? Z_STATS.silver : !withT ? Z_STATS.against : sweep ? Z_STATS.sweep : late ? Z_STATS.late : Z_STATS.withTrend };
     }
     return null;
   }
 
-  root.MGE = { levelMap, marketState, scenarios, zoneScalp, Z_STATS, qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
+  /* V14 BIG MOVE (gold only). Test: latest 49 weekdays COMEX 5-min, spread $0.60, entries/exits checked candle by candle (stop first if both in one candle).
+     Trigger: a CLOSED 5-min candle ends >= $15 away from the close 15 minutes earlier (a fast impulse).
+     Do NOT chase. Limit order at a 50% pullback of the impulse, stop at the 80% pullback (min $4), target = same distance (1R), order valid 30 min, close after 4 h.
+     Result: 75 trades, 73% hit target first, +0.38R after spread; both halves of the period alike (+0.37 / +0.39R). 1–2 per day.
+     Split by the 1h trend (EMA20 vs EMA80): with the trend 36 trades 83% (+0.58R), against it 39 trades 64% (+0.20R) — both positive, with-trend clearly better.
+     Chasing the move at market lost in every variant tested; a 45% pullback was weaker (62%). */
+  const BIG_STATS = { withTrend: { n: 36, win: 0.83, avgR: 0.58 }, against: { n: 39, win: 0.64, avgR: 0.20 }, n: 75, win: 0.73, avgR: 0.38, period: '49 weekdays (Oct–Dec 2026)', trigger: 15, retr: 0.5, stopAt: 0.8, waitMin: 30, holdH: 4 };
+  function bigMove(inp) {
+    const now = inp.now || Date.now(), sym = inp.sym; if (sym !== 'XAU') return null;
+    const B5 = (inp.bars5 || []).filter(b => b.t + 300e3 <= now); if (B5.length < 6) return null;
+    const b = B5[B5.length - 1]; if (now - (b.t + 300e3) > 5 * 60e3) return null;
+    const i0 = B5.findIndex(x => x.t === b.t - 15 * 60e3); if (i0 < 0) return null;
+    const mv = b.c - B5[i0].c; if (Math.abs(mv) < BIG_STATS.trigger) return null;
+    const d = Math.sign(mv), win = B5.slice(i0), start = d > 0 ? Math.min(...win.map(x => x.l)) : Math.max(...win.map(x => x.h)), ext = d > 0 ? b.h : b.l, size = Math.abs(ext - start);
+    const entry = ext - d * BIG_STATS.retr * size, sl = Math.max((BIG_STATS.stopAt - BIG_STATS.retr) * size, 4), stop = entry - d * sl, tp = entry + d * sl;
+    return { key: `${sym}:BIG:${b.t}`, sym, dir: d, side: d > 0 ? 'BUY' : 'SELL', move: mv, start, ext, size, entry, stop, sl, tp, barT: b.t,
+      zoneLo: entry - 1, zoneHi: entry + 1, validUntil: b.t + 300e3 + BIG_STATS.waitMin * 60e3, holdUntil: null, stats: BIG_STATS };
+  }
+  root.MGE = { bigMove, BIG_STATS, levelMap, marketState, scenarios, zoneScalp, Z_STATS, qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);

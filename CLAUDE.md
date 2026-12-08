@@ -22,7 +22,7 @@ Read this first. It replaces re-explaining the project in every new chat.
 - V13: Export/Share go through `MGAndroid.saveFile/shareFile` (WebView can't download blob: links) → Downloads/MetalGuardian/.
 - V13: robot logs every ★ quality signal and replays the ⚡ zone rule on every 5m candle since its last run → branch **`signal-log`** (`signals.json` + `README.md` table), judged with the same rules as `track.js`. Read it for reviews: `git fetch origin signal-log`.
 - V13: signing key from Secrets `MG_KEYSTORE_B64` + `MG_KEY_PASS` (fallback: old repo key until set; switching key needs one uninstall). Pages publishes only `_site` (index, sw, manifest, icons, data/).
-- `index.html` (repo root) = **built single file — never edit by hand**. Build: `python3 src/build.py`, then bump `mg5-shell-vNN` in `sw.js` (currently **v34**).
+- `index.html` (repo root) = **built single file — never edit by hand**. Build: `python3 src/build.py`, then bump `mg5-shell-vNN` in `sw.js` (currently **v35**).
 - `robot.js` = `cat src/js/indicators.js src/js/engine.js src/robot/main.js` (robot only needs the engine; rebuild only if engine/robot changes).
 - `android/` Kotlin: `MainActivity` (shows the shared WebView, back button, file chooser, 🎤 voice, notification tap → opens alert), `MonitorService` (foreground service, wake lock, calls `window.__mgPulse()` every 5 s), `WebHolder` (single WebView, pinch zoom), `Bridge` (`window.MGAndroid`: notify(level,title,body,tag), status, keepScreen, voice), `Notifier` (channels: loud = insistent until app opened + full-screen `AlertActivity` on lock screen; alert = heads-up once; soft), `BootReceiver`. Signing key `android/app/mg-release.jks` (pass in build.gradle.kts) so updates install over the old app.
 - `research/` backtest scripts (zone scalp). Price data is not in the repo — get it with the "Get data for review" workflow or Yahoo/Binance.
@@ -41,6 +41,13 @@ Read this first. It replaces re-explaining the project in every new chat.
   - Shown as info only (tested negative): counter-trend, deep sweeps, **all silver zone scalps**, breakout chasing, market-shift/flip/killzone variants, indicator composites.
 - Market narrator: regimes TREND/RANGE/BREAKOUT/TEZI/MANDI; level map = previous PKT-day pivots R1–R4/S1–S4 + volume profile; if-then scenarios; sessions (Asia/London/NY, pre/post, what the market did in the session); news 15 min before / at release / 5 min reaction with USD→gold/silver impact.
 - No daily-limit blocking of signals (his decision). Open trade never blocks a tested signal.
+
+## V14 (8 Dec 2026) — GOLD ONLY
+- Silver removed everywhere (UI switch hidden, no XAG scan, robot gold only, AI gold only). Old XAG sigs filtered out on load.
+- 🚀 Big move: early LOUD alarm from live price (≥$12 in 5 min or ≥$15 in 15 min, 1m bars) + tested trade `E.bigMove` on the closed 5m candle (≥$15 vs close 15 min earlier) → LIMIT at 50% pullback, SL at 80% (min $4), TP 1R, valid 30 min, hold 4 h. Test 49 weekdays: 75 trades 73% (+0.38R); with 1h trend 83%, against 64%. App state `mg5_big`, track kind `big`, robot logs `robot-big`.
+- ⚡ Zone scalp: new LATE filter (close > $25 beyond 2h low/high in trade direction → info only), entry zone shown, validity 15 min / $3, BE rule at +$8. Re-test 49 days: 60 trades, 52% @+$10, 47% @+$15 (+0.26R).
+- Old 1m scalp popups stay OFF (live record 30% win, −6.6R).
+- Research scripts for this: /research is not updated; logic is in the engine comments.
 
 ## UI now (V12.x, design "C")
 Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) · live strip (🔴 session ▸, 📰 news ▸, ⚡ signals ▸, 📌 trade ▸, 📊 levels ▸) · gold & silver mini cards · "👉 Abhi kya karein" · Signals (last 4, Open/Summary/I took it/Off) · collapsed detail panels. Tap any box → full-screen reader with large text + "See more"; phone Back closes. Trade card: PKR P/L (oz per lot: gold 1, silver default 10 — **he must confirm**), progress to TP, live notes, 📷 MT5 screenshot (AI reads entry/SL/TP + calibrates PMEX). AI analyst: Gemini or Claude key on the phone, 6-part answers, avatars, 🎤 voice. App health: storage pruning, lag/memory watch, idle auto-refresh.

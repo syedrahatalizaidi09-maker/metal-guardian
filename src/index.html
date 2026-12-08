@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07101c">
-<meta name="description" content="Metal Guardian Pro V5 — multi-timeframe gold & silver intelligence: 30+ indicators, order flow, live news, probabilistic projections and momentum-shift alerts.">
-<title>Metal Guardian Pro V5 · Gold & Silver Intelligence</title>
+<meta name="description" content="Metal Guardian Pro V5 — gold-only intelligence (PMEX GO1OZ): 30+ indicators, order flow, live news, probabilistic projections and momentum-shift alerts.">
+<title>Metal Guardian Pro V5 · Gold Intelligence</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -38,7 +38,7 @@
 <main class="main">
 <header class="top">
   <button class="menu" id="menuBtn" aria-label="Menu">☰</button>
-  <div class="metals"><button class="metal active" data-sym="XAU"><em class="au">Au</em><span><b>Gold</b><small>XAU/USD</small></span></button><button class="metal" data-sym="XAG"><em class="ag">Ag</em><span><b>Silver</b><small>XAG/USD</small></span></button></div>
+  <div class="metals"><button class="metal active" data-sym="XAU"><em class="au">Au</em><span><b>Gold</b><small>XAU/USD</small></span></button></div>
   <div class="top-mid"><span class="pulse" id="pulse"></span><span id="feedStatus">CONNECTING</span><small id="feedAge"></small></div>
   <div class="sess" id="sessBadge" title="Trading sessions">—</div>
   <div class="top-right"><button class="chip" id="hdSum" title="Summary">📋</button><button class="chip" id="hdAi" title="AI Analyst">🤖</button><button class="chip bell" id="inboxBtn" title="Alerts inbox">🔔<i id="inboxN" style="display:none">0</i></button><button class="chip adv" id="scalpBtn" title="Scalp mode">⚡ Scalp off</button><button class="chip" id="wakeBtn" title="Screen ON rakhein">☀</button><button class="chip" id="soundBtn" title="Sound">🔇</button><button class="chip" id="notifBtn" title="Notifications">📳</button><button class="chip gold" id="refreshBtn" title="Refresh">⟳</button><span class="clock" id="clock">--:-- PKT</span></div>
@@ -55,7 +55,7 @@
 <section class="page active" id="v-overview">
   <div class="dashtabs" id="dashTabs"><button data-tab="now" class="on">📡 Now</button><button data-tab="sig">⚡ Signals</button><button data-tab="news">📰 News</button><button data-tab="more">📋 Details</button></div>
   <div class="qstrip" id="qStrip"></div>
-  <section class="duo" id="duoCard"><div class="duo-m" data-duo="XAU"></div><div class="duo-m" data-duo="XAG"></div></section>
+  <section class="duo" id="duoCard"><div class="duo-m" data-duo="XAU"></div></section>
   <section class="panel newscard" id="newsCard"><div class="phead"><div><small class="kick">AAJ · USD → GOLD</small><h2>📰 Zaroori news</h2></div></div><div id="newsCardBody" class="detail"></div></section>
   <section class="panel home" id="homeCard">
     <div class="hm-top"><span class="mtag" id="hmMetal">GOLD</span><span class="pill" id="hmPill">—</span></div>
@@ -218,7 +218,7 @@
 
 <!-- ============ FLOW ============ -->
 <section class="page" id="v-flow">
-  <div class="ph"><h1>Order <em>flow</em></h1><p>From Binance XAUUSDT/XAGUSDT perpetuals: aggressive taker buys vs sells, order-book depth and open interest. Not available on spot-only feeds.</p></div>
+  <div class="ph"><h1>Order <em>flow</em></h1><p>From Binance XAUUSDT perpetuals: aggressive taker buys vs sells, order-book depth and open interest. Not available on spot-only feeds.</p></div>
   <div class="stats" id="flowStats"></div>
   <div class="grid-2">
     <section class="panel"><h2>Order book (±0.3%)</h2><div id="bookBox"></div></section>
@@ -228,7 +228,7 @@
 
 <!-- ============ NEWS ============ -->
 <section class="page" id="v-news">
-  <div class="ph"><h1>News <em>& events</em></h1><p>Headlines scored for gold/silver impact (rates, dollar, yields, geopolitics, data surprises). High-impact US releases trigger a NEWS LOCK from 15 min before to 10 min after.</p></div>
+  <div class="ph"><h1>News <em>& events</em></h1><p>Headlines scored for gold impact (rates, dollar, yields, geopolitics, data surprises). High-impact US releases trigger a NEWS LOCK from 15 min before to 10 min after.</p></div>
   <div class="grid-2">
     <section class="panel"><div class="phead"><h2>Economic calendar</h2><span class="pill" id="calSrc">—</span></div><div id="calList" class="cal"></div>
       <details class="manual"><summary>+ Add event manually (if calendar feed is unavailable)</summary>
@@ -241,7 +241,7 @@
 <!-- ============ ALERTS ============ -->
 <section class="page" id="v-inbox">
   <div class="phead pagehead"><h1>🔔 Alerts inbox</h1><div class="row"><button class="btn ghost" id="inboxRead">Mark all read</button><button class="btn ghost" id="inboxClear">Clear</button></div></div>
-  <div class="row inboxf"><button class="chip on" data-ibf="all">All</button><button class="chip" data-ibf="loud">Important</button><button class="chip" data-ibf="XAU">Gold</button><button class="chip" data-ibf="XAG">Silver</button></div>
+  <div class="row inboxf"><button class="chip on" data-ibf="all">All</button><button class="chip" data-ibf="loud">Important</button><button class="chip" data-ibf="XAU">Gold</button></div>
   <div id="inboxList" class="inbox"></div>
 </section>
 <section class="page" id="v-alerts">
@@ -277,7 +277,7 @@
 <section class="page" id="v-journal">
   <div class="ph"><h1>Trade <em>journal</em></h1><p>Stored only on this device. The engine's state is attached to each entry so you can review which signals worked for you.</p></div>
   <div class="grid-2">
-    <section class="panel"><div class="form"><label>Instrument<select id="jSym"><option>XAU</option><option>XAG</option></select></label><label>Direction<select id="jSide"><option>BUY</option><option>SELL</option></select></label><label>Entry<input type="number" id="jEntry" step="any"></label><label>Exit<input type="number" id="jExit" step="any"></label><label>Net P/L (PKR)<input type="number" id="jPnl" step="any"></label><label>Setup<select id="jSetup"><option>Breakout</option><option>Pullback to zone</option><option>Reversal / CHoCH</option><option>News</option><option>Other</option></select></label></div>
+    <section class="panel"><div class="form"><label>Instrument<select id="jSym"><option>XAU</option></select></label><label>Direction<select id="jSide"><option>BUY</option><option>SELL</option></select></label><label>Entry<input type="number" id="jEntry" step="any"></label><label>Exit<input type="number" id="jExit" step="any"></label><label>Net P/L (PKR)<input type="number" id="jPnl" step="any"></label><label>Setup<select id="jSetup"><option>Breakout</option><option>Pullback to zone</option><option>Reversal / CHoCH</option><option>News</option><option>Other</option></select></label></div>
       <label class="note">Notes / mistakes<textarea id="jNotes"></textarea></label><button class="btn gold full" id="jSave">Save entry</button></section>
     <section class="panel"><div class="phead"><h2>Discipline stats</h2><button class="btn ghost" id="jExport">↓ CSV</button></div><div class="levels" id="jStats"></div><div id="jList" class="jlist"></div></section>
   </div>
@@ -285,11 +285,11 @@
 
 <!-- ============ ACCURACY ============ -->
 <section class="page" id="v-report">
-  <div class="ph"><h1>Signal <em>report</em></h1><p>App ne jitne signals diye — gold aur silver alag — kitno ne target hit kiya, kitne fail huay, aur har signal ke waqt market ka haal. Isi se pata chalega kahan galti hui aur kaun sa angle miss hua.</p></div>
+  <div class="ph"><h1>Signal <em>report</em></h1><p>App ne jitne signals diye — kitno ne target hit kiya, kitne fail huay, aur har signal ke waqt market ka haal. Isi se pata chalega kahan galti hui aur kaun sa angle miss hua.</p></div>
   <section class="panel"><div class="row">
-    <select id="rpSym"><option value="ALL">Gold + Silver</option><option value="XAU">Gold</option><option value="XAG">Silver</option></select>
+    <select id="rpSym"><option value="XAU">Gold</option></select>
     <select id="rpRange"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="0">Everything</option></select>
-    <select id="rpKind"><option value="TESTED">Tested signals</option><option value="ALL">All (info-only bhi)</option><option value="quality">★ Quality</option><option value="zone">⚡ Zone scalp</option><option value="robot">🤖 Robot</option><option value="zone-info">ℹ Info only</option></select>
+    <select id="rpKind"><option value="TESTED">Tested signals</option><option value="ALL">All (info-only bhi)</option><option value="quality">★ Quality</option><option value="zone">⚡ Zone scalp</option><option value="big">🚀 Big move</option><option value="robot">🤖 Robot</option><option value="zone-info">ℹ Info only</option></select>
     <button class="btn ghost" id="rpRefresh">⟳</button></div>
     <p class="hint" id="rpRobotInfo"></p><div id="rpSum"></div></section>
   <section class="panel"><h2>Galti kahan hui? (haari trades ka jaiza)</h2><div id="rpLessons"></div>
@@ -309,7 +309,7 @@
   <div><span>Claimed vs real success</span><b class="bad">claimed 44% · real 35–38%</b></div>
   <div><span>BUY/SELL calls, 60 days, after removing the market trend</span><b class="bad">Gold: no edge (−0.06 to +0.03R) · Silver: small, unreliable</b></div>
   <div><span>Also tested (no edge)</span><b>Trend-following $10–30 targets, dollar (DXY) filters &amp; dollar-shock signal, news-time filters, engulfing / morning-evening star / soldiers-crows patterns</b></div>
-  <div><span>The one setup kept (★ Quality signals)</span><b class="good">1h hammer / shooting star at the 24h level — gold 51 trades 59% (+0.15R), silver 56 trades 55% (+0.04R), 6 months</b></div>
+  <div><span>The one setup kept (★ Quality signals)</span><b class="good">1h hammer / shooting star at the 24h level — gold 51 trades 59% (+0.15R), 6 months</b></div>
   <div><span>Conclusion</span><b>The indicators describe the market well but do not predict it. BUY/SELL popups are OFF by default.</b></div>
   </div></section>
   <div class="stats" id="accStats"></div>
@@ -380,7 +380,7 @@
 <input type="file" id="tbShotIn" accept="image/*" hidden>
 <div class="modal" id="take" role="dialog" aria-modal="true" aria-labelledby="takeTitle"><div class="mbox">
   <small class="kick">✅ I TOOK THIS TRADE</small><h2 id="takeTitle">—</h2><p class="muted">Use the same prices you see in the app (PMEX mode ON = MT5 SELL prices). Put your <b>actual fill price</b> as entry. While this trade is monitored, new opportunity popups are paused.</p>
-  <div class="form two"><label>Metal<select id="tkSym"><option value="XAU">Gold</option><option value="XAG">Silver</option></select></label><label>Side (BUY / SELL)<select id="tkSide"><option value="BUY">▲ BUY</option><option value="SELL">▼ SELL</option></select></label>
+  <div class="form two"><label>Metal<select id="tkSym"><option value="XAU">Gold</option></select></label><label>Side (BUY / SELL)<select id="tkSide"><option value="BUY">▲ BUY</option><option value="SELL">▼ SELL</option></select></label>
   <label>Entry (your fill)<input type="number" id="tkEntry" step="any" inputmode="decimal"></label><label>Stop-loss<input type="number" id="tkStop" step="any" inputmode="decimal"></label>
   <label>Target 1 (book 50%)<input type="number" id="tkT1" step="any" inputmode="decimal"></label><label>Target 2 (rest)<input type="number" id="tkT2" step="any" inputmode="decimal"></label><label>Lots (optional)<input type="number" id="tkLots" step="1" min="1" value="1"></label></div>
   <label class="form">Contract size (oz per lot)<input type="number" id="tkOz" step="any" inputmode="decimal"></label><div class="row"><label class="btn ghost shotbtn">📷 Fill from MT5 screenshot<input type="file" id="tkShot" accept="image/*" hidden></label></div><p class="hint" id="tkShotInfo">Screenshot se entry, SL, TP aur PMEX ki qeemat khud bhar jayegi (AI key chahiye). Bharne ke baad numbers check kar lein.</p>
