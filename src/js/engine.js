@@ -683,7 +683,7 @@
      Result: 75 trades, 73% hit target first, +0.38R after spread; both halves of the period alike (+0.37 / +0.39R). 1–2 per day.
      Split by the 1h trend (EMA20 vs EMA80): with the trend 36 trades 83% (+0.58R), against it 39 trades 64% (+0.20R) — both positive, with-trend clearly better.
      Chasing the move at market lost in every variant tested; a 45% pullback was weaker (62%). */
-  const BIG_STATS = { withTrend: { n: 36, win: 0.83, avgR: 0.58 }, against: { n: 39, win: 0.64, avgR: 0.20 }, n: 75, win: 0.73, avgR: 0.38, period: '49 weekdays (Oct–Dec 2026)', trigger: 15, retr: 0.5, stopAt: 0.8, waitMin: 30, holdH: 4 };
+  const BIG_STATS = { withTrend: { n: 40, win: 0.78, avgR: 0.47 }, against: { n: 38, win: 0.68, avgR: 0.28 }, n: 78, win: 0.73, avgR: 0.38, period: '61 weekdays (Sep–Dec 2026, re-test 9 Dec)', trigger: 15, retr: 0.5, stopAt: 0.8, waitMin: 30, holdH: 4 };
   function bigMove(inp) {
     const now = inp.now || Date.now(), sym = inp.sym; if (sym !== 'XAU') return null;
     const B5 = (inp.bars5 || []).filter(b => b.t + 300e3 <= now); if (B5.length < 6) return null;

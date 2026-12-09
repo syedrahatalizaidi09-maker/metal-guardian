@@ -303,7 +303,7 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
 .detail.ss p{margin:8px 0;line-height:1.5}
 i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:linear-gradient(90deg,#f5c84b,#ef8f5a);padding:2px 7px;border-radius:8px}
 /* V16 dashboard look: clear sections, less scroll */
-#v-overview{display:flex;flex-direction:column;gap:12px}
+#v-overview.active{display:flex;flex-direction:column;gap:12px}
 #v-overview>.panel,#v-overview>.duo{margin:0!important}
 #homeCard{border-left:4px solid #e9c27a!important}
 #sigCol{border-left:4px solid #4fa3ff!important;background:linear-gradient(180deg,rgba(79,163,255,.07),transparent 60%)!important}
@@ -318,6 +318,29 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
 .sigrow{border-radius:12px}
 .top-right{overflow-x:auto;scrollbar-width:none}.top-right::-webkit-scrollbar{display:none}
 #hdNews,#hdChart{background:rgba(79,163,255,.12);border-color:rgba(79,163,255,.45)}
+/* ===== V17 ===== */
+#v-overview .chart-panel,#moreGroup .chart-panel{display:none!important}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.1);min-height:84px}
+.tile small{font-size:11px;letter-spacing:.08em;opacity:.7;font-weight:700}
+.tile b{font-size:17px;line-height:1.2}.tile span{font-size:12px;opacity:.75;line-height:1.3}
+.tile:active{transform:scale(.98)}
+.t-mk{border-top:3px solid #b48cf2}.t-sig{border-top:3px solid #4fa3ff}.t-lv{border-top:3px solid #e9c27a}.t-news{border-top:3px solid #ef6f82}.t-sess{border-top:3px solid #3fcf9b}.t-dollar{border-top:3px solid #7ad3e9}.t-trade{border-top:3px solid #f5c84b;grid-column:1/-1}
+.sigall{width:100%;margin-top:10px}
+.sigrow.v-act{border:1px solid rgba(63,207,155,.55)!important;background:rgba(63,207,155,.07)!important}
+.sigrow.v-run{border:1px solid rgba(233,194,122,.4)!important}
+.sigrow.v-done,.sigrow.weak{opacity:.62}
+.stt.run{color:#e9c27a}
+#v-ai>.ph{display:none}
+#v-ai .aiwrap{display:block}
+#v-ai .aiset{display:none}#v-ai .aiset.show{display:block;margin-top:12px}
+#v-ai .aichat{min-height:calc(100vh - 150px);display:flex;flex-direction:column}
+#v-ai .aimsgs{flex:1}
+.aitop{display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08)}
+.aitop b{flex:1;font-size:17px}
+#aiAnal{background:linear-gradient(90deg,#e9c27a,#f5a85a);color:#111;font-weight:800}
+.aiov{border:1px solid rgba(233,194,122,.45);background:rgba(233,194,122,.06);border-radius:14px;padding:12px;margin-bottom:10px;font-size:14px;line-height:1.5}
+.aiov p{margin:6px 0}.ov-h{display:flex;flex-direction:column}.ov-h b{font-size:26px;color:#e9c27a}.ov-h span{font-size:12px;opacity:.7}
 
 </style>
 </head>
@@ -635,7 +658,7 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
 <section class="page" id="v-ai">
   <div class="ph"><h1>AI Analyst</h1><p>Ask anything about the market, a signal or your open trade. Every question is sent together with the app's live data (prices, today's plan, levels, signals and their tested success rates, your open trade, news, dollar). The analyst must quote those numbers and say clearly when something is a guess.</p></div>
   <div class="aiwrap">
-    <section class="panel aichat"><div class="aimsgs" id="aiMsgs"></div>
+    <section class="panel aichat"><div class="aitop"><b>🤖 AI Chat</b><button class="btn" id="aiAnal">📊 Analysis</button><button class="btn ghost" id="aiSetT" title="AI key / settings">⚙</button><button class="btn ghost" id="aiClose">✕</button></div><div class="aiov" id="aiOv" hidden></div><div class="aimsgs" id="aiMsgs"></div>
       <div class="aichips" id="aiChips"><button>Abhi market kya kar rahi hai aur mujhe kya karna chahiye?</button><button>Meri khuli trade ka kya karun — hold, partial ya close?</button><button>Aaj ka plan aur levels samjhao</button><button>Is waqt ke signal ko check karo — lena chahiye ya nahi?</button><button>Agli news ka gold par kya asar ho sakta hai?</button></div>
       <div class="aiin"><label class="aiimg" title="Attach MT5 screenshot">📎<input type="file" id="aiFile" accept="image/*" hidden></label><button class="aimic" id="aiMic" title="Voice — bol kar poochein">🎤</button><textarea id="aiText" rows="2" placeholder="Likhein ya 🎤 dabakar bolein… (Urdu / English)"></textarea><button class="btn gold" id="aiSend">Send</button></div>
       <p class="hint" id="aiImgInfo"></p></section>
@@ -1671,7 +1694,7 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
      Result: 75 trades, 73% hit target first, +0.38R after spread; both halves of the period alike (+0.37 / +0.39R). 1–2 per day.
      Split by the 1h trend (EMA20 vs EMA80): with the trend 36 trades 83% (+0.58R), against it 39 trades 64% (+0.20R) — both positive, with-trend clearly better.
      Chasing the move at market lost in every variant tested; a 45% pullback was weaker (62%). */
-  const BIG_STATS = { withTrend: { n: 36, win: 0.83, avgR: 0.58 }, against: { n: 39, win: 0.64, avgR: 0.20 }, n: 75, win: 0.73, avgR: 0.38, period: '49 weekdays (Oct–Dec 2026)', trigger: 15, retr: 0.5, stopAt: 0.8, waitMin: 30, holdH: 4 };
+  const BIG_STATS = { withTrend: { n: 40, win: 0.78, avgR: 0.47 }, against: { n: 38, win: 0.68, avgR: 0.28 }, n: 78, win: 0.73, avgR: 0.38, period: '61 weekdays (Sep–Dec 2026, re-test 9 Dec)', trigger: 15, retr: 0.5, stopAt: 0.8, waitMin: 30, holdH: 4 };
   function bigMove(inp) {
     const now = inp.now || Date.now(), sym = inp.sym; if (sym !== 'XAU') return null;
     const B5 = (inp.bars5 || []).filter(b => b.t + 300e3 <= now); if (B5.length < 6) return null;
@@ -3068,7 +3091,7 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
     const days = +$('expRange').value, PK = 5 * 3600e3, since = days ? Math.floor((Date.now() + PK) / 864e5) * 864e5 - PK - (days - 1) * 864e5 : 0;
     const keep = (a, f) => (a || []).filter(x => (x[f] || 0) >= since);
     const an = st.an, snap = an ? { sym: an.sym, price: an.price, composite: an.composite, confidence: an.confidence, alignment: an.alignment, regime: an.regime, plan: an.plan, per: Object.fromEntries(Object.entries(an.per || {}).map(([k, v]) => [k, +v.score.toFixed(3)])), flow: an.flow, backtest: an.backtest && { ok: an.backtest.ok, hitRate: an.backtest.hitRate, signals: an.backtest.signals } } : null;
-    const out = { app: 'MetalGuardian Pro', version: '13.0', exportedAt: new Date().toISOString(), exportedPKT: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), rangeDays: days || 'all',
+    const out = { app: 'MetalGuardian Pro', version: '17.0', appSignals: st.sigs, exportedAt: new Date().toISOString(), exportedPKT: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), rangeDays: days || 'all',
       settings: { pmMode: st.pmMode, pmexCalibration: st.pmex, autoOffset: st.autoOff, oppMin: st.oppMin, popOn: st.popOn, scGap: st.scGap, scalp: st.scalp, provider: st.prov, minSev: st.minSev },
       openTrade: st.myTrade, myTrades: keep(LS.get('mytrades', []), 't'), signals: keep(LS.get('track', []), 't'), alerts: keep(st.log, 'at'), journal: jGet(),
       trackStats: { swing: T.stats(), scalp: T.stats('scalp'), zone: T.statsOf(T.list('zone')), quality: T.statsOf(T.list('quality')) }, day: dayState(), qsig: LS.get('qsig', {}), zoneSignals: st.zoneAct, market: { XAU: mkContext('XAU'), XAG: mkContext('XAG') }, aiChat: LS.get('aiHist', []).slice(-40), currentAnalysis: snap, scalpNow: st.sc && st.sc.ok ? { composite: st.sc.composite, confidence: st.sc.confidence, plan: st.sc.plan, trend15: st.sc.trend15 } : null };
@@ -3135,7 +3158,7 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
     const verified = s.checks.filter(c => c.req && c.ok === true).length + (nb ? 0 : 1);
     const plan = { side: s.side, entry, stop: sl, t1, t2, rr: near ? 0.75 : 1, pWin: stt.win, validUntil: s.validUntil, ev: stt.avgR, holdH: s.holdH, reasons: why, sigKey: s.key, badge: `${sg.badge} · ${rate(stt)}`, good: stt.avgR > 0.1,
       trigger: s.stage === 'PATTERN' ? `Confirmation at ${pkt(s.confirmAt)} PKT — the popup updates then` : `Valid until ${pkt(s.validUntil)} PKT`, title: `★ ${s.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${s.name}`, sub: `Verified ${verified}/4 · enter within ±${fx(s.validMove, dp)} of ${fx(s.entry, dp)} · hold max ${s.holdH} h` };
-    const okQ = sigAdd({ key: 'Q:' + s.key, sigKey: s.key, sym, kind: 'quality', kindTxt: `⭐ LONG · ${sg.short}`, side: s.side, entry, stop: sl, t1, t2, validUntil: s.validUntil, holdH: s.holdH, pWin: stt.win, plan: { ...plan } });
+    const okQ = sigAdd({ key: 'Q:' + s.key, sigKey: s.key, sym, kind: 'quality', kindTxt: `⭐ LONG · ${sg.short}`, side: s.side, entry, stop: sl, t1, t2, validUntil: s.validUntil, validMove: s.validMove || 0.5 * s.atr, holdH: s.holdH, pWin: stt.win, plan: { ...plan } });
     if (!okQ || !st.qOn || sigOff('Q:' + s.key)) return;
     showOpp({ dp, price: priceNow, plan, composite: null, confidence: null }, sym, false, 'quality');
   }
@@ -3177,9 +3200,13 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
     window.addEventListener('resize', redraw); }
   /* ---------------- AI ANALYST (Gemini or Claude, key stored only on this device) ---------------- */
   const AI_SYS = `You are a senior GOLD trading analyst (this app is gold-only; silver was removed) helping ONE retail trader in Pakistan who trades PMEX contracts (GO1OZ gold = 1 oz) on MT5.
-Reply in simple Roman Urdu (English trading terms are fine). Give a COMPLETE analyst answer every time, in this order with short headings: 1) Seedha jawab / faisla, 2) Market abhi (trend, momentum, session, numbers), 3) Agle 1 ghante aur 4 ghante ka andaza (range, levels, kis taraf zyada imkaan aur kyun), 4) News ka asar (USD → gold), 5) Abhi kya karein (entry / SL / TP in the same price terms as the app, or what to wait for), 6) Risk. Use bullets and real numbers. Never cut the answer short.
+Reply in simple Roman Urdu (English trading terms are fine).
+HOW TO ANSWER (most important):
+A. First understand WHAT the user asked and answer THAT question only. Market question → talk about the market (do NOT start with his trade). Trade question → his trade. Signal question → that signal. If the user says you misunderstood, re-read his last message and answer it directly.
+B. Line 1 = the direct answer in 1–2 lines. Then short bullets with real numbers from LIVE DATA. Normal length ~120–200 words; long detail ONLY when he writes "detail" / "tafseel".
+C. For "kahan tak ja sakti hai" give levels up and down with your probability judgment (meri raye) using expectedRange, levels and ifThenScenarios.
+D. Mention his open trade in a market answer only as ONE last line, and only if something urgent (SL hit / near SL).
 RULES (strict):
-0. You are the analyst: think like a professional trader looking at this data. NEVER say things like "app ke rules ke mutabiq main sirf ye bata sakta hoon" or refuse to analyse — always give your full professional reading and label it as your judgment. Never answer only "no signal / wait". ALWAYS give: (a) current situation from marketNow (trend/range/breakout/tezi/mandi with numbers), (b) likely movement in the next 1h and 4h using expectedRange, levels and ifThenScenarios, with your probability judgment and the evidence, (c) upcoming/just-released news and its USD → gold impact, (d) what to do now (scalp zone to wait for, with entry/SL/TP). Label probabilities as judgment unless they are tested stats.
 1. Use ONLY the numbers in the LIVE DATA block for prices, levels, signals, success rates and the trade. Never invent prices, news or statistics. If something is missing, say "ye data app mein nahi hai".
 2. Separate facts (from data) from your judgment ("meri raye"). Never promise profit or certainty; markets are uncertain. Quote the tested success rate of the relevant signal stage when you talk about a signal.
 3. Tested facts of this app: the 1-hour pin bar at the 24h level (★ signals) and the gold zone scalp (5-min rejection at yesterday's volume levels, with the trend, not a late entry: 52% at +$10, 47% at +$15 in the latest 49-day re-test) have a small edge; also the BIG MOVE pullback trade (after a $15/15-min impulse, limit entry at the 50% pullback, stop at 80%, 1:1 target: 75 trades, 73% target first, +0.38R; with the 1h trend 83%, against it 64%). Counter-trend trades, chasing a move and indicator composites did not. Use them as evidence, not as limits on your analysis.
@@ -3188,7 +3215,7 @@ RULES (strict):
 6. If the user wants to break the risk rules, explain the risk plainly but respect that the decision is theirs.
 7. If an image (e.g. MT5 screenshot) is attached, read the visible numbers carefully and say if anything is unclear.
 8. EARLIER MESSAGES ARE OLD. Prices, trades and sessions in earlier answers may be hours old and WRONG now. The user's open trade is ONLY LIVE DATA.openTrade (if it is missing, there is no open trade). Session = LIVE DATA.session exactly. Profit/loss = LIVE DATA.openTrade.status — never say "profit" when it says LOSS.
-9. Be fast and short: first line = direct answer/action (1–2 lines). Then max ~200 words in short bullets. Long 6-part analysis only when the user asks for "detail".`;
+9. Never repeat the same advice in every answer; if he already knows (e.g. his SL was hit), say it once in one line.`;
   function aiContext() {
     const sym = st.sym, ctx = { timePKT: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), session: E.sessions().activity, viewing: sym, priceMode: st.offNow ? 'PMEX (MT5 SELL price, estimated from Binance + offset)' : 'Binance perpetual' };
     for (const s of ['XAU']) {
@@ -3297,6 +3324,25 @@ RULES (strict):
   $('aiNew').addEventListener('click', () => { ai.hist = []; LS.set('aiHist', []); aiRender(); });
   $('aiTest').addEventListener('click', async () => { $('aiStatus').textContent = 'Testing…'; try { const r = await aiCall([{ role: 'user', text: 'Sirf "OK" likhein.' }]); $('aiStatus').textContent = `✅ Working (${r.model}).`; } catch (e) { $('aiStatus').textContent = '❌ ' + e.message; } });
   $('aiFab').addEventListener('click', () => nav('ai'));
+  /* V17 AI = chat room only. ⚙ shows the key box. 📊 Analysis = instant live overview from all angles (no AI wait), refreshed every 2 s */
+  function overviewHTML() {
+    const sym = st.sym, mk = st.mk[sym], dp = dpOf(sym), cp = curPrice(sym), px = cp && cp.price, ns = N.summarize(), m = st.macro, A = st.analysts, L = [];
+    L.push(`<div class="ov-h"><b>${fx(px, dp)}</b><span>${pkt(Date.now())} PKT · ${esc(E.sessions().activity)}</span></div>`);
+    if (mk) { const ms = mk.ms; L.push(`<p>📡 <b>${esc(REG[ms.regime][0])}</b> — ${esc(REG[ms.regime][2])}. 15 min ${ms.d15 >= 0 ? '+' : ''}${fx(ms.d15, 1)} · 1 ghanta ${ms.d60 >= 0 ? '+' : ''}${fx(ms.d60, 1)} · bara rujhaan ${ms.trend > 0 ? '<b class="good">UPAR</b>' : '<b class="bad">NEECHE</b>'}</p>`);
+      L.push(`<p>🔮 Agla 1 ghanta <b>${fx(ms.exp1h.lo, dp)}–${fx(ms.exp1h.hi, dp)}</b> · 4 ghante ${ms.exp4h ? `${fx(ms.exp4h.lo, dp)}–${fx(ms.exp4h.hi, dp)}` : '—'}</p>`);
+      const lv = mk.map ? mk.map.levels : [], ups = lv.filter(l => l.p > px + 1).sort((a, b) => a.p - b.p).slice(0, 2), dns = lv.filter(l => l.p < px - 1).sort((a, b) => b.p - a.p).slice(0, 2);
+      L.push(`<p>🧱 Upar: ${ups.map(l => `<b class="bad">${fx(l.p, dp)}</b> ${esc(l.n)}`).join(' · ') || '—'}<br>🧱 Neeche: ${dns.map(l => `<b class="good">${fx(l.p, dp)}</b> ${esc(l.n)}`).join(' · ') || '—'}</p>`);
+      const pl = planLines(sym, mk.sc, mk.ms).slice(0, 2); if (pl.length) L.push(`<p>🎯 ${pl.map(esc).join('<br>🎯 ')}</p>`); }
+    const nx = st.news && st.news.next; L.push(`<p>📰 ${nx ? `Agli bari news <b>${pkt(nx.t)} ${esc(nx.title)}</b> (${pktIn(nx.t)}) — ${esc(usdGuide(nx.title))}` : 'Aaj koi bari US news baqi nahi'}</p>`);
+    L.push(`<p>💵 ${m && m.verified ? esc(m.read) : 'Dollar data aa raha hai'} · 🗞️ Headlines: ${ns && ns.confidence > 0.15 ? (ns.bias > 0.1 ? '<b class="good">gold ke haq mein</b>' : ns.bias < -0.1 ? '<b class="bad">gold ke khilaf</b>' : 'mila-jula') : 'kam data'}${A && A.items ? ` · 🗣️ Analysts ${A.bull}🟢/${A.bear}🔴` : ''}</p>`);
+    const live = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3 && sigStatus(x)[1] === 'act'); L.push(`<p>⚡ ${live.length ? live.map(x => `<b>${esc(x.kindTxt)} ${x.side}</b> entry ${fx(x.entry, dp)} · SL ${fx(x.stop, dp)} · TP1 ${fx(x.t1, dp)} (${fx(x.pWin * 100, 0)}%)`).join('<br>') : 'Koi VALID quality signal nahi — intezar.'}</p>`);
+    const tr = st.myTrade; if (tr && isNum(px)) { const u = (exitPx(tr, px) - tr.entry) * (tr.side === 'BUY' ? 1 : -1); L.push(`<p>📌 Meri ${tr.side} @ ${fx(tr.entry, dp)}: <b class="${u >= 0 ? 'good' : 'bad'}">${u >= 0 ? 'PROFIT' : 'LOSS'} $${fx(Math.abs(u), 2)}</b>${tr.advice ? ' — ' + esc(tr.advice.t) : ''}</p>`); }
+    return L.join('');
+  }
+  let ovTimer = null;
+  $('aiAnal').addEventListener('click', () => { const o = $('aiOv'); if (!o.hidden) { o.hidden = true; clearInterval(ovTimer); return; } o.hidden = false; o.innerHTML = overviewHTML(); clearInterval(ovTimer); ovTimer = setInterval(() => { if (st.view !== 'ai' || o.hidden) { clearInterval(ovTimer); return; } o.innerHTML = overviewHTML(); }, 2000); });
+  $('aiSetT').addEventListener('click', () => document.querySelector('#v-ai .aiset').classList.toggle('show'));
+  $('aiClose').addEventListener('click', () => nav('overview'));
   aiRender();
   window.__mgTest = { zoneSignal, st, mkTradeCheck, offerExtend, newsWatch, checkSessions,  checkQuality: (s, sym, p) => checkQuality(s, sym, p), dayEvent };
   $('qOn').checked = st.qOn; $('qOn').addEventListener('change', e => { st.qOn = e.target.checked; LS.set('qOn', st.qOn); renderQuality(); });
@@ -3321,11 +3367,16 @@ RULES (strict):
   /* V15 ONE SIGNAL AT A TIME: a new signal opposite to a still-active one is compared by tested accuracy (pWin).
      Stronger new one → shown, the old one is marked 'replaced'. Weaker/equal → saved in the list as 'rejected' with the reason, no popup/alarm. */
   const KIND_TXT = { zone: '⚡ SCALP', big: '🚀 BIG MOVE', quality: '⭐ LONG' };
-  function sigActive(x, now) { if (x.off) return false; const f = sigStatus(x); return f[1] === 'act' || (now - x.t < 60 * 60e3 && !x.final); }
+  /* V17 QUALITY GATE (his rule: kam signal, magar quality): popup + alarm only when the tested accuracy of THIS setup is >= 70%.
+     Today that means 🚀 big move WITH the 1h trend (61 days: 40 trades, 78%) and ⭐ LONG pin bar pattern/confirmed (6 months: 71–72%).
+     Zone scalp (52%) and big move against the trend (68%) are kept in the list as info only. */
+  const MIN_POP = 0.70;
+  function sigActive(x, now) { if (x.off || x.weak) return false; const f = sigStatus(x); return f[1] === 'act' || f[1] === 'run'; }
   function sigAdd(o) {
     const now = Date.now(), i = st.sigs.findIndex(x => x.key === o.key); let ok = true;
+    if (i < 0 && (o.pWin || 0) < MIN_POP) { ok = false; o.weak = true; o.final = [`ℹ️ Sirf maloomat — tested ${fx((o.pWin || 0) * 100, 0)}% (popup sirf ${fx(MIN_POP * 100, 0)}%+ par)`, '']; }
     if (i < 0) {
-      const opp = st.sigs.filter(x => x.sym === o.sym && x.side !== o.side && !x.rejected && sigActive(x, now)).sort((a, b) => (b.pWin || 0) - (a.pWin || 0))[0];
+      const opp = !ok ? null : st.sigs.filter(x => x.sym === o.sym && x.side !== o.side && !x.rejected && !x.weak && sigActive(x, now)).sort((a, b) => (b.pWin || 0) - (a.pWin || 0))[0];
       if (opp) {
         const pn = o.pWin || 0, po = opp.pWin || 0;
         if (pn > po + 0.03) { opp.final = [`Badal diya — ulta ${KIND_TXT[o.kind] || ''} ${o.side} zyada strong (${fx(pn * 100, 0)}% vs ${fx(po * 100, 0)}%)`, '']; o.note = `Pehle wala ${opp.side} (${fx(po * 100, 0)}%) is se kamzor tha — ab ye signal lein. Agar wo trade li hui hai to band karne ka sochein.`; if (o.plan && o.plan.reasons) o.plan.reasons.unshift(`🔁 ONE-SIGNAL: ${o.note}`); }
@@ -3333,7 +3384,7 @@ RULES (strict):
       }
       st.sigs.unshift({ ...o, t: now });
     } else st.sigs[i] = { ...st.sigs[i], ...o, off: st.sigs[i].off, rejected: st.sigs[i].rejected, final: st.sigs[i].final };
-    st.sigs = st.sigs.slice(0, 40); LS.set('sigs', st.sigs); renderSignals(); return ok && !(i >= 0 && st.sigs[i].rejected);
+    st.sigs = st.sigs.slice(0, 40); LS.set('sigs', st.sigs); renderSignals(); return ok && !(i >= 0 && (st.sigs[i].rejected || st.sigs[i].weak));
   }
   /* type / validity / live-accuracy line shown on every tested popup */
   function sigMeta(kind, p) {
@@ -3345,32 +3396,43 @@ RULES (strict):
   function sigStatus(s) {
     if (s.off) return ['OFF (aap ne band kiya)', ''];
     if (s.final) return s.final;
-    const cp = curPrice(s.sym), px = cp && cp.price, d = s.side === 'BUY' ? 1 : -1, now = Date.now();
-    if (s.limit && !s.filled) { // V15: a LIMIT signal only counts after price reaches the entry
+    const cp = curPrice(s.sym), px = cp && cp.price, d = s.side === 'BUY' ? 1 : -1, now = Date.now(), dp = dpOf(s.sym), left = s.validUntil ? Math.round((s.validUntil - now) / 60e3) : null;
+    if (s.limit && !s.filled) { // a LIMIT signal only counts after price reaches the entry
       if (isNum(px) && (px - s.entry) * d <= 0.3) { s.filled = now; LS.set('sigs', st.sigs); }
-      else if (s.validUntil && now > s.validUntil) { s.final = ['Entry nahi aayi — cancel (koi nuqsan nahi)', '']; LS.set('sigs', st.sigs); return s.final; }
-      else return [`LIMIT ${fx(s.entry, dpOf(s.sym))} ka intezar${s.validUntil ? ' · ' + Math.max(0, Math.round((s.validUntil - now) / 60e3)) + ' min' : ''}`, 'act'];
+      else if (s.validUntil && now > s.validUntil) { s.final = ['⚫ EXPIRED — entry nahi aayi, order cancel (koi nuqsan nahi)', '']; LS.set('sigs', st.sigs); return s.final; }
+      else return [`🟢 VALID — LIMIT ${fx(s.entry, dp)} lagayein · ${Math.max(0, left)} min baqi`, 'act'];
     }
-    if (isNum(px)) { if ((px - s.t1) * d >= 0) s.final = ['TP1 ✓ pahuncha', 'win']; else if ((px - s.stop) * d <= 0) s.final = ['SL ✗ laga', 'loss']; }
-    { const endT = (s.filled || s.t) + (s.holdH ? s.holdH * 3600e3 : s.timeStop ? s.timeStop * 60e3 : 3600e3); if (!s.final && now > Math.max(endT, s.validUntil || 0)) s.final = ['Waqt khatam (TP/SL dono nahi)', '']; }
+    if (isNum(px)) { if ((px - s.t1) * d >= 0) s.final = ['✅ TP1 pahuncha', 'win']; else if ((px - s.stop) * d <= 0) s.final = ['❌ SL laga', 'loss']; }
+    { const endT = (s.filled || s.t) + (s.holdH ? s.holdH * 3600e3 : s.timeStop ? s.timeStop * 60e3 : 3600e3); if (!s.final && now > Math.max(endT, s.validUntil || 0)) s.final = ['⚫ Waqt khatam (TP/SL dono nahi)', '']; }
     if (s.final) { LS.set('sigs', st.sigs); return s.final; }
-    return [`ACTIVE${s.validUntil ? ' · ' + Math.max(0, Math.round((s.validUntil - now) / 60e3)) + ' min baqi' : ''}`, 'act'];
+    // entry window: still valid only while the time is left AND price has not run away from the entry
+    const away = isNum(px) ? (px - s.entry) * d : 0, vm = s.validMove || 3;
+    if (!s.limit && (!s.validUntil || now <= s.validUntil) && away <= vm) return [`🟢 VALID — entry ${fx(s.entry, dp)} abhi le sakte hain${left != null ? ` · ${Math.max(0, left)} min baqi` : ''}`, 'act'];
+    const why = away > vm ? `price entry se $${fx(away, 1)} aage nikal gayi` : 'entry ka waqt guzar gaya';
+    return [`🟡 ENTRY BAND — ${why}. Nayi entry mat lein; li hui trade TP/SL tak chal rahi`, 'run'];
+  }
+  function sigRows(xs) {
+    return xs.map(s => { const dp = dpOf(s.sym), [stt, cls] = sigStatus(s), k = esc(s.key || String(s.t));
+      return `<div class="sigrow v-${cls || 'done'}${s.off ? ' off' : ''}${s.weak ? ' weak' : ''}" data-sigk="${k}"><span><b class="sd ${s.side === 'BUY' ? 'buy' : 'sell'}">${s.side === 'BUY' ? '▲ BUY' : '▼ SELL'}</b> ${sigImportant(s) ? '<i class="imp">🔥 IMPORTANT</i> ' : ''}<small class="muted">${pkt(s.t)} · ${esc(s.kindTxt || '')} · ${fx((s.pWin || 0) * 100, 0)}% tested${s.took ? ' · ✋ aap ne li' : ''}</small></span><span class="stt ${cls}">${esc(stt)}</span>
+      <div class="lv"><b>Entry ${fx(s.entry, dp)}</b><b class="bad">SL ${fx(s.stop, dp)}</b><b class="good">TP1 ${fx(s.t1, dp)}</b>${isNum(s.t2) && s.t2 !== s.t1 ? `<b class="good">TP2 ${fx(s.t2, dp)}</b>` : ''}</div>
+      <div class="acts"><button class="btn ghost" data-sa="open">Open</button><button class="btn ghost" data-sa="sum">📋 Summary</button>${cls === 'act' && !s.took ? `<button class="btn take" data-sa="take">I took it</button>` : ''}${s.took && !s.final ? `<button class="btn ghost" data-sa="closed">Trade band ki</button>` : ''}${s.off ? `<button class="btn ghost" data-sa="on">Turn ON</button>` : cls === 'act' ? `<button class="btn ghost" data-sa="off">Off</button>` : ''}</div></div>`; }).join('');
   }
   function renderSignals() {
-    const el = $('sigList'); if (!el) return; const xs = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3).slice(0, 4);
-    $('sigN').textContent = xs.length ? `${xs.filter(x => sigStatus(x)[1] === 'act').length} active · ${xs.length} aaj` : '0 aaj';
-    if (!xs.length) { el.innerHTML = '<p class="hint">Abhi tak koi signal nahi. Signal aate hi yahan dikhega, saath popup + alarm.</p>'; return; }
-    el.innerHTML = xs.map((s, i) => { const dp = dpOf(s.sym), [stt, cls] = sigStatus(s);
-      return `<div class="sigrow m-${s.sym}${s.off ? ' off' : ''}" data-sig="${i}"><span class="mtag m-${s.sym}">${MN(s.sym)}</span><span><b class="sd ${s.side === 'BUY' ? 'buy' : 'sell'}">${s.side === 'BUY' ? '▲ BUY' : '▼ SELL'}</b> ${sigImportant(s) ? '<i class="imp">🔥 IMPORTANT</i> ' : ''}<small class="muted">${pkt(s.t)} · ${esc(s.kindTxt || '')} · ${fx((s.pWin || 0) * 100, 0)}% tested${s.took ? ' · ✋ aap ne li' : ''}</small></span><span class="stt ${cls}">${esc(stt)}</span>
-      <div class="lv"><b>Entry ${fx(s.entry, dp)}</b><b class="bad">SL ${fx(s.stop, dp)}</b><b class="good">TP1 ${fx(s.t1, dp)}</b>${isNum(s.t2) ? `<b class="good">TP2 ${fx(s.t2, dp)}</b>` : ''}</div>
-      <div class="acts"><button class="btn ghost" data-sa="open">Open</button><button class="btn ghost" data-sa="sum">📋 Summary</button>${cls === 'act' && !s.took ? `<button class="btn take" data-sa="take">I took it</button>` : ''}${s.off ? `<button class="btn ghost" data-sa="on">Turn ON</button>` : `<button class="btn ghost" data-sa="off">Off</button>`}</div></div>`; }).join('');
+    const el = $('sigList'); if (!el) return; const today = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3), live = today.filter(x => { const c = sigStatus(x)[1]; return c === 'act' || (c === 'run' && x.took); });
+    $('sigN').textContent = `${live.length} active · ${today.filter(x => !x.weak).length} aaj`;
+    el.innerHTML = (live.length ? sigRows(live) : '<p class="hint">Abhi koi VALID signal nahi. Quality signal (70%+ tested) aate hi yahan dikhega, saath popup + alarm.</p>') + `<button class="btn ghost sigall" data-sa="all">⚡ Saare signals dekhein (${today.length} aaj)</button>`;
   }
-  $('sigList').addEventListener('click', e => {
-    const row = e.target.closest('[data-sig]'); if (!row) return; const xs = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3), s = xs[+row.dataset.sig]; if (!s) return; const a = e.target.dataset.sa || 'sum';
-    if (a === 'off' || a === 'on') { s.off = a === 'off'; LS.set('sigs', st.sigs); renderSignals(); toast(s.off ? `${MN(s.sym)} ${s.side} signal OFF — is par mazeed popup/alarm nahi aayega` : 'Signal dobara ON'); return; }
+  function openAllSignals() {
+    const xs = st.sigs.filter(x => Date.now() - x.t < 48 * 3600e3), good = xs.filter(x => !x.weak), info = xs.filter(x => x.weak);
+    openReader(null, `<div class="detail sigall-win" id="sigAllBox"><p class="muted">🟢 VALID = abhi entry le sakte hain · 🟡 ENTRY BAND = nayi entry nahi, li hui trade chal rahi · ⚫ khatam · ✅/❌ nateeja</p><h3>⚡ Quality signals (70%+ tested)</h3>${good.length ? sigRows(good) : '<p>Koi nahi.</p>'}<h3>ℹ️ Sirf maloomat (accuracy 70% se kam — popup nahi aata)</h3>${info.length ? sigRows(info) : '<p>Koi nahi.</p>'}</div>`, '⚡ Saare signals (2 din)');
+  }
+  document.addEventListener('click', e => {
+    const all = e.target.closest('[data-sa="all"]'); if (all) { openAllSignals(); return; }
+    const row = e.target.closest('[data-sigk]'); if (!row || !e.target.closest('#sigList,#sigAllBox')) return; const s = st.sigs.find(x => (x.key || String(x.t)) === row.dataset.sigk); if (!s) return; const a = e.target.dataset.sa || 'sum';
+    if (a === 'off' || a === 'on') { s.off = a === 'off'; LS.set('sigs', st.sigs); renderSignals(); toast(s.off ? 'Signal OFF — is par mazeed popup/alarm nahi' : 'Signal dobara ON'); return; }
+    if (a === 'closed') { s.final = ['✋ Aap ne trade band ki', '']; LS.set('sigs', st.sigs); renderSignals(); toast('Record ho gaya — trade band'); return; }
     if (a === 'sum') return openReader(null, `<div class="detail">${sigImpactHTML(s)}${detailHTML(s.sym, { kind: 'signal', p: { ...s.plan, side: s.side, entry: s.entry, stop: s.stop, t1: s.t1, t2: s.t2 } })}</div>`, `📋 ${s.kindTxt || ''} ${s.side} — summary + market ka asar`);
-    if (a === 'take') { s.took = Date.now(); LS.set('sigs', st.sigs); }
-    if (a === 'take') return openTake({ sym: s.sym, kind: s.kind, side: s.side, entry: s.entry, stop: s.stop, t1: s.t1, t2: s.t2, sigKey: s.sigKey, timeStop: s.timeStop });
+    if (a === 'take') { s.took = Date.now(); LS.set('sigs', st.sigs); return openTake({ sym: s.sym, kind: s.kind, side: s.side, entry: s.entry, stop: s.stop, t1: s.t1, t2: s.t2, sigKey: s.sigKey, timeStop: s.timeStop }); }
     if (s.plan) showOpp({ dp: dpOf(s.sym), price: s.entry, plan: s.plan }, s.sym, true, s.kind);
   });
   /* ---- home card: what is happening + what to do, in plain words ---- */
@@ -3536,11 +3598,32 @@ RULES (strict):
       `<button class="qc${act ? ' hot' : ''}" data-q="sig">⚡ ${act ? act + ' active' : 'Signals'} ▸</button>`,
       tr ? `<button class="qc" data-q="trade">📌 ${tr.side} ${nmOf(tr.sym)} ▸</button>` : '', `<button class="qc" data-q="lv">📊 Levels & plan ▸</button>`];
     el.innerHTML = chips.join('');
+    renderTiles();
+  }
+  /* V17 information clusters: each its own tile with live numbers; tap → full detail window */
+  function renderTiles() {
+    let el = $('tiles'); if (!el) { const d = $('duoCard'); if (!d) return; el = document.createElement('div'); el.id = 'tiles'; el.className = 'tiles'; d.after(el);
+      el.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const ev = new MouseEvent('click', { bubbles: true }); const fake = document.createElement('button'); fake.dataset.q = b.dataset.q; $('qStrip').appendChild(fake); fake.dispatchEvent(ev); fake.remove(); }); }
+    const sym = st.sym, mk = st.mk[sym], dp = dpOf(sym), cp = curPrice(sym), px = cp && cp.price, ss = E.sessions(), on = ss.list.find(x => x.open), nx = st.news && st.news.next, m = st.macro, tr = st.myTrade;
+    const live = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3 && sigStatus(x)[1] === 'act');
+    const lv = mk && mk.map ? mk.map.levels : [], up = lv.filter(l => l.p > px + 1).sort((a, b) => a.p - b.p)[0], dn = lv.filter(l => l.p < px - 1).sort((a, b) => b.p - a.p)[0];
+    let trTxt = 'Koi khuli trade nahi', trCls = ''; if (tr && isNum(px)) { const u = (exitPx(tr, px) - tr.entry) * (tr.side === 'BUY' ? 1 : -1); trTxt = `${tr.side} @ ${fx(tr.entry, dp)} · ${u >= 0 ? '+' : '−'}$${fx(Math.abs(u), 2)}`; trCls = u >= 0 ? 'good' : 'bad'; }
+    const T_ = (q, ic, h, v, sub, cls) => `<button class="tile t-${q}" data-q="${q}"><small>${ic} ${h}</small><b class="${cls || ''}">${v}</b><span>${sub}</span></button>`;
+    el.innerHTML = [
+      T_('mk', '📡', 'MARKET', mk ? esc(REG[mk.ms.regime][0]) : '…', mk ? `15m ${mk.ms.d15 >= 0 ? '+' : ''}${fx(mk.ms.d15, 1)} · 1h ${mk.ms.d60 >= 0 ? '+' : ''}${fx(mk.ms.d60, 1)}` : '', mk ? (/UP|TEZI/.test(mk.ms.regime) ? 'good' : /DOWN|MANDI/.test(mk.ms.regime) ? 'bad' : '') : ''),
+      T_('sig', '⚡', 'SIGNALS', live.length ? `${live.length} VALID` : 'Koi nahi', live.length ? `${esc(live[0].kindTxt)} ${live[0].side} @ ${fx(live[0].entry, dp)}` : 'quality signal ka intezar', live.length ? (live[0].side === 'BUY' ? 'good' : 'bad') : ''),
+      T_('lv', '🧱', 'LEVELS', up ? fx(up.p, dp) : '—', `R ${up ? esc(up.n) : '—'} · S ${dn ? fx(dn.p, dp) + ' ' + esc(dn.n) : '—'}`),
+      T_('news', '📰', 'NEWS', nx ? pkt(nx.t) : 'Koi bari nahi', nx ? `${esc(nx.title.slice(0, 26))} · ${pktIn(nx.t)}` : 'aaj US ki bari news nahi'),
+      T_('sess', '🕐', 'SESSION', on ? esc(on.name.replace(/ \(.*\)/, '')) : 'Band', esc(ss.activity.slice(0, 40))),
+      T_('dollar', '💵', 'DOLLAR', m && m.dxy ? `${m.dxy.ch4Pct >= 0 ? '+' : ''}${fx(m.dxy.ch4Pct, 2)}%` : '…', m && m.verified ? (m.score > 0.25 ? 'gold ko sahara' : m.score < -0.25 ? 'gold par dabao' : 'neutral') : 'data aa raha', m && m.verified ? (m.score > 0.25 ? 'good' : m.score < -0.25 ? 'bad' : '') : ''),
+      tr ? T_('trade', '📌', 'MERI TRADE', trTxt, tr.advice ? esc(tr.advice.t.slice(0, 44)) : 'monitor on', trCls) : ''].join('');
   }
   $('qStrip').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q;
     if (q === 'sess') { const sn = sessNews({ minsToClose: 8 * 60 }); return openReader(null, `<div class="detail"><h3>🕐 Sessions (PKT)</h3>${sessionHTML(st.sym)}<h3>📰 Agle ghanton ki news</h3><p>${esc(sn).replace(/ \| /g, '<br>')}</p></div>`, '🕐 Sessions'); }
     if (q === 'news') return openNewsCenter();
-    if (q === 'sig') return $('sigCol').scrollIntoView({ behavior: 'smooth' });
+    if (q === 'sig') return openAllSignals();
+    if (q === 'mk') return openReader('mkPanel');
+    if (q === 'dollar') { const mp = $('macroBox') && $('macroBox').closest('.panel'); return mp ? openReader(mp.id) : null; }
     if (q === 'trade' && st.myTrade) return openDetail(st.myTrade.sym, { kind: 'trade' }, '📌 Meri trade — poori detail');
     if (q === 'lv') return openDetail(st.sym, null); });
   /* ---- dashboard designs: A cards · B tabs · C both metals ---- */
@@ -3712,7 +3795,7 @@ RULES (strict):
       `Tested (${S.period}, real COMEX 5-min data, ${S.n} trades, spread shamil): +$10 pehle ${fx(S.t10 * 100, 0)}% · +$15 pehle ${fx(S.t15 * 100, 0)}% (avg +${fx(S.avgR15, 2)}R). Har doosri trade stop bhi ho sakti hai — stop zaroor lagayein.`,
       riskLine(sym, z.sl)];
     if (nb) reasons.unshift(`⚠️ NEWS: ${nb} — 20 min ke andar, spike / spread ka khatra. Size kam ya skip.`);
-    const okZ = sigAdd({ key: 'Z:' + z.key, sigKey: 'Z:' + z.key, sym, kind: 'zone', pWin: S.t10, kindTxt: `⚡ SCALP @ ${z.level.k}`, side: z.side, entry, stop, t1, t2, validUntil: z.validUntil, timeStop: 90, plan: { title: `⚡ SCALP ${z.side} ${nm} — ${z.level.n}`, side: z.side, entry, stop, t1, t2, reasons, pWin: S.t10, rr: 10 * k / z.sl, ev: 0.06, sigKey: 'Z:' + z.key, timeStop: 90, badge: `✅ TESTED: ${fx(S.t10 * 100, 0)}% @ +$10 · ${fx(S.t15 * 100, 0)}% @ +$15`, good: true, trigger: `5-min rejection at ${fx(z.level.p, dp)}`, sub: `valid till ${pkt(z.validUntil)}` } });
+    const okZ = sigAdd({ key: 'Z:' + z.key, sigKey: 'Z:' + z.key, sym, kind: 'zone', pWin: S.t10, validMove: z.validMove, kindTxt: `⚡ SCALP @ ${z.level.k}`, side: z.side, entry, stop, t1, t2, validUntil: z.validUntil, timeStop: 90, plan: { title: `⚡ SCALP ${z.side} ${nm} — ${z.level.n}`, side: z.side, entry, stop, t1, t2, reasons, pWin: S.t10, rr: 10 * k / z.sl, ev: 0.06, sigKey: 'Z:' + z.key, timeStop: 90, badge: `✅ TESTED: ${fx(S.t10 * 100, 0)}% @ +$10 · ${fx(S.t15 * 100, 0)}% @ +$15`, good: true, trigger: `5-min rejection at ${fx(z.level.p, dp)}`, sub: `valid till ${pkt(z.validUntil)}` } });
     const tr = st.myTrade; // V11.2: an open trade never blocks a tested signal — it only adds a note
     if (tr) reasons.unshift(tr.sym === sym && tr.side !== z.side ? `⚠️ Aap ki ${tr.side} ${nmOf(tr.sym)} khuli hai aur ye signal ULTA hai — pehle us trade ko band karne ka sochein.` : `ℹ️ Aap ki ${tr.side} ${nmOf(tr.sym)} trade pehle se khuli hai — ye naya, alag mauqa hai. Dono ka kul risk dekh kar faisla karein (app ek waqt mein ek trade monitor karti hai).`);
     if (okZ) showOpp({ dp, price, plan: { validUntil: z.validUntil, zone: { lo: z.zoneLo, hi: z.zoneHi }, title: `⚡ SCALP ${z.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${z.level.n}`, trigger: `5-min rejection at ${fx(z.level.p, dp)}, trend ke saath`, sub: `Entry ${fx(entry, dp)} · SL ${usd(sym, z.sl)} · T1 +${usd(sym, 10 * k)} · T2 +${usd(sym, 15 * k)} · +$8 par stop entry · valid till ${pkt(z.validUntil)}`, badge: `✅ TESTED: ${fx(S.t10 * 100, 0)}% @ +$10 · ${fx(S.t15 * 100, 0)}% @ +$15`, good: true, side: z.side, entry, stop, t1, t2, reasons, pWin: S.t10, rr: 10 * k / z.sl, ev: 0.06, sigKey: 'Z:' + z.key, timeStop: 90 } }, sym, false, 'zone');
@@ -4010,7 +4093,11 @@ RULES (strict):
       ['stale', 20000, () => { if (st.data && st.data.provider === 'binance' && Date.now() - (st.lastAnalysis || 0) > 30e3) load(); }],
       ['nstatus', 30000, nativeStatus], ['otherpx', 5000, otherPx], ['calib', 60000, calibWatch], ['lag', 1000, lagCheck], ['health', 60000, healthCheck]];
     const due = { other: Date.now() - 35e3, macro: Date.now() - 4 * 60e3 + 3000, newsfeed: Date.now(), spot: Date.now(), full: Date.now() };
-    function tick() { const now = Date.now(); for (const [k, ms, fn] of JOBS) { if (now - (due[k] || 0) >= ms - 250) { due[k] = now; try { fn(); } catch (e) { console.warn(k, e); } } } }
+    /* V17: if JS was frozen (app closed / phone asleep) or the live price stopped, reconnect at once — no manual ⟳ needed */
+    function fresh(now) { const gap = now - (st.lastTickRun || now); st.lastTickRun = now;
+      const stale = st.data && st.data.provider === 'binance' && D.spotMarketOpen() && now - (st.data.priceTime || now) > 25e3;
+      if ((gap > 15e3 || stale) && now - (st.lastRecon || 0) > 20e3) { st.lastRecon = now; try { closeStream(); } catch { } load(); pollSpot(); if (gap > 5 * 60e3) refreshNews(); } }
+    function tick() { const now = Date.now(); fresh(now); for (const [k, ms, fn] of JOBS) { if (now - (due[k] || 0) >= ms - 250) { due[k] = now; try { fn(); } catch (e) { console.warn(k, e); } } } }
     window.__mgPulse = tick; setInterval(tick, 1000);
     window.__mgOpenNote = (title) => { const it = st.inbox.find(x => x.title === title) || st.inbox[0]; if (!it) return; it.read = true; LS.set('inbox', st.inbox); renderInboxBadge();
       openReader(null, `<div class="detail"><p class="muted">${pkt(it.t)} · ${it.sym ? MN(it.sym) : ''}</p><h3>${esc(it.title)}</h3><p style="white-space:pre-line">${esc(it.body)}</p><hr>${detailHTML(it.sym || st.sym, st.myTrade && st.myTrade.sym === it.sym ? { kind: 'trade' } : null)}</div>`, '🔔 Alert'); };
