@@ -483,9 +483,11 @@
      Gold, 6 months: 32 trades, 62% hit target first, +0.26R average after spread (both halves of the period positive).
      Silver with the same rules: 26 trades, 50%, −0.05R → silver is shown for information only (no popup).
      Without the confirmation candle gold was 51 trades / 59% / +0.15R. Trend, dollar, session and round-number filters did not improve it. */
-  const Q_STATS = { // measured on 6 months of real COMEX 1-hour candles, spread included, stop = target = 1.5 ATR
+  /* V15 (9 Dec 2026) re-test with the app engine replayed on 6 months of COMEX 1h candles: the old TP1 (1R = 1.5 ATR ≈ $27) needed ~5–9 h and hit 58–62%.
+     A nearer TP1 at 0.75R (≈ $20) hits 71–72% with a median of 3–4 h and the same average R; TP2 = 1.5R; hold max 12 h. Pattern & confirmed use this; 'failed' keeps 1R. */
+  const Q_STATS = { // measured on 6 months of real COMEX 1-hour candles, spread included, stop = 1.5 ATR
     PIN: {
-      XAU: { pattern: { n: 51, win: 0.59, avgR: 0.15 }, confirmed: { n: 32, win: 0.63, avgR: 0.24 }, failed: { n: 19, win: 0.68, avgR: 0.27 }, failedHold: { n: 19, win: 0.42, avgR: -0.13 }, period: '6 months' },
+      XAU: { pattern: { n: 45, win: 0.71, avgR: 0.22, medH: 4 }, confirmed: { n: 29, win: 0.72, avgR: 0.27, medH: 3 }, failed: { n: 19, win: 0.68, avgR: 0.27 }, failedHold: { n: 19, win: 0.42, avgR: -0.13 }, period: '6 months' },
       XAG: { pattern: { n: 56, win: 0.55, avgR: 0.04 }, confirmed: { n: 26, win: 0.50, avgR: -0.05 }, failed: { n: 30, win: 0.67, avgR: 0.25 }, failedHold: { n: 30, win: 0.43, avgR: -0.23 }, period: '6 months' }
     }
   };
@@ -538,7 +540,7 @@
       const d = pp.d, ok = (C[i] - C[i - 1]) * d > 0, a = pp.a, e = C[i];
       const confText = ok ? `Next 1h candle closed ${d > 0 ? 'higher' : 'lower'} (${fx(C[i - 1])} → ${fx(C[i])}) — CONFIRMED` : `Next 1h candle closed ${d > 0 ? 'lower' : 'higher'} (${fx(C[i - 1])} → ${fx(C[i])}) — confirmation failed → price pulled back (better entry)`;
       res.signals.push({ id: 'PIN', key: `${sym}:${B[i - 1].t}`, stage: ok ? 'CONFIRMED' : 'FAILED', sym, side: d > 0 ? 'BUY' : 'SELL', dir: d, name: d > 0 ? 'Hammer at 24-hour low' : 'Shooting star at 24-hour high', pinT: B[i - 1].t, barT: B[i].t,
-        entry: e, stop: e - d * 1.5 * a, t1: e + d * 1.5 * a, t2: e + d * 2.5 * a, rr: 1, atr: a, holdH: 24, validUntil: B[i].t + 3600e3 + 2 * 3600e3, validMove: 0.5 * a,
+        entry: e, stop: e - d * 1.5 * a, t1: e + d * (ok ? 1.125 : 1.5) * a, t2: e + d * (ok ? 2.25 : 2.5) * a, rr: ok ? 0.75 : 1, atr: a, holdH: ok ? 12 : 24, validUntil: B[i].t + 3600e3 + 2 * 3600e3, validMove: 0.5 * a,
         checks: checks(pp, ok, confText), stats: mkS(ok ? 'confirmed' : 'failed') });
     }
     // STAGE 1 — pattern on the candle that just closed: signal now, confirmation pending
@@ -546,7 +548,7 @@
     if (pn) {
       const d = pn.d, a = pn.a, e = C[i];
       res.signals.push({ id: 'PIN', key: `${sym}:${B[i].t}`, stage: 'PATTERN', sym, side: d > 0 ? 'BUY' : 'SELL', dir: d, name: d > 0 ? 'Hammer at 24-hour low' : 'Shooting star at 24-hour high', pinT: B[i].t, barT: B[i].t, confirmAt: B[i].t + 2 * 3600e3,
-        entry: e, stop: e - d * 1.5 * a, t1: e + d * 1.5 * a, t2: e + d * 2.5 * a, rr: 1, atr: a, holdH: 24, validUntil: B[i].t + 2 * 3600e3, validMove: 0.5 * a,
+        entry: e, stop: e - d * 1.5 * a, t1: e + d * 1.125 * a, t2: e + d * 2.25 * a, rr: 0.75, atr: a, holdH: 12, validUntil: B[i].t + 2 * 3600e3, validMove: 0.5 * a,
         checks: checks(pn, null, `Confirmation pending — next 1h candle (closes ${new Date(B[i].t + 2 * 3600e3).toISOString().slice(11, 16)} UTC) must close ${d > 0 ? 'higher' : 'lower'}`), stats: mkS('pattern') });
       res.watch = res.signals[res.signals.length - 1];
     }

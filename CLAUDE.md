@@ -22,7 +22,7 @@ Read this first. It replaces re-explaining the project in every new chat.
 - V13: Export/Share go through `MGAndroid.saveFile/shareFile` (WebView can't download blob: links) → Downloads/MetalGuardian/.
 - V13: robot logs every ★ quality signal and replays the ⚡ zone rule on every 5m candle since its last run → branch **`signal-log`** (`signals.json` + `README.md` table), judged with the same rules as `track.js`. Read it for reviews: `git fetch origin signal-log`.
 - V13: signing key from Secrets `MG_KEYSTORE_B64` + `MG_KEY_PASS` (fallback: old repo key until set; switching key needs one uninstall). Pages publishes only `_site` (index, sw, manifest, icons, data/).
-- `index.html` (repo root) = **built single file — never edit by hand**. Build: `python3 src/build.py`, then bump `mg5-shell-vNN` in `sw.js` (currently **v35**).
+- `index.html` (repo root) = **built single file — never edit by hand**. Build: `python3 src/build.py`, then bump `mg5-shell-vNN` in `sw.js` (currently **v36**).
 - `robot.js` = `cat src/js/indicators.js src/js/engine.js src/robot/main.js` (robot only needs the engine; rebuild only if engine/robot changes).
 - `android/` Kotlin: `MainActivity` (shows the shared WebView, back button, file chooser, 🎤 voice, notification tap → opens alert), `MonitorService` (foreground service, wake lock, calls `window.__mgPulse()` every 5 s), `WebHolder` (single WebView, pinch zoom), `Bridge` (`window.MGAndroid`: notify(level,title,body,tag), status, keepScreen, voice), `Notifier` (channels: loud = insistent until app opened + full-screen `AlertActivity` on lock screen; alert = heads-up once; soft), `BootReceiver`. Signing key `android/app/mg-release.jks` (pass in build.gradle.kts) so updates install over the old app.
 - `research/` backtest scripts (zone scalp). Price data is not in the repo — get it with the "Get data for review" workflow or Yahoo/Binance.
@@ -48,6 +48,15 @@ Read this first. It replaces re-explaining the project in every new chat.
 - ⚡ Zone scalp: new LATE filter (close > $25 beyond 2h low/high in trade direction → info only), entry zone shown, validity 15 min / $3, BE rule at +$8. Re-test 49 days: 60 trades, 52% @+$10, 47% @+$15 (+0.26R).
 - Old 1m scalp popups stay OFF (live record 30% win, −6.6R).
 - Research scripts for this: /research is not updated; logic is in the engine comments.
+
+## V15 (9 Dec 2026) — part 1 of his 17-point list
+- ONE SIGNAL: `sigAdd` returns false when an opposite active signal has higher tested pWin (+0.03 margin) → no popup, row marked "Rad"; stronger new one marks the old "Badal diya". Popup sub-line `sigMeta`: type (⚡ SCALP / 🚀 BIG MOVE / ⭐ LONG), entry validity countdown, trade duration, live accuracy (T.stats(kind)).
+- Untested swing/1m-scalp models no longer recorded (T.record removed) or popped.
+- ⭐ LONG (pin bar pattern/confirmed): TP1 0.75R (≈$20, 71–72%, median 3–4 h), TP2 1.5R, hold 12 h (replayed 6 months 1h). Failed stage keeps 1R.
+- Big-move signals are LIMIT: list status waits for fill; "Waqt khatam" only after hold time.
+- Trade monitor: gold always 1 oz/lot (`ozOf`), SELL P/L at ask (`exitPx` = price + calibrated spread). MT5 screenshot TP → TP1 (was TP2), fields highlighted to confirm.
+- AI: only last 5 messages + note that old answers are stale, `openTrade.status` PROFIT/LOSS, rules 8–9 (short, live data only), 1500 tokens, `localAnswer()` fallback when AI busy.
+- Still to do (part 2): news popup/button + analysts view (robot web summary 2–3×/day), session brief, MT5-style chart, macro drivers "unavailable", market summary, dashboard redesign. Tested idea pending: slow move $15/30 min (65%, +0.22R).
 
 ## UI now (V12.x, design "C")
 Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) · live strip (🔴 session ▸, 📰 news ▸, ⚡ signals ▸, 📌 trade ▸, 📊 levels ▸) · gold & silver mini cards · "👉 Abhi kya karein" · Signals (last 4, Open/Summary/I took it/Off) · collapsed detail panels. Tap any box → full-screen reader with large text + "See more"; phone Back closes. Trade card: PKR P/L (oz per lot: gold 1, silver default 10 — **he must confirm**), progress to TP, live notes, 📷 MT5 screenshot (AI reads entry/SL/TP + calibrates PMEX). AI analyst: Gemini or Claude key on the phone, 6-part answers, avatars, 🎤 voice. App health: storage pruning, lag/memory watch, idle auto-refresh.

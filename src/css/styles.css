@@ -268,3 +268,5 @@ body.dash-C #hmVerdict,body.dash-C .hm-grid .hb-sm{display:none}body.dash-C .hom
 .rd-body{-webkit-overflow-scrolling:touch}
 .duo-m,.tradebar.on,.sigrow,.home{cursor:zoom-in}
 .hm-grid p b,.hm-grid .wide b{display:inline;font-size:inherit;margin:0}
+#oppSub{white-space:pre-line}
+.chk{outline:2px solid #f5c84b!important;background:rgba(245,200,75,.08)!important}

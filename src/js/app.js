@@ -145,12 +145,12 @@
     const silent = !st.firstRun[st.sym]; st.firstRun[st.sym] = true;
     const fresh = an.events.filter(e => Date.now() - e.t < 2.2 * (TF_MS[e.tf] || 15 * 60e3));
     handleEvents(fresh.concat(newsEvents()), silent);
-    try { T.record(an, 'live'); T.evaluate(st.sym, sd.bars['5m']); } catch (e) { console.warn(e); }
+    // V15: untested composite 'swing' signals are no longer recorded or shown (live 27% win)
     if (!silent) runQuality(st.sym, sd.bars, sd.price); else setTimeout(() => runQuality(st.sym, sd.bars, sd.price), 0);
     runNarrator(st.sym, sd.bars, sd.price);
     if (st.scalp || st.view === 'scalp') {
       try { st.sc = E.analyzeScalp({ sym: st.sym, bars: sd.bars, price: sd.price, book: sd.book, news: st.news, marketOpen: D.spotMarketOpen() });
-        if (st.sc.ok) { st.sc.dp = an.dp; T.record(st.sc, 'live', 'scalp'); T.evaluate(st.sym, sd.bars['1m'], 'scalp'); if (!silent && st.scalp) checkScalpOpp(st.sc); } } catch (e) { console.warn(e); }
+        if (st.sc.ok) { st.sc.dp = an.dp; /* V15: old 1-min scalp model not recorded/popped (live 30% win) */ } } catch (e) { console.warn(e); }
     }
     renderAll();
     if (!silent) checkOpportunity(an, st.sym);
@@ -280,7 +280,7 @@
     $('oppMetal').textContent = sym === 'XAU' ? 'GOLD' : 'SILVER'; $('oppMetal').className = 'mtag m-' + sym; $('oppSide').textContent = p.side === 'BUY' ? '▲ BUY' : '▼ SELL'; $('oppSide').className = 'oppside ' + (p.side === 'BUY' ? 'buy' : 'sell');
     { const mk = st.mk[sym], d = p.side === 'BUY' ? 1 : -1; $('oppNext').innerHTML = mk ? `🕐 <b>Agla 1 ghanta:</b> ${fx(mk.ms.exp1h.lo, dp)} – ${fx(mk.ms.exp1h.hi, dp)} · rujhaan ${mk.ms.trend > 0 ? '<b class="good">UPAR</b>' : '<b class="bad">NEECHE</b>'}${mk.ms.trend === d ? ' — signal rujhaan ke saath ✅' : ' — signal rujhaan ke khilaf ⚠️'}` : ''; }
     if (/^(quality|zone|big)$/.test(kind)) { $('oppTitle').textContent = p.title; } else $('oppTitle').textContent = `${kind === 'scalp' ? '⚡ SCALP ' : ''}${p.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${fx(p.pWin * 100, 0)}% model estimate (unproven)`;
-    if (/^(quality|zone|big)$/.test(kind)) $('oppSub').textContent = `${p.trigger} · ${p.sub}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`; else $('oppSub').textContent = `${p.trigger} · R:R ${fx(p.rr, 2)} · edge ${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R${p.timeStop ? ` · time-stop ${p.timeStop} min` : ''}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`;
+    if (/^(quality|zone|big)$/.test(kind)) $('oppSub').textContent = `${sigMeta(kind, p)}\n${p.trigger} · ${p.sub}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`; else $('oppSub').textContent = `${p.trigger} · R:R ${fx(p.rr, 2)} · edge ${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R${p.timeStop ? ` · time-stop ${p.timeStop} min` : ''}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`;
     { const pmx = st.pmMode && activeOffset(sym) ? 'PMEX qeemat' : 'Binance qeemat ⚠️', d = p.side === 'BUY' ? 1 : -1, dist = v => isNum(v) && isNum(p.entry) ? `${Math.abs(v - p.entry) >= 0 ? (sym === 'XAU' ? '$' + fx(Math.abs(v - p.entry), 1) : fx(Math.abs(v - p.entry) * 100, 0) + '¢') : ''}` : '';
       $('oppLv').innerHTML = `<div class="e"><small>${p.limit ? 'LIMIT entry' : 'Entry'} · ${pmx}</small><b>${fx(p.entry, dp)}</b>${p.zone ? `<em>zone ${fx(p.zone.lo, dp)}–${fx(p.zone.hi, dp)}</em>` : ''}${pm(p.entry)}</div><div class="sl"><small>Stop-loss</small><b>${fx(p.stop, dp)}</b><em>${dist(p.stop)} risk</em></div><div class="tp"><small>${isNum(p.t2) ? 'TP1 (50% band)' : 'TP (poora band)'}</small><b>${fx(p.t1, dp)}</b><em>+${dist(p.t1)}</em></div>${isNum(p.t2) ? `<div class="tp"><small>TP2 (baqi)</small><b>${fx(p.t2, dp)}</b><em>+${dist(p.t2)}</em></div>` : ''}${p.validUntil || /valid till/.test(p.sub || '') ? '' : ''}`; }
     const pr = /^(quality|zone|big)$/.test(kind) ? { ok: !!p.good, label: p.badge || 'TESTED SETUP', text: '' } : proofOf(kind === 'scalp' ? 'scalp' : 'swing'); $('oppProof').textContent = pr.label; $('oppProof').className = 'unproven' + (pr.ok ? ' ok' : '');
@@ -372,7 +372,7 @@
     return; // V14: gold only — silver removed
     const other = st.sym === 'XAU' ? 'XAG' : 'XAU';
     try { const d0 = await D.binance.load(other); computeAutoOffset(other, d0.bars['5m']); const oo = st.pmMode ? activeOffset(other) : null, d = shifted(d0, oo ? oo.off : 0); const an = E.analyze({ sym: other, bars: d.bars, price: d.price, book: d.book, oi: d.oi, takerRatio: d.takerRatio, news: st.news, macro: M.summarize(other, d0.bars['5m']), marketOpen: D.spotMarketOpen(), source: d.source }, st.snaps[other]);
-      try { T.record(an, 'scan'); T.evaluate(other, d.bars['5m']); } catch { }
+
       st.snaps[other].push({ time: Date.now(), composite: an.composite }); while (st.snaps[other].length && Date.now() - st.snaps[other][0].time > 40 * 60e3) st.snaps[other].shift();
       st.other = { sym: other, price: d.price, an, t: Date.now() }; runQuality(other, d.bars, d.price); runNarrator(other, d.bars, d.price);
       checkOpportunity(an, other); } catch (e) { }
@@ -639,6 +639,7 @@
   /* ---------- I took this trade (BUY or SELL) ---------- */
   function defaultLevels(sym, side, entry) { const q = st.q[sym], a = (q && q.atr) || (st.dp[sym] && st.dp[sym].atr1h) || (sym === 'XAU' ? 15 : 0.4), d = side === 'BUY' ? 1 : -1; return { stop: entry - d * 1.5 * a, t1: entry + d * 1.5 * a, t2: entry + d * 2.5 * a, a }; }
   function openTake(pre) {
+    for (const id of ['tkEntry', 'tkStop', 'tkT1']) { const el = document.getElementById(id); if (el) el.classList.remove('chk'); }
     const p = pre || {}, sym = p.sym || st.sym, dp = dpOf(sym), cur = curPrice(sym), side = p.side || 'BUY';
     $('takeTitle').textContent = p.kind === 'zone' ? `${side} ${nmOf(sym)} — from ⚡ zone scalp` : p.kind === 'quality' ? `${side} ${nmOf(sym)} — from ★ signal` : `${side} ${nmOf(sym)} — my own trade`;
     $('tkSym').value = sym; $('tkSide').value = side;
@@ -671,7 +672,7 @@
     if (t1 > 0 && (t1 - entry) * dir <= 0) return toast(`${side}: target 1 must be ${dir > 0 ? 'ABOVE' : 'BELOW'} the entry.`);
     if (t2 > 0 && (t2 - (t1 || entry)) * dir <= 0) return toast(`${side}: target 2 must be beyond target 1.`);
     const pre = st.takePre || {}, kind = $('take').dataset.kind, k = st.keepTrade;
-    st.myTrade = { id: Date.now().toString(36), sym, side, entry, stop, origStop: stop, t1: t1 > 0 ? t1 : null, t2: t2 > 0 ? t2 : null, lots: +$('tkLots').value || 1, oz: +$('tkOz').value || ozDef(sym), kind, holdH: kind === 'quality' ? 24 : null, timeStop: kind === 'scalp' ? pre.timeStop || 30 : kind === 'zone' ? 90 : null, t: Date.now(), pmex: !!(st.pmMode && st.offNow),
+    st.myTrade = { id: Date.now().toString(36), sym, side, entry, stop, origStop: stop, t1: t1 > 0 ? t1 : null, t2: t2 > 0 ? t2 : null, lots: +$('tkLots').value || 1, oz: sym === 'XAU' ? 1 : (+$('tkOz').value || ozDef(sym)), kind, holdH: kind === 'quality' ? 24 : null, timeStop: kind === 'scalp' ? pre.timeStop || 30 : kind === 'zone' ? 90 : null, t: Date.now(), pmex: !!(st.pmMode && st.offNow),
       signal: pre.side ? { side: pre.side, entry: pre.entry, stop: pre.stop, t1: pre.t1, pWin: pre.pWin } : null, sigKey: pre.sigKey || null, fired: {}, peakR: 0, worstR: 0, notes: [] };
     if (k) { const tr = st.myTrade; tr.id = k.id; tr.t = k.t; tr.notes = k.notes; tr.peakR = k.peakR; tr.worstR = k.worstR; tr.signal = k.signal; tr.kind = k.kind; tr.holdH = k.holdH; tr.origStop = k.origStop || k.stop; tr.fired = { ...k.fired }; tr.sigKey = k.sigKey; tr.sigFailed = k.sigFailed; st.keepTrade = null; tradeNote('EDIT', `Edited: SL ${fx(stop, dpOf(sym))}${t1 ? ', TP1 ' + fx(t1, dpOf(sym)) : ''}${t2 ? ', TP2 ' + fx(t2, dpOf(sym)) : ''}`); }
     LS.set('mytrade', st.myTrade); $('take').classList.remove('show'); alarmStop(); $('opp').classList.remove('show');
@@ -757,7 +758,7 @@
   function renderTradeBar() {
     const tr = st.myTrade, bar = $('tbar'); if (!tr) { bar.className = 'tradebar'; return; }
     const dp = dpOf(tr.sym), dir = tr.side === 'BUY' ? 1 : -1, cp0 = curPrice(tr.sym), cp = cp0 && isNum(cp0.price) && Math.abs(cp0.price / tr.entry - 1) <= 0.15 ? cp0 : null, r = tr.lastR, px = cp ? cp.price : tr.lastPx, a = acct();
-    const mins = Math.round((Date.now() - tr.t) / 60e3), usdv = isNum(px) ? (px - tr.entry) * dir : NaN, oz = tr.oz || ozDef(tr.sym), lots = tr.lots || 1, pkr = usdv * oz * lots * a.fx;
+    const mins = Math.round((Date.now() - tr.t) / 60e3), usdv = isNum(px) ? (exitPx(tr, px) - tr.entry) * dir : NaN, oz = ozOf(tr), lots = tr.lots || 1, pkr = usdv * oz * lots * a.fx;
     const unit = tr.sym === 'XAU' ? 1 : 0.01, uname = tr.sym === 'XAU' ? 'points ($)' : 'cents', P = v => fx(v / unit, tr.sym === 'XAU' ? 1 : 0);
     $('tbKick').textContent = `MERI ${tr.side} TRADE · LIVE MONITORING${st.pmMode && activeOffset(tr.sym) ? ' · PMEX qeemat' : ' · ⚠ Binance qeemat'}${cp && !cp.live ? ` · ⚠ qeemat ${Math.round((cp.age || 0) / 60e3)} min purani` : ''}`;
     $('tbHead').innerHTML = `<span class="mtag m-${tr.sym}">${MN(tr.sym)}</span> <span class="${dir > 0 ? 'good' : 'bad'}">${dir > 0 ? '▲ BUY' : '▼ SELL'}</span> @ ${fx(tr.entry, dp)} → abhi <b>${fx(px, dp)}</b>`;
@@ -851,8 +852,8 @@
     if (prev && prev.stage === s.stage) return;
     map[s.key] = { stage: s.stage, t: Date.now(), side: s.side, sym }; const ks = Object.keys(map); if (ks.length > 200) delete map[ks[0]]; LS.set('qsig', map); setTimeout(renderQuality, 0);
     if (Date.now() > s.validUntil) return; // found too late (app was closed) — the robot covers these
-    const d = s.dir, entry = priceNow, sl = entry - d * 1.5 * s.atr, t1 = entry + d * 1.5 * s.atr, t2 = entry + d * 2.5 * s.atr, sg = STAGE[s.stage], stt = s.stats;
-    T.add({ id: `${s.key}:${s.stage}`, kind: 'quality', setup: 'PIN-' + s.stage, sym, side: s.side, t: Date.now(), price: priceNow, entry, stop: sl, t1, t2, rr: 1, pWin: stt.win, source: 'live', ctx: sigCtx(sym) });
+    const d = s.dir, entry = priceNow, near = s.stage !== 'FAILED', sl = entry - d * 1.5 * s.atr, t1 = entry + d * (near ? 1.125 : 1.5) * s.atr, t2 = entry + d * (near ? 2.25 : 2.5) * s.atr, sg = STAGE[s.stage], stt = s.stats;
+    T.add({ id: `${s.key}:${s.stage}`, kind: 'quality', setup: 'PIN-' + s.stage, sym, side: s.side, t: Date.now(), price: priceNow, entry, stop: sl, t1, t2, rr: near ? 0.75 : 1, pWin: stt.win, source: 'live', ctx: sigCtx(sym) });
     dayEvent(s.stage === 'PATTERN' ? 'SIGNAL' : 'UPDATE', sym, s.side, `${s.side} ${nm} · ${sg.short} · ${rate(stt)} · entry ${fx(entry, dp)} SL ${fx(sl, dp)} TP1 ${fx(t1, dp)}`, `Q:${s.key}:${s.stage}`);
     // the user is already in THIS signal → update the trade instead of a new popup
     if (tr && tr.sigKey === s.key) {
@@ -867,12 +868,12 @@
     if (Math.abs(priceNow - s.entry) > s.validMove) warn.push(`⚠️ Price already moved ${fx(Math.abs(priceNow - s.entry), dp)} from the candle close — entry is worse than tested`);
     if (tr) warn.push(`ℹ️ You already have a ${tr.side} ${nmOf(tr.sym)} trade open`);
     const S = E.Q_STATS.PIN[sym], ladder = `Success ladder: pattern ${rate(S.pattern)} → confirmed ${rate(S.confirmed)} · pullback after failed confirmation ${rate(S.failed)}`;
-    const why = [...checks, ...warn, `💰 ${riskLine(sym, 1.5 * s.atr)}`, `📋 Plan: TP1 → close 50% + stop to entry · rest to TP2 · close all after ${s.holdH} h`, `📊 THIS STAGE: ${rate(stt)} hit TP1 before stop, avg ${stt.avgR >= 0 ? '+' : ''}${fx(stt.avgR, 2)}R (${stt.period}). ${ladder}. Not a guarantee.`];
+    const why = [...checks, ...warn, `💰 ${riskLine(sym, 1.5 * s.atr)}`, `📋 Plan: TP1 (~$${fx(Math.abs(t1 - entry), 0)}) → 50% band + stop entry par · baqi TP2 · ${s.holdH} ghante baad sab band.${stt.medH ? ` Test mein TP1 aam tor par ~${stt.medH} ghante mein aaya.` : ''}`, `📊 THIS STAGE: ${rate(stt)} hit TP1 before stop, avg ${stt.avgR >= 0 ? '+' : ''}${fx(stt.avgR, 2)}R (${stt.period}). ${ladder}. Not a guarantee.`];
     const verified = s.checks.filter(c => c.req && c.ok === true).length + (nb ? 0 : 1);
-    const plan = { side: s.side, entry, stop: sl, t1, t2, rr: 1, pWin: stt.win, ev: stt.avgR, holdH: s.holdH, reasons: why, sigKey: s.key, badge: `${sg.badge} · ${rate(stt)}`, good: stt.avgR > 0.1,
+    const plan = { side: s.side, entry, stop: sl, t1, t2, rr: near ? 0.75 : 1, pWin: stt.win, validUntil: s.validUntil, ev: stt.avgR, holdH: s.holdH, reasons: why, sigKey: s.key, badge: `${sg.badge} · ${rate(stt)}`, good: stt.avgR > 0.1,
       trigger: s.stage === 'PATTERN' ? `Confirmation at ${pkt(s.confirmAt)} PKT — the popup updates then` : `Valid until ${pkt(s.validUntil)} PKT`, title: `★ ${s.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${s.name}`, sub: `Verified ${verified}/4 · enter within ±${fx(s.validMove, dp)} of ${fx(s.entry, dp)} · hold max ${s.holdH} h` };
-    sigAdd({ key: 'Q:' + s.key, sigKey: s.key, sym, kind: 'quality', kindTxt: `★ ${sg.short}`, side: s.side, entry, stop: sl, t1, t2, validUntil: s.validUntil, plan: { ...plan } });
-    if (!st.qOn || sigOff('Q:' + s.key)) return;
+    const okQ = sigAdd({ key: 'Q:' + s.key, sigKey: s.key, sym, kind: 'quality', kindTxt: `⭐ LONG · ${sg.short}`, side: s.side, entry, stop: sl, t1, t2, validUntil: s.validUntil, holdH: s.holdH, pWin: stt.win, plan: { ...plan } });
+    if (!okQ || !st.qOn || sigOff('Q:' + s.key)) return;
     showOpp({ dp, price: priceNow, plan, composite: null, confidence: null }, sym, false, 'quality');
   }
   function renderQuality() {
@@ -922,7 +923,9 @@ RULES (strict):
 4. Risk rules you must defend: max ~1% of account per trade, never move a stop further away, never average down a losing trade, book 50% at TP1 and move stop to entry, avoid entries ±30 min around big US news.
 5. For an open trade give ONE clear action now (HOLD / MOVE STOP / BOOK PARTIAL / CLOSE) with the price level, and when to re-check.
 6. If the user wants to break the risk rules, explain the risk plainly but respect that the decision is theirs.
-7. If an image (e.g. MT5 screenshot) is attached, read the visible numbers carefully and say if anything is unclear.`;
+7. If an image (e.g. MT5 screenshot) is attached, read the visible numbers carefully and say if anything is unclear.
+8. EARLIER MESSAGES ARE OLD. Prices, trades and sessions in earlier answers may be hours old and WRONG now. The user's open trade is ONLY LIVE DATA.openTrade (if it is missing, there is no open trade). Session = LIVE DATA.session exactly. Profit/loss = LIVE DATA.openTrade.status — never say "profit" when it says LOSS.
+9. Be fast and short: first line = direct answer/action (1–2 lines). Then max ~200 words in short bullets. Long 6-part analysis only when the user asks for "detail".`;
   function aiContext() {
     const sym = st.sym, ctx = { timePKT: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), session: E.sessions().activity, viewing: sym, priceMode: st.offNow ? 'PMEX (MT5 SELL price, estimated from Binance + offset)' : 'Binance perpetual' };
     for (const s of ['XAU']) {
@@ -933,10 +936,10 @@ RULES (strict):
     }
     const an = st.an; if (an) ctx.indicatorEngine = { note: 'descriptive only — no proven edge', composite: +an.composite.toFixed(2), confidence: +an.confidence.toFixed(2), regime: an.regime, perTF: Object.fromEntries(Object.entries(an.per || {}).map(([k, v]) => [k, +v.score.toFixed(2)])), buyPct2h: an.flow && an.flow.buyPct, recentEvents: (an.events || []).slice(-5).map(e => `${pkt(e.t)} ${e.text}`) };
     const n = st.news; if (n) ctx.news = { lock: n.lock && n.lock.active ? n.lock.title : null, next: n.next && { title: n.next.title, timePKT: pkt(n.next.t), inMin: Math.round((n.next.t - Date.now()) / 60e3) }, todayHighImpactUS: todayEvents().map(e => `${pkt(e.t)} ${e.title}`), headlines: (N.state.headlines || []).slice(0, 8).map(x => `${pkt(x.t)} ${x.title}`) };
-    const tr = st.myTrade; if (tr) ctx.openTrade = { side: tr.side, metal: tr.sym, entry: tr.entry, stop: tr.effStop ?? tr.stop, originalStop: tr.origStop, tp1: tr.t1, tp2: tr.t2, lots: tr.lots, openedPKT: pkt(tr.t), minutesOpen: Math.round((Date.now() - tr.t) / 60e3), nowR: tr.lastR, bestR: tr.peakR, worstR: tr.worstR, tp1Hit: !!tr.fired.t1, confirmationFailed: !!tr.sigFailed, appAdvice: tr.advice && tr.advice.t, lastAlerts: tr.notes.slice(-5).map(x => `${pkt(x.t)} ${x.text}`) };
+    const tr = st.myTrade; if (tr) { const cpx = (curPrice(tr.sym) || {}).price, ex = exitPx(tr, cpx), u = isNum(ex) ? (ex - tr.entry) * (tr.side === 'BUY' ? 1 : -1) : null; ctx.openTrade = { status: isNum(u) ? `${u >= 0 ? 'PROFIT' : 'LOSS'} of $${Math.abs(u).toFixed(2)} per oz ≈ PKR ${Math.round(Math.abs(u) * ozOf(tr) * (tr.lots || 1) * acct().fx)} (${u >= 0 ? 'in profit' : 'in LOSS'})` : 'price unknown', closePriceNow: ex, side: tr.side, metal: tr.sym, entry: tr.entry, stop: tr.effStop ?? tr.stop, originalStop: tr.origStop, tp1: tr.t1, tp2: tr.t2, lots: tr.lots, openedPKT: pkt(tr.t), minutesOpen: Math.round((Date.now() - tr.t) / 60e3), nowR: tr.lastR, bestR: tr.peakR, worstR: tr.worstR, tp1Hit: !!tr.fired.t1, confirmationFailed: !!tr.sigFailed, appAdvice: tr.advice && tr.advice.t, lastAlerts: tr.notes.slice(-5).map(x => `${pkt(x.t)} ${x.text}`) }; } else ctx.openTrade = null;
     const ds = dayStats(); ctx.today = { trades: ds.trades, losses: ds.losses, resultR: ds.R, log: dayState().events.slice(-10).map(e => `${pkt(e.t)} ${e.text}`) };
     ctx.account = { sizePKR: ds.a.pkr || 'not set', riskPct: ds.a.risk, usdPkr: ds.a.fx };
-    ctx.recentClosedTrades = LS.get('mytrades', []).slice(-8).map(t => ({ side: t.side, metal: t.sym, entry: t.entry, exit: t.exit, R: t.resultR, date: new Date(t.t + PKO).toISOString().slice(0, 16) }));
+    ctx.recentClosedTrades_NOT_OPEN = LS.get('mytrades', []).slice(-5).map(t => ({ side: t.side, metal: t.sym, entry: t.entry, exit: t.exit, R: t.resultR, date: new Date(t.t + PKO).toISOString().slice(0, 16) }));
     return JSON.stringify(ctx, (k, v) => typeof v === 'number' ? +v.toFixed(4) : v);
   }
   const ai = { hist: LS.get('aiHist', []), busy: false, img: null };
@@ -948,12 +951,12 @@ RULES (strict):
     if (prov === 'claude') {
       model = model || 'claude-sonnet-5-5';
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model, max_tokens: 3000, system: sys, messages: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.img ? [{ type: 'image', source: { type: 'base64', media_type: m.img.type, data: m.img.data } }, { type: 'text', text: m.text || 'Is screenshot ko dekh kar batayein.' }] : m.text })) }) });
+        body: JSON.stringify({ model, max_tokens: 1500, system: sys, messages: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.img ? [{ type: 'image', source: { type: 'base64', media_type: m.img.type, data: m.img.data } }, { type: 'text', text: m.text || 'Is screenshot ko dekh kar batayein.' }] : m.text })) }) });
       const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || 'Claude error ' + r.status);
       return { text: j.content.map(c => c.text || '').join(''), model };
     }
     const tryModel = async mdl => {
-      const body = JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, generationConfig: { temperature: 0.3, maxOutputTokens: 3500 }, contents: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [...(m.img ? [{ inline_data: { mime_type: m.img.type, data: m.img.data } }] : []), { text: m.text || 'Is screenshot ko dekh kar batayein.' }] })) });
+      const body = JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, generationConfig: { temperature: 0.3, maxOutputTokens: 1500 }, contents: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [...(m.img ? [{ inline_data: { mime_type: m.img.type, data: m.img.data } }] : []), { text: m.text || 'Is screenshot ko dekh kar batayein.' }] })) });
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`;
       let r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body }).catch(() => null);
       if (!r || r.status === 401 || r.status === 403) r = await fetch(url + '?key=' + encodeURIComponent(key), { method: 'POST', headers: { 'content-type': 'application/json' }, body }); // older key style
@@ -991,11 +994,24 @@ RULES (strict):
     el.scrollTop = el.scrollHeight; { const last = el.lastElementChild; if (last && st.view === 'ai') setTimeout(() => last.scrollIntoView({ block: ai.busy ? 'end' : 'start', behavior: 'smooth' }), 30); }
     const key = LS.get('aiKey', ''), prov = aiProvider(key || ''); $('aiStatus').textContent = prov ? `Connected key: ${prov === 'gemini' ? 'Google Gemini' : 'Claude'}${LS.get('aiAuto', '') && prov === 'gemini' ? ' · model ' + LS.get('aiAuto', '') : ''}` : 'Not connected — add a key above.';
   }
+  /* V15: when the AI is busy/unreachable, answer at once from the app's own live data */
+  function localAnswer() {
+    const sym = 'XAU', cp = curPrice(sym), px = cp && cp.price, mk = st.mk[sym], tr = st.myTrade, L = [];
+    L.push(`**AI abhi busy hai — app ka apna foran jawab (${pkt(Date.now())} PKT):**`);
+    if (isNum(px)) L.push(`- Gold abhi **${fx(px, 2)}** · ${E.sessions().activity}`);
+    if (mk && mk.ms) L.push(`- Market: ${mk.ms.txt} · agla 1 ghanta ${fx(mk.ms.exp1h.lo, 2)}–${fx(mk.ms.exp1h.hi, 2)}`);
+    if (tr) { const ex = exitPx(tr, px), u = isNum(ex) ? (ex - tr.entry) * (tr.side === 'BUY' ? 1 : -1) : null;
+      L.push(`- Aap ki **${tr.side}** @ ${fx(tr.entry, 2)}: ${isNum(u) ? `${u >= 0 ? '**PROFIT**' : '**LOSS**'} $${fx(Math.abs(u), 2)} ≈ Rs ${Math.round(Math.abs(u) * ozOf(tr) * (tr.lots || 1) * acct().fx).toLocaleString()}` : ''} · SL ${fx(tr.effStop ?? tr.stop, 2)} · TP1 ${fx(tr.t1, 2)}`);
+      if (tr.advice) L.push(`- 👉 App ki salah: ${tr.advice.t}`); }
+    else L.push('- Koi khuli trade nahi.');
+    const act = st.sigs.filter(x => sigStatus(x)[1] === 'act').slice(0, 2); act.forEach(x => L.push(`- Active signal: ${x.kindTxt} ${x.side} entry ${fx(x.entry, 2)} SL ${fx(x.stop, 2)} TP1 ${fx(x.t1, 2)}`));
+    return L.join('\n');
+  }
   async function aiSend(text) {
     text = (text || '').trim(); if ((!text && !ai.img) || ai.busy) return;
     ai.hist.push({ role: 'user', text, img: ai.img, t: Date.now() }); ai.img = null; $('aiImgInfo').textContent = ''; $('aiText').value = ''; ai.busy = true; aiRender();
-    try { const msgs = ai.hist.filter(m => !m.err).slice(-12).map((m, i, a) => ({ role: m.role, text: m.text, img: i === a.length - 1 ? m.img : null })); const r = await aiCall(msgs); ai.hist.push({ role: 'assistant', text: r.text.trim(), model: r.model, t: Date.now() }); }
-    catch (e) { ai.hist.push({ role: 'assistant', err: true, text: 'Error: ' + e.message, t: Date.now() }); }
+    try { const msgs = ai.hist.filter(m => !m.err).slice(-5).map((m, i, a) => ({ role: m.role, text: i === a.length - 1 ? `${m.text || ''}\n\n[App note: abhi ${pkt(Date.now())} PKT hai. Sirf LIVE DATA ke numbers lein — purane jawab purane hain.]` : m.text, img: i === a.length - 1 ? m.img : null })); const r = await aiCall(msgs); ai.hist.push({ role: 'assistant', text: r.text.trim(), model: r.model, t: Date.now() }); }
+    catch (e) { ai.hist.push({ role: 'assistant', err: true, text: 'Error: ' + e.message, t: Date.now() }); try { ai.hist.push({ role: 'assistant', text: localAnswer(), model: 'app (offline jawab)', t: Date.now() }); } catch { } }
     ai.busy = false; LS.set('aiHist', ai.hist.slice(-30).map(m => ({ ...m, img: null }))); aiRender();
   }
   $('aiSend').addEventListener('click', () => aiSend($('aiText').value));
@@ -1033,17 +1049,47 @@ RULES (strict):
   $('hdSum').addEventListener('click', () => $('sumBtn').click()); $('hdAi').addEventListener('click', () => nav('ai'));
   $('inboxBtn').addEventListener('click', () => nav('inbox'));
   /* ---- contract size (oz per lot) ---- */
-  const ozDef = sym => +LS.get('oz_' + sym, sym === 'XAU' ? 1 : 10) || (sym === 'XAU' ? 1 : 10);
+  const ozDef = sym => sym === 'XAU' ? 1 : (+LS.get('oz_' + sym, 10) || 10); // V15: GO1OZ = 1 oz per lot, always
+  const ozOf = tr => tr.sym === 'XAU' ? 1 : (tr.oz || ozDef(tr.sym));
+  /* V15: MT5 closes a BUY at the SELL (bid) price and a SELL at the BUY (ask) price. App price in PMEX mode = MT5 SELL price, so a SELL pays the spread on exit. */
+  const exitPx = (tr, px) => { if (!isNum(px)) return px; const m = st.pmex && st.pmex[tr.sym], sp = st.pmMode && m && isNum(m.spread) ? m.spread : 0; return tr.side === 'SELL' ? px + sp : px; };
   /* ---- signals column ---- */
   st.sigs = LS.get('sigs', []).filter(x => Date.now() - x.t < 36 * 3600e3 && x.sym !== 'XAG');
-  function sigAdd(o) { const i = st.sigs.findIndex(x => x.key === o.key); if (i >= 0) st.sigs[i] = { ...st.sigs[i], ...o, off: st.sigs[i].off }; else st.sigs.unshift({ ...o, t: Date.now() }); st.sigs = st.sigs.slice(0, 40); LS.set('sigs', st.sigs); renderSignals(); }
+  /* V15 ONE SIGNAL AT A TIME: a new signal opposite to a still-active one is compared by tested accuracy (pWin).
+     Stronger new one → shown, the old one is marked 'replaced'. Weaker/equal → saved in the list as 'rejected' with the reason, no popup/alarm. */
+  const KIND_TXT = { zone: '⚡ SCALP', big: '🚀 BIG MOVE', quality: '⭐ LONG' };
+  function sigActive(x, now) { if (x.off) return false; const f = sigStatus(x); return f[1] === 'act' || (now - x.t < 60 * 60e3 && !x.final); }
+  function sigAdd(o) {
+    const now = Date.now(), i = st.sigs.findIndex(x => x.key === o.key); let ok = true;
+    if (i < 0) {
+      const opp = st.sigs.filter(x => x.sym === o.sym && x.side !== o.side && !x.rejected && sigActive(x, now)).sort((a, b) => (b.pWin || 0) - (a.pWin || 0))[0];
+      if (opp) {
+        const pn = o.pWin || 0, po = opp.pWin || 0;
+        if (pn > po + 0.03) { opp.final = [`Badal diya — ulta ${KIND_TXT[o.kind] || ''} ${o.side} zyada strong (${fx(pn * 100, 0)}% vs ${fx(po * 100, 0)}%)`, '']; o.note = `Pehle wala ${opp.side} (${fx(po * 100, 0)}%) is se kamzor tha — ab ye signal lein. Agar wo trade li hui hai to band karne ka sochein.`; if (o.plan && o.plan.reasons) o.plan.reasons.unshift(`🔁 ONE-SIGNAL: ${o.note}`); }
+        else { ok = false; o.rejected = true; o.final = [`Rad — ulta ${KIND_TXT[opp.kind] || ''} ${opp.side} pehle se active aur zyada strong (${fx(po * 100, 0)}% vs ${fx(pn * 100, 0)}%)`, '']; mkLog(o.sym, 'ZONE_INFO', o.side === 'BUY' ? 1 : -1, 1, `${KIND_TXT[o.kind] || ''} ${o.side} signal rad: ulta ${opp.side} (${fx(po * 100, 0)}%) zyada strong hai`); }
+      }
+      st.sigs.unshift({ ...o, t: now });
+    } else st.sigs[i] = { ...st.sigs[i], ...o, off: st.sigs[i].off, rejected: st.sigs[i].rejected, final: st.sigs[i].final };
+    st.sigs = st.sigs.slice(0, 40); LS.set('sigs', st.sigs); renderSignals(); return ok && !(i >= 0 && st.sigs[i].rejected);
+  }
+  /* type / validity / live-accuracy line shown on every tested popup */
+  function sigMeta(kind, p) {
+    const now = Date.now(), vu = p.validUntil, left = vu ? Math.round((vu - now) / 60e3) : null, tr = T.stats(kind), dur = { zone: 'trade ~15–60 min', big: 'trade 30 min – 4 ghante', quality: `trade ${p.holdH || 12} ghante tak (TP1 aam tor par 3–4 h)` }[kind] || '';
+    const live = tr && tr.done ? `Live: ${tr.wins}/${tr.done} (${fx(tr.winRate * 100, 0)}%)` : 'Live: abhi record ban raha';
+    return `${KIND_TXT[kind] || ''} · ⏳ ${vu ? `entry valid ${pkt(vu)} tak${left > 0 ? ` (${left} min)` : ' — EXPIRED'}` : ''} · ${dur} · ${live}`;
+  }
   const sigOff = key => { const s = st.sigs.find(x => x.key === key); return !!(s && s.off); };
   function sigStatus(s) {
     if (s.off) return ['OFF (aap ne band kiya)', ''];
     if (s.final) return s.final;
     const cp = curPrice(s.sym), px = cp && cp.price, d = s.side === 'BUY' ? 1 : -1, now = Date.now();
+    if (s.limit && !s.filled) { // V15: a LIMIT signal only counts after price reaches the entry
+      if (isNum(px) && (px - s.entry) * d <= 0.3) { s.filled = now; LS.set('sigs', st.sigs); }
+      else if (s.validUntil && now > s.validUntil) { s.final = ['Entry nahi aayi — cancel (koi nuqsan nahi)', '']; LS.set('sigs', st.sigs); return s.final; }
+      else return [`LIMIT ${fx(s.entry, dpOf(s.sym))} ka intezar${s.validUntil ? ' · ' + Math.max(0, Math.round((s.validUntil - now) / 60e3)) + ' min' : ''}`, 'act'];
+    }
     if (isNum(px)) { if ((px - s.t1) * d >= 0) s.final = ['TP1 ✓ pahuncha', 'win']; else if ((px - s.stop) * d <= 0) s.final = ['SL ✗ laga', 'loss']; }
-    if (!s.final && s.validUntil && now > s.validUntil) s.final = ['Waqt khatam', ''];
+    { const endT = (s.filled || s.t) + (s.holdH ? s.holdH * 3600e3 : s.timeStop ? s.timeStop * 60e3 : 3600e3); if (!s.final && now > Math.max(endT, s.validUntil || 0)) s.final = ['Waqt khatam (TP/SL dono nahi)', '']; }
     if (s.final) { LS.set('sigs', st.sigs); return s.final; }
     return [`ACTIVE${s.validUntil ? ' · ' + Math.max(0, Math.round((s.validUntil - now) / 60e3)) + ' min baqi' : ''}`, 'act'];
   }
@@ -1052,14 +1098,15 @@ RULES (strict):
     $('sigN').textContent = xs.length ? `${xs.filter(x => sigStatus(x)[1] === 'act').length} active · ${xs.length} aaj` : '0 aaj';
     if (!xs.length) { el.innerHTML = '<p class="hint">Abhi tak koi signal nahi. Signal aate hi yahan dikhega, saath popup + alarm.</p>'; return; }
     el.innerHTML = xs.map((s, i) => { const dp = dpOf(s.sym), [stt, cls] = sigStatus(s);
-      return `<div class="sigrow m-${s.sym}${s.off ? ' off' : ''}" data-sig="${i}"><span class="mtag m-${s.sym}">${MN(s.sym)}</span><span><b class="sd ${s.side === 'BUY' ? 'buy' : 'sell'}">${s.side === 'BUY' ? '▲ BUY' : '▼ SELL'}</b> <small class="muted">${pkt(s.t)} · ${esc(s.kindTxt || '')}</small></span><span class="stt ${cls}">${esc(stt)}</span>
+      return `<div class="sigrow m-${s.sym}${s.off ? ' off' : ''}" data-sig="${i}"><span class="mtag m-${s.sym}">${MN(s.sym)}</span><span><b class="sd ${s.side === 'BUY' ? 'buy' : 'sell'}">${s.side === 'BUY' ? '▲ BUY' : '▼ SELL'}</b> <small class="muted">${pkt(s.t)} · ${esc(s.kindTxt || '')}${s.took ? ' · ✋ aap ne li' : ''}</small></span><span class="stt ${cls}">${esc(stt)}</span>
       <div class="lv"><b>Entry ${fx(s.entry, dp)}</b><b class="bad">SL ${fx(s.stop, dp)}</b><b class="good">TP1 ${fx(s.t1, dp)}</b>${isNum(s.t2) ? `<b class="good">TP2 ${fx(s.t2, dp)}</b>` : ''}</div>
-      <div class="acts"><button class="btn ghost" data-sa="open">Open</button><button class="btn ghost" data-sa="sum">📋 Summary</button>${cls === 'act' ? `<button class="btn take" data-sa="take">I took it</button>` : ''}${s.off ? `<button class="btn ghost" data-sa="on">Turn ON</button>` : `<button class="btn ghost" data-sa="off">Off</button>`}</div></div>`; }).join('');
+      <div class="acts"><button class="btn ghost" data-sa="open">Open</button><button class="btn ghost" data-sa="sum">📋 Summary</button>${cls === 'act' && !s.took ? `<button class="btn take" data-sa="take">I took it</button>` : ''}${s.off ? `<button class="btn ghost" data-sa="on">Turn ON</button>` : `<button class="btn ghost" data-sa="off">Off</button>`}</div></div>`; }).join('');
   }
   $('sigList').addEventListener('click', e => {
     const row = e.target.closest('[data-sig]'); if (!row) return; const xs = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3), s = xs[+row.dataset.sig]; if (!s) return; const a = e.target.dataset.sa || 'sum';
     if (a === 'off' || a === 'on') { s.off = a === 'off'; LS.set('sigs', st.sigs); renderSignals(); toast(s.off ? `${MN(s.sym)} ${s.side} signal OFF — is par mazeed popup/alarm nahi aayega` : 'Signal dobara ON'); return; }
     if (a === 'sum') return openDetail(s.sym, { kind: 'signal', p: { ...s.plan, side: s.side, entry: s.entry, stop: s.stop, t1: s.t1, t2: s.t2 } }, `📋 ${MN(s.sym)} ${s.side} signal — poori detail`);
+    if (a === 'take') { s.took = Date.now(); LS.set('sigs', st.sigs); }
     if (a === 'take') return openTake({ sym: s.sym, kind: s.kind, side: s.side, entry: s.entry, stop: s.stop, t1: s.t1, t2: s.t2, sigKey: s.sigKey, timeStop: s.timeStop });
     if (s.plan) showOpp({ dp: dpOf(s.sym), price: s.entry, plan: s.plan }, s.sym, true, s.kind);
   });
@@ -1164,7 +1211,7 @@ RULES (strict):
         isNum(px) ? `Abhi qeemat ${fx(px, dp)} — entry se ${late >= 0 ? P(late) + ' aage (favour mein)' : P(-late) + ' peeche'}${late > 4 * k ? ' ⚠️ entry late ho chuki' : ''}` : '',
         p.badge ? `Test ka nateeja: ${esc(p.badge)}` : '', mk ? (mk.ms.trend === d ? '✅ Signal bare rujhaan ke saath hai' : '⚠️ Signal bare rujhaan ke khilaf hai') : '', p.sub ? esc(p.sub) : '', `💰 ${esc(riskLine(sym, Math.abs(p.entry - p.stop)))}`,
         'Plan: TP1 par 50% band + stop entry par · baqi TP2 tak · momentum ho to app TP barhane ka popup degi']) + (p.reasons && p.reasons.length ? `<details><summary>Signal ki wajahein</summary>${li(p.reasons.map(esc))}</details>` : '')); }
-    if (tr) { const d = tr.side === 'BUY' ? 1 : -1, u = isNum(px) ? (px - tr.entry) * d : NaN, pkr = u * (tr.oz || ozDef(sym)) * (tr.lots || 1) * acct().fx, tg = tr.fired.t1 && tr.t2 ? tr.t2 : tr.t1 || tr.t2;
+    if (tr) { const d = tr.side === 'BUY' ? 1 : -1, u = isNum(px) ? (exitPx(tr, px) - tr.entry) * d : NaN, pkr = u * ozOf(tr) * (tr.lots || 1) * acct().fx, tg = tr.fired.t1 && tr.t2 ? tr.t2 : tr.t1 || tr.t2;
       sec(`📌 Aap ki ${tr.side} ${nm} trade`, li([isNum(u) ? `<b class="${u >= 0 ? 'good' : 'bad'}">${u >= 0 ? '+' : '−'} Rs ${Math.abs(Math.round(pkr)).toLocaleString()} ${u >= 0 ? 'profit' : 'loss'}</b> · ${u >= 0 ? '+' : '−'}${P(Math.abs(u))} · ${isNum(tr.lastR) ? fx(tr.lastR, 2) + 'R' : ''}` : '',
         `Entry ${fx(tr.entry, dp)} → abhi ${fx(px, dp)} · SL ${fx(tr.effStop ?? tr.stop, dp)} (${isNum(px) ? P(Math.abs(px - (tr.effStop ?? tr.stop))) : '—'} door)`,
         tg && isNum(px) ? `Target ${fx(tg, dp)} tak ${P(Math.abs(tg - px))} baqi${mk ? ((tg - mk.ms.exp1h.lo) * (tg - mk.ms.exp1h.hi) <= 0 ? ' — agle 1 ghante ki aam range ke andar' : ' — agle 1 ghante ki aam range se bahar, waqt lag sakta hai') : ''}` : '',
@@ -1294,9 +1341,9 @@ RULES (strict):
   }
   $('tkShot').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; $('tkShotInfo').textContent = '⏳ Screenshot parh raha hoon…';
     try { const j = await readShot(f), sym = j.metal || $('tkSym').value, side = j.side || $('tkSide').value; $('tkSym').value = sym; $('tkSide').value = side;
-      if (isNum(j.entry)) $('tkEntry').value = j.entry; if (isNum(j.sl)) $('tkStop').value = j.sl; if (isNum(j.tp)) $('tkT2').value = j.tp; if (isNum(j.lots)) $('tkLots').value = j.lots;
+      if (isNum(j.entry)) $('tkEntry').value = j.entry; if (isNum(j.sl)) $('tkStop').value = j.sl; if (isNum(j.tp)) { $('tkT1').value = j.tp; $('tkT2').value = ''; } /* V15: MT5 TP = TP1 (it was put in TP2 → app TP1 was beyond the real TP) */ for (const id of ['tkEntry', 'tkStop', 'tkT1']) $(id).classList.add('chk'); if (isNum(j.lots)) $('tkLots').value = j.lots;
       const off = await calibrateFromShot(sym, j, side);
-      $('tkShotInfo').innerHTML = `✅ Parh liya: ${esc(MN(sym))} ${esc(side)} · entry ${j.entry ?? '—'} · SL ${j.sl ?? '—'} · TP ${j.tp ?? '—'}${isNum(off) ? ` · PMEX calibrate ho gaya (offset ${off >= 0 ? '+' : ''}${fx(off, dpOf(sym))})` : ''}. <b>Numbers check kar lein.</b>${!isNum(j.sl) ? ' ⚠️ SL nazar nahi aaya — khud likhein.' : ''}`; }
+      $('tkShotInfo').innerHTML = `✅ Parh liya: ${esc(MN(sym))} ${esc(side)} · entry ${j.entry ?? '—'} · SL ${j.sl ?? '—'} · TP ${j.tp ?? '—'}${isNum(off) ? ` · PMEX calibrate ho gaya (offset ${off >= 0 ? '+' : ''}${fx(off, dpOf(sym))})` : ''}. <br><b>⚠️ Peele dabbon ke numbers MT5 se mila lein</b> — entry wohi likhein jo MT5 ki position mein hai (#ticket wali line), TP wohi jo MT5 mein laga hai.${!isNum(j.sl) ? ' ⚠️ SL nazar nahi aaya — khud likhein.' : ''}`; }
     catch (er) { $('tkShotInfo').textContent = '❌ ' + er.message; } });
   $('tbShot').addEventListener('click', () => $('tbShotIn').click());
   $('tbShotIn').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; const tr = st.myTrade; if (!f || !tr) return; toast('⏳ Screenshot parh raha hoon…');
@@ -1395,10 +1442,10 @@ RULES (strict):
       `Tested (${S.period}, real COMEX 5-min data, ${S.n} trades, spread shamil): +$10 pehle ${fx(S.t10 * 100, 0)}% · +$15 pehle ${fx(S.t15 * 100, 0)}% (avg +${fx(S.avgR15, 2)}R). Har doosri trade stop bhi ho sakti hai — stop zaroor lagayein.`,
       riskLine(sym, z.sl)];
     if (nb) reasons.unshift(`⚠️ NEWS: ${nb} — 20 min ke andar, spike / spread ka khatra. Size kam ya skip.`);
-    sigAdd({ key: 'Z:' + z.key, sigKey: 'Z:' + z.key, sym, kind: 'zone', kindTxt: `⚡ scalp @ ${z.level.k}`, side: z.side, entry, stop, t1, t2, validUntil: z.validUntil, timeStop: 90, plan: { title: `⚡ SCALP ${z.side} ${nm} — ${z.level.n}`, side: z.side, entry, stop, t1, t2, reasons, pWin: S.t10, rr: 10 * k / z.sl, ev: 0.06, sigKey: 'Z:' + z.key, timeStop: 90, badge: `✅ TESTED: ${fx(S.t10 * 100, 0)}% @ +$10 · ${fx(S.t15 * 100, 0)}% @ +$15`, good: true, trigger: `5-min rejection at ${fx(z.level.p, dp)}`, sub: `valid till ${pkt(z.validUntil)}` } });
+    const okZ = sigAdd({ key: 'Z:' + z.key, sigKey: 'Z:' + z.key, sym, kind: 'zone', pWin: S.t10, kindTxt: `⚡ SCALP @ ${z.level.k}`, side: z.side, entry, stop, t1, t2, validUntil: z.validUntil, timeStop: 90, plan: { title: `⚡ SCALP ${z.side} ${nm} — ${z.level.n}`, side: z.side, entry, stop, t1, t2, reasons, pWin: S.t10, rr: 10 * k / z.sl, ev: 0.06, sigKey: 'Z:' + z.key, timeStop: 90, badge: `✅ TESTED: ${fx(S.t10 * 100, 0)}% @ +$10 · ${fx(S.t15 * 100, 0)}% @ +$15`, good: true, trigger: `5-min rejection at ${fx(z.level.p, dp)}`, sub: `valid till ${pkt(z.validUntil)}` } });
     const tr = st.myTrade; // V11.2: an open trade never blocks a tested signal — it only adds a note
     if (tr) reasons.unshift(tr.sym === sym && tr.side !== z.side ? `⚠️ Aap ki ${tr.side} ${nmOf(tr.sym)} khuli hai aur ye signal ULTA hai — pehle us trade ko band karne ka sochein.` : `ℹ️ Aap ki ${tr.side} ${nmOf(tr.sym)} trade pehle se khuli hai — ye naya, alag mauqa hai. Dono ka kul risk dekh kar faisla karein (app ek waqt mein ek trade monitor karti hai).`);
-    showOpp({ dp, price, plan: { zone: { lo: z.zoneLo, hi: z.zoneHi }, title: `⚡ SCALP ${z.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${z.level.n}`, trigger: `5-min rejection at ${fx(z.level.p, dp)}, trend ke saath`, sub: `Entry ${fx(entry, dp)} · SL ${usd(sym, z.sl)} · T1 +${usd(sym, 10 * k)} · T2 +${usd(sym, 15 * k)} · +$8 par stop entry · valid till ${pkt(z.validUntil)}`, badge: `✅ TESTED: ${fx(S.t10 * 100, 0)}% @ +$10 · ${fx(S.t15 * 100, 0)}% @ +$15`, good: true, side: z.side, entry, stop, t1, t2, reasons, pWin: S.t10, rr: 10 * k / z.sl, ev: 0.06, sigKey: 'Z:' + z.key, timeStop: 90 } }, sym, false, 'zone');
+    if (okZ) showOpp({ dp, price, plan: { validUntil: z.validUntil, zone: { lo: z.zoneLo, hi: z.zoneHi }, title: `⚡ SCALP ${z.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${z.level.n}`, trigger: `5-min rejection at ${fx(z.level.p, dp)}, trend ke saath`, sub: `Entry ${fx(entry, dp)} · SL ${usd(sym, z.sl)} · T1 +${usd(sym, 10 * k)} · T2 +${usd(sym, 15 * k)} · +$8 par stop entry · valid till ${pkt(z.validUntil)}`, badge: `✅ TESTED: ${fx(S.t10 * 100, 0)}% @ +$10 · ${fx(S.t15 * 100, 0)}% @ +$15`, good: true, side: z.side, entry, stop, t1, t2, reasons, pWin: S.t10, rr: 10 * k / z.sl, ev: 0.06, sigKey: 'Z:' + z.key, timeStop: 90 } }, sym, false, 'zone');
   }
   function zoneValidity(sym, price) {
     const a = st.zoneAct[sym]; if (!a || a.status !== 'active') return; const now = Date.now(), d = a.dir, nm = nmOf(sym), dp = dpOf(sym); let why = null;
@@ -1433,8 +1480,9 @@ RULES (strict):
       ms ? `Market: ${ms.txt}` : '', riskLine(sym, z.sl)].filter(Boolean);
     if (nb) reasons.unshift(`⚠️ NEWS: ${nb} — spike / spread ka khatra. Size kam ya skip.`);
     const title = `🚀 BIG MOVE ${side === 'BUY' ? '▲ BUY' : '▼ SELL'} GOLD — pullback par entry`;
-    sigAdd({ key: 'B:' + z.key, sigKey: 'B:' + z.key, sym, kind: 'big', kindTxt: '🚀 big move', side, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp, validUntil: z.validUntil, timeStop: S.holdH * 60, plan: { title, side, entry: z.entry, stop: z.stop, t1: z.tp, t2: null, reasons, pWin: SS.win, rr: 1, ev: SS.avgR, sigKey: 'B:' + z.key, limit: true, zone: { lo: z.zoneLo, hi: z.zoneHi }, badge: `✅ TESTED: ${fx(SS.win * 100, 0)}% (${SS.n} trades, ${wT ? 'trend ke saath' : 'trend ke khilaf'})`, good: true, trigger: 'Bara move → 50% pullback', sub: `LIMIT ${fx(z.entry, dp)} · valid till ${pkt(z.validUntil)}` } });
-    showOpp({ dp, price, plan: { title, side, entry: z.entry, stop: z.stop, t1: z.tp, t2: null, reasons, pWin: SS.win, rr: 1, ev: SS.avgR, sigKey: 'B:' + z.key, timeStop: S.holdH * 60, limit: true, zone: { lo: z.zoneLo, hi: z.zoneHi }, badge: `✅ TESTED: ${fx(SS.win * 100, 0)}% target pehle (${SS.n} trades, ${wT ? 'trend ke saath' : 'trend ke khilaf — size aadha'})`, good: true, trigger: `Bara move ${z.move >= 0 ? '+' : '−'}$${fx(Math.abs(z.move), 0)} / 15 min`, sub: `LIMIT ${fx(z.entry, dp)} · SL ${fx(z.stop, dp)} · TP ${fx(z.tp, dp)} · valid till ${pkt(z.validUntil)}` } }, sym, false, 'big');
+    const okB = sigAdd({ key: 'B:' + z.key, sigKey: 'B:' + z.key, sym, kind: 'big', pWin: SS.win, limit: true, kindTxt: '🚀 BIG MOVE', side, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp, validUntil: z.validUntil, timeStop: S.holdH * 60, plan: { title, side, entry: z.entry, stop: z.stop, t1: z.tp, t2: null, reasons, pWin: SS.win, rr: 1, ev: SS.avgR, sigKey: 'B:' + z.key, limit: true, zone: { lo: z.zoneLo, hi: z.zoneHi }, badge: `✅ TESTED: ${fx(SS.win * 100, 0)}% (${SS.n} trades, ${wT ? 'trend ke saath' : 'trend ke khilaf'})`, good: true, trigger: 'Bara move → 50% pullback', sub: `LIMIT ${fx(z.entry, dp)} · valid till ${pkt(z.validUntil)}` } });
+    if (!okB) { st.big.status = 'done'; st.big.endWhy = 'rad — ulta signal zyada strong'; LS.set('big', st.big); return; }
+    showOpp({ dp, price, plan: { validUntil: z.validUntil, title, side, entry: z.entry, stop: z.stop, t1: z.tp, t2: null, reasons, pWin: SS.win, rr: 1, ev: SS.avgR, sigKey: 'B:' + z.key, timeStop: S.holdH * 60, limit: true, zone: { lo: z.zoneLo, hi: z.zoneHi }, badge: `✅ TESTED: ${fx(SS.win * 100, 0)}% target pehle (${SS.n} trades, ${wT ? 'trend ke saath' : 'trend ke khilaf — size aadha'})`, good: true, trigger: `Bara move ${z.move >= 0 ? '+' : '−'}$${fx(Math.abs(z.move), 0)} / 15 min`, sub: `LIMIT ${fx(z.entry, dp)} · SL ${fx(z.stop, dp)} · TP ${fx(z.tp, dp)} · valid till ${pkt(z.validUntil)}` } }, sym, false, 'big');
   }
   function bigFollow(B, price, now) { // pending → entry reached (LOUD) / expired; active → TP / SL / 4 h
     const d = B.dir, dp = 2; let end = null;
