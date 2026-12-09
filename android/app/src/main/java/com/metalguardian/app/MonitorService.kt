@@ -21,6 +21,9 @@ class MonitorService : Service() {
         private const val NID = 1
         const val ACTION_STOP = "com.metalguardian.app.STOP"
         @Volatile var status = "Market data aa raha hai…"
+        /** last time the web app reported (heartbeat every ~10 s). If it goes silent, the WebView is reloaded. */
+        @Volatile var lastBeat = System.currentTimeMillis()
+        @Volatile private var lastReload = 0L
         @Volatile private var instance: MonitorService? = null
         val running get() = instance != null
 
@@ -28,14 +31,22 @@ class MonitorService : Service() {
             Prefs.setEnabled(ctx, true)
             try { ContextCompat.startForegroundService(ctx, Intent(ctx, MonitorService::class.java)) } catch (_: Exception) { }
         }
-        fun updateStatus(text: String) { status = text; instance?.let { s -> s.main.post { s.refresh() } } }
+        fun updateStatus(text: String) { status = text; lastBeat = System.currentTimeMillis(); instance?.let { s -> s.main.post { s.refresh() } } }
     }
 
     private val main = Handler(Looper.getMainLooper())
     private var wake: PowerManager.WakeLock? = null
     private var wifi: WifiManager.WifiLock? = null
     private val pulse = object : Runnable {
-        override fun run() { try { WebHolder.get(this@MonitorService); WebHolder.pulse() } catch (_: Exception) { }; main.postDelayed(this, 5_000) }
+        override fun run() {
+            try {
+                WebHolder.get(this@MonitorService); WebHolder.pulse()
+                // V18 watchdog: page silent for 2.5 min (JS frozen / renderer dead / page stuck) → reload it, at most once per 2 min
+                val now = System.currentTimeMillis()
+                if (now - lastBeat > 150_000 && now - lastReload > 120_000) { lastReload = now; lastBeat = now; WebHolder.reload() }
+            } catch (_: Exception) { }
+            main.postDelayed(this, 5_000)
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

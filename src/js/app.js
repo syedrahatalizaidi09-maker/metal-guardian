@@ -1165,7 +1165,7 @@ RULES (strict):
     else if (a && a.status === 'active') todo = `<b class="${a.dir > 0 ? 'good' : 'bad'}">⚡ ${a.side} SCALP ACTIVE</b> — Entry ${fx(a.entry, dp)} · SL ${fx(a.stop, dp)} · TP1 ${fx(a.t1, dp)} · ${Math.max(0, Math.round((a.validUntil - now) / 60e3))} min baqi`;
     else if (st.big && (st.big.status === 'pending' || st.big.status === 'active')) { const B = st.big; todo = `<b class="${B.dir > 0 ? 'good' : 'bad'}">🚀 BIG MOVE ${B.side}</b> — ${B.status === 'pending' ? `LIMIT ${fx(B.entry, dp)} par entry (${pkt(B.validUntil)} tak)` : `trade chal rahi @ ${fx(B.entry, dp)}`} · SL ${fx(B.stop, dp)} · TP ${fx(B.tp, dp)}`; }
     else { const vp = mk.map ? mk.map.levels.filter(l => l.vp) : [], lv = ms.trend > 0 ? vp.filter(l => l.p < ms.price).sort((x, y) => y.p - x.p)[0] : vp.filter(l => l.p > ms.price).sort((x, y) => x.p - y.p)[0];
-      todo = lv && Math.abs(lv.p - ms.price) <= Math.max(2 * ms.atr1h, 25 * k) ? `Intezar: price <b>${fx(lv.p, dp)}</b> (${esc(lv.k)}, ${usd(sym, Math.abs(lv.p - ms.price))} door) par aa kar mude to <b>${ms.trend > 0 ? 'BUY' : 'SELL'}</b> scalp — popup khud aayega.` : 'Abhi koi setup qareeb nahi — chase na karein, intezar karein. Signal aate hi popup + alarm.'; }
+      todo = lv && Math.abs(lv.p - ms.price) <= Math.max(2 * ms.atr1h, 25 * k) ? `Intezar: price <b>${fx(lv.p, dp)}</b> (${esc(lv.k)}, ${usd(sym, Math.abs(lv.p - ms.price))} door) par aa kar mude to <b>${ms.trend > 0 ? 'BUY' : 'SELL'}</b> ki taraf dekhein (ye level hai, signal nahi). Popup sirf 70%+ quality signal par aayega: 🚀 trend ke saath bara move ya ⭐ long pin bar.` : 'Intezar karein — chase na karein. Popup + alarm sirf 70%+ quality signal par (🚀 trend ke saath bara move / ⭐ long pin bar).'; }
     const lean = ms.trend > 0 ? 'upar ki taraf jhukaav' : 'neeche ki taraf jhukaav', box = (t, b, p, w) => `<div class="${w ? 'wide' : 'hb-sm'}"><small>${t}</small><b>${b}</b>${p ? `<p>${p}</p>` : ''}</div>`;
     $('hmGrid').innerHTML = box('Abhi qeemat', isNum(px) ? fx(px, dp) : '…', `${o ? 'PMEX qeemat' : '<span class="warn">Binance qeemat — PMEX calibrate karein</span>'} · 15 min: ${ms.d15 >= 0 ? '+' : ''}${fx(ms.d15, dp)}`)
       + box('Agla 1 ghanta', `${fx(ms.exp1h.lo, dp)} – ${fx(ms.exp1h.hi, dp)}`, `aam range · ${lean} (pakka nahi)`)
@@ -1203,7 +1203,7 @@ RULES (strict):
   }
   function seeMore() { // long parts of a summary fold behind "See more ▾"
     const body = $('rdBody'); const blocks = body.querySelectorAll('.detail > ul, .detail > div, .detail > p, .levels, .reasons, .mklv, .sesscard');
-    blocks.forEach(b => { if (b.dataset.sm || b.scrollHeight < window.innerHeight * 0.55) return; b.dataset.sm = '1'; b.classList.add('folded');
+    blocks.forEach(b => { if (b.dataset.sm || b.classList.contains('ladder') || b.id === 'sigAllBox' || b.scrollHeight < window.innerHeight * 0.55) return; b.dataset.sm = '1'; b.classList.add('folded');
       const btn = document.createElement('button'); btn.className = 'seemore'; btn.textContent = 'See more ▾';
       btn.addEventListener('click', () => { const f = b.classList.toggle('folded'); btn.textContent = f ? 'See more ▾' : 'See less ▴'; }); b.after(btn); });
   }
@@ -1314,23 +1314,73 @@ RULES (strict):
     el.innerHTML = chips.join('');
     renderTiles();
   }
-  /* V17 information clusters: each its own tile with live numbers; tap → full detail window */
+  /* V18 information clusters: visual tiles (gauge, ladder, countdown, progress, arrow). Plain SVG strings — no library, cheap to redraw. */
+  const clamp1 = x => Math.max(-1, Math.min(1, x));
+  function mkStrength(mk) { // -100 (strong SELL pressure) … +100 (strong BUY pressure): state only, NOT a trade signal
+    if (!mk) return null; const ms = mk.ms, an = st.an, flow = an && an.flow && isNum(an.flow.buyPct) ? (an.flow.buyPct - 50) / 25 : 0;
+    const v = 0.35 * clamp1(ms.d15 / (1.5 * (ms.atr15 || 5))) + 0.35 * clamp1(ms.d60 / (1.5 * (ms.atr1h || 12))) + 0.15 * (ms.trend || 0) + 0.15 * clamp1(flow);
+    return Math.round(clamp1(v) * 100);
+  }
+  function gaugeSVG(v) { const a = Math.PI * (1 - (v + 100) / 200), x = 80 + 52 * Math.cos(a), y = 82 - 52 * Math.sin(a);
+    return `<svg viewBox="0 0 160 96" class="gauge"><path d="M18 82 A62 62 0 0 1 49 28" stroke="#ef6f82"/><path d="M49 28 A62 62 0 0 1 111 28" stroke="#6b7385"/><path d="M111 28 A62 62 0 0 1 142 82" stroke="#3fcf9b"/><line x1="80" y1="82" x2="${fx(x, 1)}" y2="${fx(y, 1)}" class="needle"/><circle cx="80" cy="82" r="5" class="hub"/><text x="14" y="95">SELL</text><text x="124" y="95">BUY</text></svg>`; }
+  function ringSVG(frac, txt, col) { const c = 2 * Math.PI * 24, f = Math.max(0, Math.min(1, frac)); return `<svg viewBox="0 0 60 60" class="ring"><circle cx="30" cy="30" r="24" class="rbg"/><circle cx="30" cy="30" r="24" stroke="${col}" stroke-dasharray="${fx(c * f, 1)} ${fx(c, 1)}" transform="rotate(-90 30 30)"/><text x="30" y="35">${txt}</text></svg>`; }
+  const barHTML = (frac, col) => `<div class="tbar"><i style="width:${Math.round(Math.max(0, Math.min(1, frac)) * 100)}%;background:${col}"></i></div>`;
   function renderTiles() {
     let el = $('tiles'); if (!el) { const d = $('duoCard'); if (!d) return; el = document.createElement('div'); el.id = 'tiles'; el.className = 'tiles'; d.after(el);
-      el.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const ev = new MouseEvent('click', { bubbles: true }); const fake = document.createElement('button'); fake.dataset.q = b.dataset.q; $('qStrip').appendChild(fake); fake.dispatchEvent(ev); fake.remove(); }); }
-    const sym = st.sym, mk = st.mk[sym], dp = dpOf(sym), cp = curPrice(sym), px = cp && cp.price, ss = E.sessions(), on = ss.list.find(x => x.open), nx = st.news && st.news.next, m = st.macro, tr = st.myTrade;
-    const live = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3 && sigStatus(x)[1] === 'act');
-    const lv = mk && mk.map ? mk.map.levels : [], up = lv.filter(l => l.p > px + 1).sort((a, b) => a.p - b.p)[0], dn = lv.filter(l => l.p < px - 1).sort((a, b) => b.p - a.p)[0];
-    let trTxt = 'Koi khuli trade nahi', trCls = ''; if (tr && isNum(px)) { const u = (exitPx(tr, px) - tr.entry) * (tr.side === 'BUY' ? 1 : -1); trTxt = `${tr.side} @ ${fx(tr.entry, dp)} · ${u >= 0 ? '+' : '−'}$${fx(Math.abs(u), 2)}`; trCls = u >= 0 ? 'good' : 'bad'; }
-    const T_ = (q, ic, h, v, sub, cls) => `<button class="tile t-${q}" data-q="${q}"><small>${ic} ${h}</small><b class="${cls || ''}">${v}</b><span>${sub}</span></button>`;
-    el.innerHTML = [
-      T_('mk', '📡', 'MARKET', mk ? esc(REG[mk.ms.regime][0]) : '…', mk ? `15m ${mk.ms.d15 >= 0 ? '+' : ''}${fx(mk.ms.d15, 1)} · 1h ${mk.ms.d60 >= 0 ? '+' : ''}${fx(mk.ms.d60, 1)}` : '', mk ? (/UP|TEZI/.test(mk.ms.regime) ? 'good' : /DOWN|MANDI/.test(mk.ms.regime) ? 'bad' : '') : ''),
-      T_('sig', '⚡', 'SIGNALS', live.length ? `${live.length} VALID` : 'Koi nahi', live.length ? `${esc(live[0].kindTxt)} ${live[0].side} @ ${fx(live[0].entry, dp)}` : 'quality signal ka intezar', live.length ? (live[0].side === 'BUY' ? 'good' : 'bad') : ''),
-      T_('lv', '🧱', 'LEVELS', up ? fx(up.p, dp) : '—', `R ${up ? esc(up.n) : '—'} · S ${dn ? fx(dn.p, dp) + ' ' + esc(dn.n) : '—'}`),
-      T_('news', '📰', 'NEWS', nx ? pkt(nx.t) : 'Koi bari nahi', nx ? `${esc(nx.title.slice(0, 26))} · ${pktIn(nx.t)}` : 'aaj US ki bari news nahi'),
-      T_('sess', '🕐', 'SESSION', on ? esc(on.name.replace(/ \(.*\)/, '')) : 'Band', esc(ss.activity.slice(0, 40))),
-      T_('dollar', '💵', 'DOLLAR', m && m.dxy ? `${m.dxy.ch4Pct >= 0 ? '+' : ''}${fx(m.dxy.ch4Pct, 2)}%` : '…', m && m.verified ? (m.score > 0.25 ? 'gold ko sahara' : m.score < -0.25 ? 'gold par dabao' : 'neutral') : 'data aa raha', m && m.verified ? (m.score > 0.25 ? 'good' : m.score < -0.25 ? 'bad' : '') : ''),
-      tr ? T_('trade', '📌', 'MERI TRADE', trTxt, tr.advice ? esc(tr.advice.t.slice(0, 44)) : 'monitor on', trCls) : ''].join('');
+      el.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q; if (q === 'lv') return openLevels(); const fake = document.createElement('button'); fake.dataset.q = q; $('qStrip').appendChild(fake); fake.dispatchEvent(new MouseEvent('click', { bubbles: true })); fake.remove(); }); }
+    if (document.hidden) return;
+    const sym = st.sym, mk = st.mk[sym], dp = dpOf(sym), cp = curPrice(sym), px = cp && cp.price, ss = E.sessions(), on = ss.list.find(x => x.open), nx = st.news && st.news.next, m = st.macro, tr = st.myTrade, now = Date.now();
+    const live = st.sigs.filter(x => now - x.t < 18 * 3600e3 && sigStatus(x)[1] === 'act');
+    const sv = mkStrength(mk), lad = mk ? ladder(mk, px) : null, H = [];
+    H.push(`<button class="tile t-mk" data-q="mk"><small>📡 MARKET KI TAQAT</small>${isNum(sv) ? gaugeSVG(sv) : ''}<b class="${sv > 20 ? 'good' : sv < -20 ? 'bad' : ''}">${isNum(sv) ? `${sv > 0 ? '+' : ''}${sv} · ${esc(REG[mk.ms.regime][0])}` : '…'}</b><span>${mk ? `15m ${mk.ms.d15 >= 0 ? '+' : ''}${fx(mk.ms.d15, 1)} · 1h ${mk.ms.d60 >= 0 ? '+' : ''}${fx(mk.ms.d60, 1)}` : ''}</span></button>`);
+    H.push(`<button class="tile t-lv" data-q="lv"><small>🧱 LEVELS · tap = sab + wajah</small>${lad ? `<div class="mlad">${lad.slice(0, 5).map(r => `<div class="${r.cls}"><span>${esc(r.short)}</span><span>${r.cls === 'dz' ? `${fx(r.lo, 0)}–${fx(r.hi, 0)}` : fx(r.p, dp)}</span></div>`).join('')}</div>` : '…'}</button>`);
+    if (live.length) { const x = live[0], left = x.validUntil ? (x.validUntil - now) / 60e3 : 0, tot = x.validUntil ? (x.validUntil - x.t) / 60e3 : 1;
+      H.push(`<button class="tile t-sig on" data-q="sig"><small>⚡ SIGNAL · ${fx((x.pWin || 0) * 100, 0)}% tested</small><b class="${x.side === 'BUY' ? 'good' : 'bad'}">${x.side} @ ${fx(x.entry, dp)}</b>${barHTML(left / tot, '#4fa3ff')}<span>🟢 VALID · ${Math.max(0, Math.round(left))} min baqi${live.length > 1 ? ` · +${live.length - 1}` : ''}</span></button>`); }
+    else H.push(`<button class="tile t-sig" data-q="sig"><small>⚡ SIGNAL</small><b>Koi VALID nahi</b><span>70%+ quality signal ka intezar</span></button>`);
+    if (nx) { const mins = (nx.t - now) / 60e3; H.push(`<button class="tile t-news row" data-q="news">${ringSVG(1 - Math.min(mins, 240) / 240, mins < 60 ? Math.max(0, Math.round(mins)) + 'm' : Math.round(mins / 60) + 'h', mins < 30 ? '#ef6f82' : mins < 120 ? '#e9c27a' : '#4fa3ff')}<div><small>📰 AGLI NEWS</small><b>${pkt(nx.t)}</b><span>${esc(nx.title.slice(0, 30))}</span></div></button>`); }
+    else H.push(`<button class="tile t-news" data-q="news"><small>📰 NEWS</small><b>Koi bari nahi</b><span>aaj US ki bari news baqi nahi</span></button>`);
+    if (on) { const tot = (on.close - on.open) * 60 || 1, left = on.minsToClose || 0; H.push(`<button class="tile t-sess" data-q="sess"><small>🕐 SESSION</small><b>${esc(on.name.replace(/ \(.*\)/, ''))}</b>${barHTML(1 - left / tot, '#3fcf9b')}<span>${Math.floor(left / 60)}h ${left % 60}m baqi</span></button>`); }
+    else H.push(`<button class="tile t-sess" data-q="sess"><small>🕐 SESSION</small><b>Band</b><span>${esc(ss.activity.slice(0, 40))}</span></button>`);
+    { const c = m && m.dxy ? m.dxy.ch4Pct : null; H.push(`<button class="tile t-dollar row" data-q="dollar"><i class="arrow ${c > 0.05 ? 'up' : c < -0.05 ? 'dn' : ''}">${c > 0.05 ? '▲' : c < -0.05 ? '▼' : '▬'}</i><div><small>💵 DOLLAR 4h</small><b>${isNum(c) ? `${c >= 0 ? '+' : ''}${fx(c, 2)}%` : '…'}</b><span class="${c > 0.05 ? 'bad' : c < -0.05 ? 'good' : ''}">${isNum(c) ? (c > 0.05 ? 'gold par dabao' : c < -0.05 ? 'gold ko sahara' : 'seedha') : 'data aa raha'}</span></div></button>`); }
+    if (tr && isNum(px)) { const d = tr.side === 'BUY' ? 1 : -1, u = (exitPx(tr, px) - tr.entry) * d, sl = tr.effStop ?? tr.stop, toTp = isNum(tr.t1) ? Math.abs(tr.t1 - tr.entry) : 1, toSl = isNum(sl) ? Math.abs(tr.entry - sl) : 1, frac = u >= 0 ? u / toTp : u / toSl;
+      H.push(`<button class="tile t-trade" data-q="trade"><small>📌 MERI ${tr.side} @ ${fx(tr.entry, dp)}</small><b class="${u >= 0 ? 'good' : 'bad'}">${u >= 0 ? '+' : '−'}$${fx(Math.abs(u), 2)} ≈ Rs ${Math.round(Math.abs(u) * ozOf(tr) * (tr.lots || 1) * acct().fx).toLocaleString()}</b><div class="pl"><i class="sl">SL</i><div class="plbar"><i style="${u >= 0 ? 'left:50%' : 'right:50%'};width:${Math.round(Math.min(1, Math.abs(frac)) * 50)}%;background:${u >= 0 ? '#3fcf9b' : '#ef6f82'}"></i></div><i class="tp">TP</i></div><span>${tr.advice ? esc(tr.advice.t.slice(0, 60)) : 'monitor on'}</span></button>`); }
+    el.innerHTML = H.join('');
+  }
+  /* ---- V18 levels ladder: all levels, danger zones, tap a level for the reason ---- */
+  const LV_WHY = {
+    POH: ['Kal ka sab se upar wala bhaao', 'Pichle din ki chot. Yahan aksar bechne wale aate hain; saaf toot kar upar band ho to naya upar ka raasta. Test: is level ke paar "sweep" (thora nikal kar wapas) wali entry ghaate mein rahi — is liye iske ±$3 ko danger zone mana hai.'],
+    POL: ['Kal ka sab se neeche wala bhaao', 'Pichle din ka farsh. Yahan aksar khareedne wale aate hain; neeche band ho to aur girawat. Sweep wali entry test mein ghaate mein — ±$3 danger zone.'],
+    POC: ['Kal sab se zyada trade yahan hui', 'Volume ka markaz — price is ki taraf khinchti hai aur yahan atakti hai. Range ke din magnet, trend ke din support/resistance.'],
+    VAH: ['Value area ka upar wala kinara', 'Kal ke 70% volume ka upar wala kinara. Upar band = tezi ka ishara; wapas andar aaye to POC ki taraf.'],
+    VAL: ['Value area ka neeche wala kinara', 'Kal ke 70% volume ka neeche wala kinara. Neeche band = mandi ka ishara; wapas andar aaye to POC ki taraf.'],
+    P: ['Pivot (kal ka average)', 'Din ka beech ka level. Upar = buyers ka din, neeche = sellers ka din.'],
+    R1: ['Pehla resistance (pivot)', 'Kal ke high/low/close se nikla pehla rukawat level — aam din mein aksar yahan tak jata hai.'], R2: ['Doosra resistance', 'Mazboot tezi ke din ka target / rukawat.'], R3: ['Teesra resistance', 'Bohat tez din hi yahan tak jate hain — aksar yahan thakan.'], R4: ['Chautha resistance', 'Ghair-mamooli din ki had.'],
+    S1: ['Pehla support (pivot)', 'Pehla sahara level — aam din mein aksar yahan tak aata hai.'], S2: ['Doosra support', 'Mazboot mandi ke din ka target / sahara.'], S3: ['Teesra support', 'Bohat tez girawat ke din hi yahan tak.'], S4: ['Chautha support', 'Ghair-mamooli din ki had.'],
+    tPOC: ['Aaj ka volume markaz', 'Aaj abhi tak sab se zyada trade yahan — din ke andar magnet.'], RN: ['Round number', 'Gol number (jaise 3,800) — log yahan orders lagate hain, is liye yahan ruk-ruk kar chalti hai.']
+  };
+  function ladder(mk, px) {
+    const lv = (mk.map ? mk.map.levels : []).filter(l => isNum(l.p)).map(l => ({ ...l })), dp = dpOf(st.sym), a1 = mk.ms.atr1h || 12, rows = [];
+    lv.forEach(l => { l.short = l.k === 'RN' ? 'Round' : l.k; l.dist = l.p - px; });
+    const near = lv.filter(l => Math.abs(l.dist) < 4 * a1).sort((a, b) => b.p - a.p);
+    // danger zones: level clusters (2+ within $4), POH/POL ±$3 (sweep zone), 24h extreme within 0.3×ATR1h
+    const dz = [];
+    for (let i = 0; i < near.length - 1; i++) { const a = near[i], b = near[i + 1]; if (a.p - b.p <= 4 && !(a.k === 'RN' && b.k === 'RN')) dz.push({ hi: a.p, lo: b.p, why: `${a.short} aur ${b.short} sirf $${fx(a.p - b.p, 1)} door — level ka jhurmat: price yahan phansti hai, dono taraf jhatke. Candle band hone tak entry nahi.` }); }
+    near.filter(l => l.k === 'POH' || l.k === 'POL').forEach(l => dz.push({ hi: l.p + 3, lo: l.p - 3, why: `${l.short} ke ±$3 — "sweep" zone: price thora paar ja kar wapas aati hai (test mein yahan ki entry ghaate mein). Yahan entry nahi.` }));
+    const nb = newsBlock(); if (nb) dz.push({ hi: px + a1, lo: px - a1, why: `NEWS window: ${nb} — spread aur jhatke. Abhi koi entry nahi.` });
+    near.forEach(l => rows.push({ ...l, cls: l.p > px ? 'res' : 'sup' }));
+    rows.push({ k: 'NOW', short: 'Abhi', n: 'Abhi ki qeemat', p: px, cls: 'now' });
+    dz.forEach((z, i) => rows.push({ k: 'DZ', short: '⚠️ Danger', n: 'Danger zone', p: (z.hi + z.lo) / 2, hi: z.hi, lo: z.lo, why: z.why, cls: 'dz', i }));
+    rows.sort((a, b) => b.p - a.p);
+    // put the 2 above + now + 2 below first for the small tile
+    const idx = rows.findIndex(r => r.k === 'NOW'); const mini = rows.slice(Math.max(0, idx - 2), idx + 3);
+    mini.all = rows; return Object.assign(mini, { all: rows });
+  }
+  function touches(p) { const b = st.data && st.data.bars['15m']; if (!b) return 0; const off = st.offNow ? st.offNow.off : 0; return b.slice(-96).filter(x => x.l + off <= p + 1 && x.h + off >= p - 1).length; }
+  function openLevels() {
+    const sym = st.sym, mk = st.mk[sym], dp = dpOf(sym), px = (curPrice(sym) || {}).price; if (!mk || !isNum(px)) return toast('Levels abhi ban rahe hain…');
+    const rows = ladder(mk, px).all;
+    const html = `<p class="muted">🔴 Resistance (upar) · 🟢 Support (neeche) · ⚠️ Danger zone = yahan entry nahi · har line par tap karein → wajah</p><div class="ladder">${rows.map((r, i) => `<details class="lr ${r.cls}"><summary><span>${r.cls === 'dz' ? '⚠️' : r.cls === 'now' ? '➤' : r.cls === 'res' ? '🔴' : '🟢'} ${esc(r.cls === 'dz' ? 'Danger zone' : r.n)}</span><b>${r.cls === 'dz' ? `${fx(r.lo, dp)}–${fx(r.hi, dp)}` : fx(r.p, dp)}</b>${r.cls !== 'now' && r.cls !== 'dz' ? `<small>${r.p > px ? '+' : ''}${fx(r.p - px, 1)}</small>` : ''}</summary>${r.cls === 'dz' ? `<p>${esc(r.why)}</p>` : r.cls === 'now' ? `<p>Abhi ki qeemat. Upar ki laal lines rukawat, neeche ki hari lines sahara.</p>` : `<p><b>${esc((LV_WHY[r.k] || [r.n])[0])}</b> — ${esc((LV_WHY[r.k] || ['', 'Level'])[1])}</p><p class="muted">Pichle 24 ghante mein price is ke ±$1 tak ${touches(r.p)} dafa (15-min candles) aayi. ${r.p > px ? `Agar upar band ho kar tike → agla level upar. Agar yahan se rejection candle → SELL ka imkaan (sirf tested signal par entry).` : `Agar neeche band ho kar tike → agla level neeche. Agar yahan se rejection candle → BUY ka imkaan (sirf tested signal par entry).`}</p>`}</details>`).join('')}</div>`;
+    openReader(null, `<div class="detail">${html}</div>`, '🧱 Saare levels — support, resistance, danger zones');
   }
   $('qStrip').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q;
     if (q === 'sess') { const sn = sessNews({ minsToClose: 8 * 60 }); return openReader(null, `<div class="detail"><h3>🕐 Sessions (PKT)</h3>${sessionHTML(st.sym)}<h3>📰 Agle ghanton ki news</h3><p>${esc(sn).replace(/ \| /g, '<br>')}</p></div>`, '🕐 Sessions'); }
@@ -1339,7 +1389,7 @@ RULES (strict):
     if (q === 'mk') return openReader('mkPanel');
     if (q === 'dollar') { const mp = $('macroBox') && $('macroBox').closest('.panel'); return mp ? openReader(mp.id) : null; }
     if (q === 'trade' && st.myTrade) return openDetail(st.myTrade.sym, { kind: 'trade' }, '📌 Meri trade — poori detail');
-    if (q === 'lv') return openDetail(st.sym, null); });
+    if (q === 'lv') return openLevels(); });
   /* ---- dashboard designs: A cards · B tabs · C both metals ---- */
   let DASH = LS.get('dash', 'C'), TAB = 'now';
   const TABMAP = { now: ['homeCard', 'mkPanel'], sig: ['sigCol', 'qPanel'], news: ['newsCard'], more: null };
@@ -1479,7 +1529,8 @@ RULES (strict):
     if (fast) {
       const d = /UP|TEZI/.test(ms.regime) ? 1 : -1, ck = ms.regime; if (R.last[ck] && now - R.last[ck] < 45 * 60e3) return; R.last[ck] = now;
       const nxt = sc && (d > 0 ? sc.R : sc.S), body = `${ms.txt}. ${nxt ? `Agla ${d > 0 ? 'resistance' : 'support'}: ${zTxt(nxt, dp)}. ` : ''}Chase na karein — test kiya: level tootne par foran entry ghaate mein rahi; pehle retest / pullback ka intezar, ya trend ke saath zone scalp ka popup.`;
-      marketAlarm(sym, d, `${nm}: ${lab[0]} — ${lab[2]}`, body, 'mkreg-' + sym);
+      if (st.bigAlarmT && now - st.bigAlarmT < 15 * 60e3) { mkLog(sym, 'MARKET', d, 2, `${nm}: ${lab[0]} — ${body}`); return; } // V18: same move already announced
+      marketSoft(sym, `${nm}: ${lab[0]} — ${lab[2]} (halat, signal nahi)`, body, 'mkreg-' + sym, 'alert');
     } else {
       if (R.last.soft && now - R.last.soft < 20 * 60e3) return; R.last.soft = now;
       marketSoft(sym, `${nm}: halaat badle → ${lab[0]}`, `${REG[was] ? REG[was][0] + ' se ' : ''}${lab[2]}. ${ms.txt}. Agle 1 ghante ki aam range ${fx(ms.exp1h.lo, dp)}–${fx(ms.exp1h.hi, dp)}.`);
@@ -1529,7 +1580,7 @@ RULES (strict):
     const fast = Math.abs(m5) >= 12 ? [m5, 5] : Math.abs(m15) >= 15 ? [m15, 15] : null;
     if (fast) { const d = Math.sign(fast[0]); if (!bigLast[d] || now - bigLast[d] > 30 * 60e3) { bigLast[d] = now;
       const nx = map ? map.levels.filter(l => (l.p - price) * d > 3).sort((a, b) => (a.p - b.p) * d)[0] : null, op = st.myTrade;
-      marketAlarm(sym, d, `🚨 GOLD BARA MOVE ${d > 0 ? '▲ UPAR' : '▼ NEECHE'} — ${d > 0 ? '+' : '−'}$${fx(Math.abs(fast[0]), 0)} in ${fast[1]} min`,
+      st.bigAlarmT = now; marketAlarm(sym, d, `🚨 GOLD BARA MOVE ${d > 0 ? '▲ UPAR' : '▼ NEECHE'} — ${d > 0 ? '+' : '−'}$${fx(Math.abs(fast[0]), 0)} in ${fast[1]} min`,
         `Abhi ${fx(price, dp)}. Peechay mat bhaagein (test: move ke peeche foran entry har dafa ghaate mein). 5-min candle band hone par app PULLBACK ka plan degi: limit entry, stop aur target ke saath.${nx ? ` Agla level: ${nx.n} ${fx(nx.p, dp)}.` : ''}${op ? ` ⚠️ Aap ki ${op.side} trade khuli hai — ${(op.side === 'BUY' ? 1 : -1) === d ? 'move aap ke haq mein, stop entry par le jayein' : 'move aap ke KHILAF hai, stop check karein / band karne ka sochein'}.` : ''}`, 'big-' + d);
       dayEvent('SIGNAL', sym, d > 0 ? 'BUY' : 'SELL', `🚨 Bara move ${d > 0 ? '+' : '−'}$${fx(Math.abs(fast[0]), 0)} in ${fast[1]} min @ ${fx(price, dp)}`, 'BIGA:' + Math.floor(now / 60e3)); } }
     const B = st.big;
@@ -1664,7 +1715,7 @@ RULES (strict):
     else if (d) renderTop();
     if (d && d.provider === 'binance') liveDetect();
     monitorTrade(); checkSessions(); newsWatch();
-    if (st.view === 'overview') { renderMarket(); renderHome(); renderDuo(); renderNewsCard(); renderStrip(); if (Date.now() - (st.sigR || 0) > 10e3) { st.sigR = Date.now(); renderSignals(); } }
+    if (st.view === 'overview' && !document.hidden) { renderMarket(); renderHome(); renderDuo(); renderNewsCard(); renderStrip(); if (Date.now() - (st.sigR || 0) > 10e3) { st.sigR = Date.now(); renderSignals(); } }
     if (st.view === 'flow' && d) renderFlow();
   }
   /* ---- V11.3: Android app bridge (MGAndroid). Browser Notifications → phone notifications with the phone's own sounds ---- */
@@ -1680,7 +1731,7 @@ RULES (strict):
     const tr = st.myTrade; if (!tr || tr.sym === st.sym || !st.data || st.data.provider !== 'binance') return;
     try { const r = await fetch(`https://fapi.binance.com/fapi/v1/ticker/price?symbol=${tr.sym === 'XAU' ? 'XAUUSDT' : 'XAGUSDT'}`); const j = await r.json(), p = +j.price; if (!(p > 0)) return; const o = st.pmMode ? activeOffset(tr.sym) : null; st.otherPx = { sym: tr.sym, price: p + (o ? o.off : 0), t: Date.now() }; } catch { }
   }
-  function nativeStatus() { if (!NAT) return; try { const sym = st.sym, mk = st.mk && st.mk[sym], p = (curPrice(sym) || {}).price, a = st.zoneAct && st.zoneAct[sym]; NAT.status(`${nmOf(sym)} ${isNum(p) ? fx(p, dpOf(sym)) : '…'}${mk ? ' · ' + mk.ms.regime.replace('_', ' ') : ''}${a && a.status === 'active' ? ` · ⚡ ${a.side} scalp active` : ''}${st.myTrade ? ` · trade ${st.myTrade.side} monitored` : ''}`); } catch { } }
+  function nativeStatus() { if (!NAT) return; try { const sym = st.sym, mk = st.mk && st.mk[sym], p = (curPrice(sym) || {}).price, a = st.zoneAct && st.zoneAct[sym]; NAT.status(`${nmOf(sym)} ${isNum(p) ? fx(p, dpOf(sym)) : '…'}${mk ? ' · ' + mk.ms.regime.replace('_', ' ') : ''}${a && a.status === 'active' ? ` · ⚡ ${a.side} scalp active` : ''}${st.myTrade ? ` · trade ${st.myTrade.side} monitored` : ''} · ✓ ${pkt(Date.now(), { second: '2-digit' })}`); } catch { } }
   /* =================== V16: News center · MT5-style chart · session brief · short summary · signal importance =================== */
   const pktIn = t => { const m = Math.round((t - Date.now()) / 60e3); if (m <= 0) return m > -60 ? `${-m} min pehle` : 'ho chuki'; return m < 60 ? `${m} min baad` : `${Math.floor(m / 60)}h ${m % 60}m baad`; };
   const GEO = /war|missile|strike|attack|invasion|tariff|sanction|election|trump|white house|congress|china|russia|ukraine|iran|israel|gaza|north korea|ceasefire|nato|opec|geopolit|shutdown|debt ceiling/i;
@@ -1719,7 +1770,7 @@ RULES (strict):
       L.push(`🕐 Is session ke pehle ghante ki aam range: ${fx(mk.ms.exp1h.lo, dp)}–${fx(mk.ms.exp1h.hi, dp)}`);
       L.push(...planLines(sym, mk.sc, mk.ms).slice(0, 2).map(t => '🎯 ' + t)); }
     L.push(`📰 News: ${sessNews(x)}`);
-    L.push(x.key === 'ny' || /New York/.test(x.name) ? '⚠️ NY open (6:30 pm) par aksar pehle 15–30 min bara jhatka aata hai — app ka 🚀 alarm on rakhein, move ke peeche mat bhaagein.' : /London/.test(x.name) ? '⚠️ London open (1 pm) aksar Asia ki range todta hai — range ke bahar band candle dekhein.' : '💤 Asia session aam tor par dheema — choti range.');
+    L.push(x.key === 'ny' || /New York/.test(x.name) ? '⚠️ NY: 6 pm session shuru, 6:30 pm US ki news, 7:30 pm US stock market — in waqton par aksar bara jhatka aata hai. App ka 🚀 alarm on rakhein, move ke peeche mat bhaagein.' : /London/.test(x.name) ? '⚠️ London open (1 pm) aksar Asia ki range todta hai — range ke bahar band candle dekhein.' : '💤 Asia session aam tor par dheema — choti range.');
     return L;
   }
   /* ---- short, precise summary (📋) ---- */
@@ -1805,7 +1856,7 @@ RULES (strict):
       ['newsfeed', 5 * 60e3, refreshNews], ['other', 60e3, scanOther], ['macro', 4 * 60e3, refreshMacro],
       ['newsev', 30000, () => { st.news = N.summarize(); handleEvents(newsEvents(), false); }],
       ['stale', 20000, () => { if (st.data && st.data.provider === 'binance' && Date.now() - (st.lastAnalysis || 0) > 30e3) load(); }],
-      ['nstatus', 30000, nativeStatus], ['otherpx', 5000, otherPx], ['calib', 60000, calibWatch], ['lag', 1000, lagCheck], ['health', 60000, healthCheck]];
+      ['nstatus', 10000, nativeStatus], ['otherpx', 5000, otherPx], ['calib', 60000, calibWatch], ['lag', 1000, lagCheck], ['health', 60000, healthCheck]];
     const due = { other: Date.now() - 35e3, macro: Date.now() - 4 * 60e3 + 3000, newsfeed: Date.now(), spot: Date.now(), full: Date.now() };
     /* V17: if JS was frozen (app closed / phone asleep) or the live price stopped, reconnect at once — no manual ⟳ needed */
     function fresh(now) { const gap = now - (st.lastTickRun || now); st.lastTickRun = now;
