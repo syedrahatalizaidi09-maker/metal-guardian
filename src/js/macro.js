@@ -50,7 +50,7 @@
   async function refresh(sym) {
     state.errors = [];
     try {
-      const j = await robot(); let n = 0;
+      const j = await robot(4 * 3600e3); let n = 0; // V16: robot often runs only every 1–2 h — accept up to 4 h (age is shown)
       for (const k of ['dxy', 'tnx', 'gc', 'si']) if (j.series && j.series[k] && j.series[k].length > 50) { state.series[k] = j.series[k].map(([t, c]) => ({ t, c })); n++; }
       for (const s of ['XAU', 'XAG']) if (j.cot && j.cot[s]) { const c = cotFrom(j.cot[s]); if (c) state.cot[s] = { ...c, fetched: Date.now() }; }
       if (n >= 2) { state.source = 'robot'; state.t = Date.now(); return state; }
@@ -68,7 +68,7 @@
     const ch1 = last.c - back(12), ch4 = last.c - back(48);
     const rets = []; for (let i = arr.length - 288; i < arr.length; i++) if (i > 12) rets.push(arr[i].c - arr[i - 12].c);
     const sd = Math.sqrt(rets.reduce((s, x) => s + x * x, 0) / Math.max(1, rets.length));
-    return { last: last.c, t: last.t, stale: age > 30 * 60e3, ch1, ch4, ch1Pct: ch1 / back(12) * 100, ch4Pct: ch4 / back(48) * 100, z1: sd ? ch1 / sd : 0 };
+    return { last: last.c, t: last.t, ageMin: Math.round(age / 60e3), stale: age > 4 * 3600e3, ch1, ch4, ch1Pct: ch1 / back(12) * 100, ch4Pct: ch4 / back(48) * 100, z1: sd ? ch1 / sd : 0 };
   }
   function correlation(a, goldBars) { // 5m returns, aligned by timestamp, last ~2 days
     if (!a || !goldBars || goldBars.length < 60) return null;
@@ -92,7 +92,7 @@
       else cotRead = `Fund positioning normal (${Math.round(c.percentile * 100)}th percentile of 3 yrs)`;
     }
     const corr = correlation(S.dxy, goldBars5m);
-    const read = score === null ? 'Macro data unavailable' : score > 0.25 ? 'Dollar/yields falling → TAILWIND for metals' : score < -0.25 ? 'Dollar/yields rising → HEADWIND for metals' : 'Dollar/yields steady → neutral';
+    const ageTxt = dxy ? ` (data ${dxy.ageMin} min purana)` : '', read = score === null ? 'Macro data abhi nahi mila — robot ka agla run 10–60 min mein' : (score > 0.25 ? 'Dollar/yields falling → TAILWIND for metals' : score < -0.25 ? 'Dollar/yields rising → HEADWIND for metals' : 'Dollar/yields steady → neutral') + (score === null ? '' : ageTxt);
     return { score, read, dxy, tnx, fut, futName: sym === 'XAG' ? 'COMEX silver (SI)' : 'COMEX gold (GC)', cot: c, cotScore, cotRead, corr, errors: state.errors, t: state.t, verified: score !== null };
   }
   root.MGM = { refresh, summarize, state, robot };

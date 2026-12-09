@@ -157,5 +157,18 @@
     return { bias, confidence, agreement, surprises, lock, next, upcoming, breaking, headlines: state.headlines.slice(0, 30), tone: state.tone, toneNow, calendarSource: state.calendarSource, newsSource: state.newsSource, errors: state.errors, lastFetch: state.lastFetch, verified: !!state.newsSource };
   }
 
-  root.MGN = { surprise, refresh, summarize, scoreHeadline, state, manualEvents };
+  /* V16: what analysts / forecasters are saying about gold (Google News search, last 2 days), scored with the same lexicon + outlook words */
+  const OUT_UP = /(bullish|upside|higher|rally|record high|new high|rise to|climb to|target(s)? \$?\d|buy the dip|support holds|rebound)/i, OUT_DN = /(bearish|downside|lower|correction|pullback|slump|fall to|drop to|sell-?off|pressure|headwind|losses)/i;
+  async function analysts(force) {
+    const c = !force && cacheGet('analysts', 2 * 3600e3); if (c) return c;
+    const q = encodeURIComponent('("gold price" OR "gold prices" OR "gold outlook" OR "gold forecast" OR "XAU/USD") (analyst OR analysts OR forecast OR outlook OR strategist OR expects OR "price prediction") when:2d');
+    const xml = await fetchAny(`https://news.google.com/rss/search?q=${q}&hl=en-US&gl=US&ceid=US:en`, false, t => /<item[\s>]/.test(t));
+    const doc = new DOMParser().parseFromString(xml, 'text/xml');
+    const items = [...doc.querySelectorAll('item')].slice(0, 30).map(it => { const src = it.querySelector('source'); let title = (it.querySelector('title') || {}).textContent || ''; const s = src ? src.textContent : ''; if (s && title.endsWith(' - ' + s)) title = title.slice(0, -(s.length + 3));
+      const t = Date.parse((it.querySelector('pubDate') || {}).textContent || ''), sc = scoreHeadline(title), o = (OUT_UP.test(title) ? 0.5 : 0) - (OUT_DN.test(title) ? 0.5 : 0), v = Math.max(-1, Math.min(1, sc.s + o));
+      return { title, source: s, url: (it.querySelector('link') || {}).textContent || '', t, v }; }).filter(x => x.title && Number.isFinite(x.t));
+    const bull = items.filter(x => x.v > 0.2).length, bear = items.filter(x => x.v < -0.2).length, res = { t: Date.now(), items, bull, bear, neutral: items.length - bull - bear };
+    cacheSet('analysts', res); return res;
+  }
+  root.MGN = { surprise, refresh, summarize, scoreHeadline, state, manualEvents, analysts };
 })(typeof window !== 'undefined' ? window : globalThis);
