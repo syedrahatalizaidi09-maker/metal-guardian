@@ -41,7 +41,7 @@
   <div class="metals"><button class="metal active" data-sym="XAU"><em class="au">Au</em><span><b>Gold</b><small>XAU/USD</small></span></button></div>
   <div class="top-mid"><span class="pulse" id="pulse"></span><span id="feedStatus">CONNECTING</span><small id="feedAge"></small></div>
   <div class="sess" id="sessBadge" title="Trading sessions">—</div>
-  <div class="top-right"><button class="chip" id="hdSum" title="Summary">📋</button><button class="chip" id="hdAi" title="AI Analyst">🤖</button><button class="chip bell" id="inboxBtn" title="Alerts inbox">🔔<i id="inboxN" style="display:none">0</i></button><button class="chip adv" id="scalpBtn" title="Scalp mode">⚡ Scalp off</button><button class="chip" id="wakeBtn" title="Screen ON rakhein">☀</button><button class="chip" id="soundBtn" title="Sound">🔇</button><button class="chip" id="notifBtn" title="Notifications">📳</button><button class="chip gold" id="refreshBtn" title="Refresh">⟳</button><span class="clock" id="clock">--:-- PKT</span></div>
+  <div class="top-right"><button class="chip" id="hdNews" title="News center">📰</button><button class="chip" id="hdChart" title="Chart (MT5 style)">📈</button><button class="chip" id="hdSum" title="Summary">📋</button><button class="chip" id="hdAi" title="AI Analyst">🤖</button><button class="chip bell" id="inboxBtn" title="Alerts inbox">🔔<i id="inboxN" style="display:none">0</i></button><button class="chip adv" id="scalpBtn" title="Scalp mode">⚡ Scalp off</button><button class="chip" id="wakeBtn" title="Screen ON rakhein">☀</button><button class="chip" id="soundBtn" title="Sound">🔇</button><button class="chip" id="notifBtn" title="Notifications">📳</button><button class="chip gold" id="refreshBtn" title="Refresh">⟳</button><span class="clock" id="clock">--:-- PKT</span></div>
 </header>
 
 <div class="banner" id="banner">Loading market data…</div>
@@ -63,7 +63,7 @@
     <div class="hm-grid" id="hmGrid"></div>
   </section>
   <section class="panel sigcol" id="sigCol">
-    <div class="phead"><div><small class="kick">GOLD + SILVER · AAJ</small><h2>⚡ Signals</h2></div><span class="pill" id="sigN">—</span></div>
+    <div class="phead"><div><small class="kick">GOLD · AAJ · ⚡ SCALP · 🚀 BIG MOVE · ⭐ LONG</small><h2>⚡ Signals</h2></div><span class="pill" id="sigN">—</span></div>
     <div id="sigList"><p class="hint">Abhi tak koi signal nahi. Signal aate hi yahan aur popup + alarm dono aayenge.</p></div>
   </section>
   <section class="panel mkpanel" id="mkPanel">
@@ -376,6 +376,7 @@
   <div class="gate"><b>CONFIRM BEFORE ACTING</b><p>Success % test se hai, guarantee nahi. PMEX price, spread aur news check karein. Ek trade mein max 0.5–1% risk.</p></div></details>
   <button class="btn sumbig" id="oppSum">📋 Full summary</button>
   <div class="row"><button class="btn take" id="oppTake">✅ I took this trade</button><button class="btn gold" id="oppGo">View chart</button><button class="btn ghost" id="oppX">Dismiss</button></div></div></div>
+<div class="cw" id="cw"><div class="cw-bar"><button class="btn ghost" id="cwX">← Back</button><span id="cwInfo">GO1OZ</span></div><div class="cw-tfs" id="cwTfs"><button data-cwtf="1m">M1</button><button data-cwtf="5m">M5</button><button data-cwtf="15m">M15</button><button data-cwtf="1h">H1</button><button data-cwtf="4h">H4</button><button data-cwtf="+">＋</button><button data-cwtf="-">－</button></div><canvas id="cwCanvas"></canvas></div>
 <div class="reader" id="reader"><div class="rd-bar"><button class="btn ghost" id="rdBack">← Back</button><b id="rdTitle">—</b><span><button class="chip" id="rdDn">A−</button><button class="chip" id="rdUp">A+</button></span></div><div class="rd-body" id="rdBody"></div></div>
 <input type="file" id="tbShotIn" accept="image/*" hidden>
 <div class="modal" id="take" role="dialog" aria-modal="true" aria-labelledby="takeTitle"><div class="mbox">

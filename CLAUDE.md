@@ -22,7 +22,7 @@ Read this first. It replaces re-explaining the project in every new chat.
 - V13: Export/Share go through `MGAndroid.saveFile/shareFile` (WebView can't download blob: links) → Downloads/MetalGuardian/.
 - V13: robot logs every ★ quality signal and replays the ⚡ zone rule on every 5m candle since its last run → branch **`signal-log`** (`signals.json` + `README.md` table), judged with the same rules as `track.js`. Read it for reviews: `git fetch origin signal-log`.
 - V13: signing key from Secrets `MG_KEYSTORE_B64` + `MG_KEY_PASS` (fallback: old repo key until set; switching key needs one uninstall). Pages publishes only `_site` (index, sw, manifest, icons, data/).
-- `index.html` (repo root) = **built single file — never edit by hand**. Build: `python3 src/build.py`, then bump `mg5-shell-vNN` in `sw.js` (currently **v36**).
+- `index.html` (repo root) = **built single file — never edit by hand**. Build: `python3 src/build.py`, then bump `mg5-shell-vNN` in `sw.js` (currently **v37**).
 - `robot.js` = `cat src/js/indicators.js src/js/engine.js src/robot/main.js` (robot only needs the engine; rebuild only if engine/robot changes).
 - `android/` Kotlin: `MainActivity` (shows the shared WebView, back button, file chooser, 🎤 voice, notification tap → opens alert), `MonitorService` (foreground service, wake lock, calls `window.__mgPulse()` every 5 s), `WebHolder` (single WebView, pinch zoom), `Bridge` (`window.MGAndroid`: notify(level,title,body,tag), status, keepScreen, voice), `Notifier` (channels: loud = insistent until app opened + full-screen `AlertActivity` on lock screen; alert = heads-up once; soft), `BootReceiver`. Signing key `android/app/mg-release.jks` (pass in build.gradle.kts) so updates install over the old app.
 - `research/` backtest scripts (zone scalp). Price data is not in the repo — get it with the "Get data for review" workflow or Yahoo/Binance.
@@ -57,6 +57,14 @@ Read this first. It replaces re-explaining the project in every new chat.
 - Trade monitor: gold always 1 oz/lot (`ozOf`), SELL P/L at ask (`exitPx` = price + calibrated spread). MT5 screenshot TP → TP1 (was TP2), fields highlighted to confirm.
 - AI: only last 5 messages + note that old answers are stale, `openTrade.status` PROFIT/LOSS, rules 8–9 (short, live data only), 1500 tokens, `localAnswer()` fallback when AI busy.
 - Still to do (part 2): news popup/button + analysts view (robot web summary 2–3×/day), session brief, MT5-style chart, macro drivers "unavailable", market summary, dashboard redesign. Tested idea pending: slow move $15/30 min (65%, +0.22R).
+
+## V16 (9 Dec 2026) — part 2
+- Header: 📰 News center (`openNewsCenter`: combined USD→gold tilt from headlines + DXY/yields + analysts, PKT news timing with forecast/previous/verdict, geopolitical headlines, analysts view via `MGN.analysts()` Google News, 2 h cache) and 📈 MT5-style chart window `#cw` (M1–H4, pinch/drag, trade + signal lines, SELL/BUY lines, PKR on the trade line).
+- Breaking gold-relevant headline popup (`breakingWatch`). Session open → `sessionBrief()` notification + reader popup.
+- 📋 Summary = `shortSummaryHTML()` (price, regime, S/R, macro, next news, signals, trade, what to do) + "Poori detail" button.
+- Signals list: 🔥 IMPORTANT badge at pWin ≥ 70%, % tested shown; Summary opens `sigImpactHTML` (trend, regime, news, dollar, accuracy).
+- Macro: robot data accepted up to 4 h (was 50 min → "unavailable"); pill WAITING instead of UNAVAILABLE.
+- Dashboard: core cards (strip, gold card, Abhi kya karein, Signals, Narrator, News) with coloured accents; everything else in a closed "📂 Aur detail" drawer; untested outlook panel hidden.
 
 ## UI now (V12.x, design "C")
 Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) · live strip (🔴 session ▸, 📰 news ▸, ⚡ signals ▸, 📌 trade ▸, 📊 levels ▸) · gold & silver mini cards · "👉 Abhi kya karein" · Signals (last 4, Open/Summary/I took it/Off) · collapsed detail panels. Tap any box → full-screen reader with large text + "See more"; phone Back closes. Trade card: PKR P/L (oz per lot: gold 1, silver default 10 — **he must confirm**), progress to TP, live notes, 📷 MT5 screenshot (AI reads entry/SL/TP + calibrates PMEX). AI analyst: Gemini or Claude key on the phone, 6-part answers, avatars, 🎤 voice. App health: storage pruning, lag/memory watch, idle auto-refresh.
