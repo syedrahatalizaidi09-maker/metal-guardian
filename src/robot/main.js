@@ -24,6 +24,7 @@ function judge(list, sym, bars5) {
     const buy = r.side === 'BUY', dir = buy ? 1 : -1;
     r.status = 'pending'; r.best = 0; r.worst = 0; delete r.trigT;
     for (const b of after) {
+      if (r.status === 'pending' && big && r.ext != null && b.t > r.barT && b.t > r.t - 1000 && (b.c - r.ext) * dir > 0 && !(buy ? b.l <= r.entry : b.h >= r.entry)) { r.status = 'expired'; r.cancel = 'new extreme'; r.endT = b.t; break; }
       if (r.status === 'pending') { const hit = r.immediate || (buy ? b.h >= r.entry : b.l <= r.entry); if (hit) { r.status = 'triggered'; r.trigT = Math.max(b.t, r.t); } else if (b.t - r.t > trigMax) { r.status = 'expired'; r.endT = b.t; break; } else continue; }
       r.best = Math.max(r.best, ((buy ? b.h : b.l) - r.entry) * dir); r.worst = Math.max(r.worst, (r.entry - (buy ? b.l : b.h)) * dir);
       if (r.t2 && (buy ? b.h >= r.t2 : b.l <= r.t2)) r.hitT2 = true;
@@ -129,7 +130,7 @@ async function ntfy(title, message, priority = 3, tags = []) {
           const b5 = cut(bars['5m'], 300e3), b15 = cut(bars['15m'], 900e3), b1h = cut(bars['1h'], 3600e3), px = b5[b5.length - 1].c;
           const map = E.levelMap({ sym, bars5: b5, now: T, price: px }), ms = E.marketState({ sym, bars5: b5, bars15: b15, bars1h: b1h, now: T, price: px });
           const bm = E.bigMove({ sym, bars5: b5, now: T + 1000 });
-          if (bm && !SLOG.signals.some(x => x.kind === 'robot-big' && T - x.t < 30 * 60e3)) logSignal({ id: `RB:${bm.key}`, kind: 'robot-big', setup: 'BIG-PULLBACK', lvl: 'BIG', sym, side: bm.side, t: T, price: px, entry: bm.entry, stop: bm.stop, t1: bm.tp, t2: bm.tp, rr: 1, pWin: E.BIG_STATS.win, immediate: false });
+          if (bm && !SLOG.signals.some(x => x.kind === 'robot-big' && T - x.t < 30 * 60e3)) logSignal({ id: `RB:${bm.key}`, kind: 'robot-big', setup: 'BIG-PULLBACK', lvl: 'BIG', sym, side: bm.side, t: T, price: px, entry: bm.entry, stop: bm.stop, t1: bm.tp, t2: bm.tp, rr: 1, pWin: E.BIG_STATS.win, immediate: false, ext: bm.ext, dir: bm.dir, barT: bm.barT });
           const z = map && ms ? E.zoneScalp({ sym, bars5: b5, map, ms, now: T }) : null; if (!z) continue;
           const d = z.dir, e = z.entry ?? px, cool = SLOG.signals.some(x => /zone/.test(x.kind) && x.sym === sym && x.side === z.side && x.lvl === z.level.k && T - x.t < 30 * 60e3);
           if (cool) continue;

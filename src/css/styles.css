@@ -393,3 +393,10 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
 .opc .o2{margin-top:4px}.opc .o3{margin-top:3px;font-size:11px;opacity:.75}
 .ophist .btn{width:100%;margin-top:6px}
 #qPanel{border-left:4px solid #f5c84b!important}#qPanel.blink{animation:none;box-shadow:0 0 0 2px #f5c84b}
+
+/* V21: only the zone where the market is right now blinks (his request) — everything else stays still */
+.blink,.tile.alertz,.mcsvg .glow,.nl.live,#qPanel.blink{animation:none!important}
+.tile.alertz{box-shadow:0 0 0 1px rgba(233,194,122,.6)}
+.ophead.blink{box-shadow:0 0 0 2px #f5c84b}
+.mlad .here,.lr.near{animation:mgblink 1.2s ease-in-out infinite!important}
+.mlad .here{box-shadow:0 0 0 2px #e9c27a}

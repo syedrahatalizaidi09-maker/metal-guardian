@@ -34,7 +34,10 @@
     [/(cpi|inflation|pce).{0,30}(hotter|higher than|beats?|accelerat|jumps?)|(hotter|higher)[- ]than[- ]expected (cpi|inflation|pce)/i, -0.5], [/(cpi|inflation|pce).{0,30}(cool|lower than|slows?|eases?|misses?)/i, 0.6],
     [/(payrolls?|nfp|jobs report|employment).{0,30}(beats?|strong|surge|jumps?|higher than)/i, -0.6], [/(payrolls?|nfp|jobs report|employment).{0,30}(miss|weak|slow|falls?|lower than)/i, 0.6],
     [/(gold|silver|bullion).{0,25}(rall|soar|surge|record|jumps?|climbs?|gains?|rises?)/i, 0.35], [/(gold|silver|bullion).{0,25}(falls?|drops?|slides?|tumbles?|slumps?|declines?|loses)/i, -0.35],
-    [/etf (inflows?|buying)/i, 0.4], [/etf (outflows?|selling)/i, -0.4]
+    [/etf (inflows?|buying)/i, 0.4], [/etf (outflows?|selling)/i, -0.4],
+    // V20: 10 Dec "Fed raises rates, signals further hikes" was scored 'unclear'
+    [/raises? (interest )?rates?|rate (rise|increase)s?|(signals?|sees|plans?|projects?|eyes)\b.{0,25}\bhikes?\b|more hikes|further hikes/i, -0.9], [/lowers? (interest )?rates?|(signals?|sees|plans?|projects?)\b.{0,25}\bcuts?\b|more cuts|further cuts/i, 0.9],
+    [/(gold|silver|bullion|metals?).{0,30}(extends? losses|extend(s|ed)? (its )?(decline|slide|fall)|under pressure|weighed)/i, -0.5], [/(gold|silver|bullion|metals?).{0,30}(extends? gains|extend(s|ed)? (its )?(rally|rise)|supported)/i, 0.5]
   ];
   const RELEVANT = /gold|silver|bullion|precious metal|xau|xag|federal reserve|\bfed\b|fomc|powell|inflation|cpi|pce|payroll|nfp|treasur|yield|dollar|dxy|interest rate|central bank|geopolit|war|missile|ceasefire|safe[- ]haven|sanction|tariff|recession|ecb|boj|pboc/i;
   const BREAKING = /\bfed\b|fomc|powell|cpi|payroll|nfp|pce|rate (cut|hike)|emergency|war|invasion|missile|nuclear|attack|sanction|tariff|default|bank (failure|collapse)/i;
