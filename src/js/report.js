@@ -88,7 +88,7 @@
     if (!$('rpSum')) return;
     const arr = filtered(), groups = {};
     for (const r of arr) { const k = `${r.sym}|${r.kind || 'swing'}`; (groups[k] = groups[k] || []).push(r); }
-    const order = ['big', 'zone', 'quality', 'robot-big', 'robot-quality', 'robot-zone', 'zone-info', 'robot-zone-info', 'scalp', 'swing'];
+    const order = ['sc15', 'big', 'zone', 'quality', 'robot-big', 'robot-quality', 'robot-zone', 'zone-info', 'robot-zone-info', 'scalp', 'swing'];
     const keys = Object.keys(groups).sort((a, b) => a.split('|')[0].localeCompare(b.split('|')[0]) || order.indexOf(a.split('|')[1]) - order.indexOf(b.split('|')[1]));
     const tot = summarize(arr.filter(r => !/info$/.test(r.kind)));
     let h = card('Total (info-only chhor kar · app aur robot dono — ek hi signal dono me aa sakta hai)', tot);
