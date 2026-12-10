@@ -1,0 +1,23 @@
+name: Order-flow data (research)
+on:
+  push:
+    branches: [research-of]
+    paths: ['.github/workflows/orderflow.yml', 'research/of_build.py']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pandas numpy
+      - name: Download Binance XAUUSDT aggTrades and build 5-min order-flow bars
+        run: python research/of_build.py
+      - name: Save
+        run: |
+          git config user.name "research-bot"; git config user.email "research-bot@users.noreply.github.com"
+          git checkout --orphan of-data && git rm -rf --cached . >/dev/null
+          git add -f of/*.csv.gz of/report.txt && git commit -qm "order-flow bars" && git push -f origin of-data
