@@ -1,6 +1,6 @@
 import io,zipfile,urllib.request,datetime as dt,pandas as pd,concurrent.futures as cf,os
 os.makedirs('of',exist_ok=True)
-days=[dt.date(2026,12,10)-dt.timedelta(d) for d in range(80)]
+days=[dt.date(2026,12,10)-dt.timedelta(d) for d in range(300)]
 def get(d):
     u=f'https://data.binance.vision/data/futures/um/daily/klines/XAUUSDT/1m/XAUUSDT-1m-{d}.zip'
     try:
