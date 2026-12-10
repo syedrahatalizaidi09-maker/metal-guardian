@@ -22,7 +22,7 @@ Read this first. It replaces re-explaining the project in every new chat.
 - V13: Export/Share go through `MGAndroid.saveFile/shareFile` (WebView can't download blob: links) → Downloads/MetalGuardian/.
 - V13: robot logs every ★ quality signal and replays the ⚡ zone rule on every 5m candle since its last run → branch **`signal-log`** (`signals.json` + `README.md` table), judged with the same rules as `track.js`. Read it for reviews: `git fetch origin signal-log`.
 - V13: signing key from Secrets `MG_KEYSTORE_B64` + `MG_KEY_PASS` (fallback: old repo key until set; switching key needs one uninstall). Pages publishes only `_site` (index, sw, manifest, icons, data/).
-- `index.html` (repo root) = **built single file — never edit by hand**. Build: `python3 src/build.py`, then bump `mg5-shell-vNN` in `sw.js` (currently **v41**).
+- `index.html` (repo root) = **built single file — never edit by hand**. Build: `python3 src/build.py`, then bump `mg5-shell-vNN` in `sw.js` (currently **v42**).
 - `robot.js` = `cat src/js/indicators.js src/js/engine.js src/robot/main.js` (robot only needs the engine; rebuild only if engine/robot changes).
 - `android/` Kotlin: `MainActivity` (shows the shared WebView, back button, file chooser, 🎤 voice, notification tap → opens alert), `MonitorService` (foreground service, wake lock, calls `window.__mgPulse()` every 5 s), `WebHolder` (single WebView, pinch zoom), `Bridge` (`window.MGAndroid`: notify(level,title,body,tag), status, keepScreen, voice), `Notifier` (channels: loud = insistent until app opened + full-screen `AlertActivity` on lock screen; alert = heads-up once; soft), `BootReceiver`. Signing key `android/app/mg-release.jks` (pass in build.gradle.kts) so updates install over the old app.
 - `research/` backtest scripts (zone scalp). Price data is not in the repo — get it with the "Get data for review" workflow or Yahoo/Binance.
@@ -97,7 +97,11 @@ Read this first. It replaces re-explaining the project in every new chat.
 - Blink: only the mini-ladder row where price is (`.mlad .here`) and ladder `.lr.near` blink; tiles/candles/news/scanner static (CSS override at end of styles.css). Trade bar alarm blink kept.
 - Why no signal on 10 Dec fall: one-way move, no 50% pullbacks; every 'catch the move without pullback' method tested at or below break-even.
 
-## UI now (V12.x, design "C")
+## V22 (11 Dec 2026) — CORRECTION
+- Big-move stats from V14–V21 were wrong: limit fill and TP inside the same 5-min candle were counted as wins (~60% of wins). Binance 1m klines (branch `k1m-data`, `of/xau_1m.csv.gz`, workflow `kline1m.yml` on branch `research-1m`) re-test with TP not counted in the fill minute: 69 trades 55% +0.02R (trend 51%, against 59%). BIG_STATS set to these → below MIN_POP, so big-move trades are list/info only; the 🚨 BARA MOVE price alarm still rings.
+- Rule for all future tests: any LIMIT entry must be resolved on 1-minute bars; never count TP in the fill bar.
+- No tested scalp edge exists today. Pin bar ⭐ (market entry on close, stop-first on 1h bars) is not affected by this bug but a Binance 75-day replica showed ~50% — needs a re-check.
+, design "C")
 Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) · live strip (🔴 session ▸, 📰 news ▸, ⚡ signals ▸, 📌 trade ▸, 📊 levels ▸) · gold & silver mini cards · "👉 Abhi kya karein" · Signals (last 4, Open/Summary/I took it/Off) · collapsed detail panels. Tap any box → full-screen reader with large text + "See more"; phone Back closes. Trade card: PKR P/L (oz per lot: gold 1, silver default 10 — **he must confirm**), progress to TP, live notes, 📷 MT5 screenshot (AI reads entry/SL/TP + calibrates PMEX). AI analyst: Gemini or Claude key on the phone, 6-part answers, avatars, 🎤 voice. App health: storage pruning, lag/memory watch, idle auto-refresh.
 
 ## Open items

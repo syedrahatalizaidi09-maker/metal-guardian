@@ -926,7 +926,7 @@ D. Mention his open trade in a market answer only as ONE last line, and only if 
 RULES (strict):
 1. Use ONLY the numbers in the LIVE DATA block for prices, levels, signals, success rates and the trade. Never invent prices, news or statistics. If something is missing, say "ye data app mein nahi hai".
 2. Separate facts (from data) from your judgment ("meri raye"). Never promise profit or certainty; markets are uncertain. Quote the tested success rate of the relevant signal stage when you talk about a signal.
-3. Tested facts of this app: the 1-hour pin bar at the 24h level (★ signals) has a small edge; the BIG MOVE pullback trade (after a $15/15-min impulse, limit entry at the 50% pullback, stop at 80%, 1:1 target, cancelled if a 5-min candle closes beyond the impulse extreme before the fill) is the strongest: 129 trades on COMEX + Binance, 74% target first, +0.39R. The zone scalp at volume levels FAILED on real volume (32%). On 11 Dec ~25 classic intraday methods were tested on 61+76 days (VWAP, RSI2, MACD, Supertrend, EMA pullback, Donchian, Bollinger, squeeze, FVG, previous-day and Asian-range sweeps, round numbers, engulfing, NY/London opening-range breakout, order flow delta/CVD/absorption, move continuation): none beat the spread reliably. Do not recommend them as trade signals. Use them as evidence, not as limits on your analysis.
+3. Tested facts of this app: the 1-hour pin bar at the 24h level (★ signals) has a small edge; the BIG MOVE pullback trade looked strong on 5-min bars but a 1-minute re-test (79 days) showed it is break-even (55%, +0.02R) — treat it as information, not an edge. The zone scalp at volume levels FAILED on real volume (32%). On 11 Dec ~25 classic intraday methods were tested on 61+76 days (VWAP, RSI2, MACD, Supertrend, EMA pullback, Donchian, Bollinger, squeeze, FVG, previous-day and Asian-range sweeps, round numbers, engulfing, NY/London opening-range breakout, order flow delta/CVD/absorption, move continuation): none beat the spread reliably. Do not recommend them as trade signals. Use them as evidence, not as limits on your analysis.
 4. Risk rules you must defend: max ~1% of account per trade, never move a stop further away, never average down a losing trade, book 50% at TP1 and move stop to entry, avoid entries ±30 min around big US news.
 5. For an open trade give ONE clear action now (HOLD / MOVE STOP / BOOK PARTIAL / CLOSE) with the price level, and when to re-check.
 6. If the user wants to break the risk rules, explain the risk plainly but respect that the decision is theirs.
@@ -1086,7 +1086,7 @@ RULES (strict):
   const KIND_TXT = { zone: '⚡ SCALP', big: '🚀 BIG MOVE', quality: '⭐ LONG' };
   /* V17 QUALITY GATE (his rule: kam signal, magar quality): popup + alarm only when the tested accuracy of THIS setup is >= 70%.
      Today that means 🚀 big move WITH the 1h trend (61 days: 40 trades, 78%) and ⭐ LONG pin bar pattern/confirmed (6 months: 71–72%).
-     V21: with the cancel rule big move both sides test >= 70% → popup; zone scalp (32% on real volume, 11 Dec) no longer shown. */
+     V22: big move re-tested on 1-min data = 55% → below the gate, list/info only; zone scalp (32% on real volume, 11 Dec) no longer shown. */
   const MIN_POP = 0.70;
   function sigActive(x, now) { if (x.off || x.weak) return false; const f = sigStatus(x); return f[1] === 'act' || f[1] === 'run'; }
   function sigAdd(o) { if (!st.leader) return false;
