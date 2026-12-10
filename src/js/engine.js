@@ -683,7 +683,13 @@
      Result: 75 trades, 73% hit target first, +0.38R after spread; both halves of the period alike (+0.37 / +0.39R). 1–2 per day.
      Split by the 1h trend (EMA20 vs EMA80): with the trend 36 trades 83% (+0.58R), against it 39 trades 64% (+0.20R) — both positive, with-trend clearly better.
      Chasing the move at market lost in every variant tested; a 45% pullback was weaker (62%). */
-  const BIG_STATS = { withTrend: { n: 40, win: 0.78, avgR: 0.47 }, against: { n: 38, win: 0.68, avgR: 0.28 }, n: 78, win: 0.73, avgR: 0.38, period: '61 weekdays (Sep–Dec 2026, re-test 9 Dec)', trigger: 15, retr: 0.5, stopAt: 0.8, waitMin: 30, holdH: 4 };
+  /* V21 CANCEL RULE (11 Dec, both sources: COMEX 61 days + Binance XAUUSDT 76 days): if a CLOSED 5-min candle ends beyond the impulse extreme
+     BEFORE the limit fills, cancel the order (the move ran on; a later deep fill was the weak part). Result per source: COMEX 63 trades 74.6% (+0.41R),
+     Binance 66 trades 72.7% (+0.38R), both halves positive. With the 1h trend 81.5% / 69.4%, against it 69.4% / 76.7% → both sides >= 70% combined.
+     Re-anchoring the limit to the new extreme was worse (64%); a 'continuation' entry instead of the pullback was break-even (51–55%). */
+  const BIG_STATS = { withTrend: { n: 63, win: 0.75, avgR: 0.42 }, against: { n: 66, win: 0.73, avgR: 0.37 }, n: 129, win: 0.74, avgR: 0.39, period: 'COMEX 61 din + Binance 76 din (Sep–Dec 2026, cancel rule, re-test 11 Dec)', trigger: 15, retr: 0.5, stopAt: 0.8, waitMin: 30, holdH: 4 };
+  function bigCancel(z, bars5, now) { // true when a closed 5m candle after the signal candle closed beyond the impulse extreme
+    return (bars5 || []).some(b => b.t > z.barT && b.t + 300e3 <= (now || Date.now()) && (b.c - z.ext) * z.dir > 0); }
   function bigMove(inp) {
     const now = inp.now || Date.now(), sym = inp.sym; if (sym !== 'XAU') return null;
     const B5 = (inp.bars5 || []).filter(b => b.t + 300e3 <= now); if (B5.length < 6) return null;
@@ -695,5 +701,5 @@
     return { key: `${sym}:BIG:${b.t}`, sym, dir: d, side: d > 0 ? 'BUY' : 'SELL', move: mv, start, ext, size, entry, stop, sl, tp, barT: b.t,
       zoneLo: entry - 1, zoneHi: entry + 1, validUntil: b.t + 300e3 + BIG_STATS.waitMin * 60e3, holdUntil: null, stats: BIG_STATS };
   }
-  root.MGE = { bigMove, BIG_STATS, levelMap, marketState, scenarios, zoneScalp, Z_STATS, qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
+  root.MGE = { bigMove, bigCancel, BIG_STATS, levelMap, marketState, scenarios, zoneScalp, Z_STATS, qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);
