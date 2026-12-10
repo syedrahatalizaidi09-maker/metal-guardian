@@ -22,7 +22,7 @@
      (so the Signal report can show *why* a signal failed). */
   function evaluate(sym, bars5, kind = 'swing') {
     if (!bars5 || bars5.length < 10) return 0; const list = load(); let changed = 0;
-    const bms = bars5[bars5.length - 1].t - bars5[bars5.length - 2].t, trigMax = kind === 'scalp' || kind === 'zone' || kind === 'zone-info' || kind === 'big' ? 30 * 60e3 : 4 * 3600e3, openMax = kind === 'scalp' ? 2 * 3600e3 : kind === 'zone' || kind === 'zone-info' ? 3 * 3600e3 : kind === 'big' ? 4 * 3600e3 : 24 * 3600e3;
+    const bms = bars5[bars5.length - 1].t - bars5[bars5.length - 2].t, trigMax = kind === 'sc15' ? 5 * 60e3 : kind === 'scalp' || kind === 'zone' || kind === 'zone-info' || kind === 'big' ? 30 * 60e3 : 4 * 3600e3, openMax = kind === 'scalp' ? 2 * 3600e3 : kind === 'sc15' ? 3 * 3600e3 : kind === 'zone' || kind === 'zone-info' ? 3 * 3600e3 : kind === 'big' ? 4 * 3600e3 : 24 * 3600e3;
     for (const r of list) {
       if ((r.kind || 'swing') !== kind || r.sym !== sym || !(r.status === 'pending' || r.status === 'triggered')) continue;
       const after = bars5.filter(b => b.t >= r.t - 1000 && b.closed !== false); // only candles that START after the signal

@@ -276,22 +276,22 @@
   }
   function showOpp(an, sym, isTest, kind) { if (!st.leader && !isTest) return;
     const p = an.plan, dp = an.dp, nm = sym === 'XAU' ? 'Gold' : 'Silver', o = st.pmMode ? null : st.pmex[sym], pm = v => o ? `<span class="pm">PMEX ≈ ${fx(v + o.off, dp)}</span>` : '';
-    $('opp').querySelector('.mbox').className = 'mbox ' + (p.side === 'BUY' ? 'buy' : 'sell'); $('opp').className = 'modal m-' + sym + ($('opp').classList.contains('show') ? ' show' : '');
+    $('opp').querySelector('.mbox').className = 'mbox ' + (p.side === 'BUY' ? 'buy' : 'sell') + (kind === 'sc15' ? ' scalp15' : ''); $('opp').className = 'modal m-' + sym + ($('opp').classList.contains('show') ? ' show' : '');
     $('oppMetal').textContent = sym === 'XAU' ? 'GOLD' : 'SILVER'; $('oppMetal').className = 'mtag m-' + sym; $('oppSide').textContent = p.side === 'BUY' ? '▲ BUY' : '▼ SELL'; $('oppSide').className = 'oppside ' + (p.side === 'BUY' ? 'buy' : 'sell');
     { const mk = st.mk[sym], d = p.side === 'BUY' ? 1 : -1; $('oppNext').innerHTML = mk ? `🕐 <b>Agla 1 ghanta:</b> ${fx(mk.ms.exp1h.lo, dp)} – ${fx(mk.ms.exp1h.hi, dp)} · rujhaan ${mk.ms.trend > 0 ? '<b class="good">UPAR</b>' : '<b class="bad">NEECHE</b>'}${mk.ms.trend === d ? ' — signal rujhaan ke saath ✅' : ' — signal rujhaan ke khilaf ⚠️'}` : ''; }
-    if (/^(quality|zone|big)$/.test(kind)) { $('oppTitle').textContent = p.title; } else $('oppTitle').textContent = `${kind === 'scalp' ? '⚡ SCALP ' : ''}${p.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${fx(p.pWin * 100, 0)}% model estimate (unproven)`;
-    if (/^(quality|zone|big)$/.test(kind)) $('oppSub').textContent = `${sigMeta(kind, p)}\n${p.trigger} · ${p.sub}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`; else $('oppSub').textContent = `${p.trigger} · R:R ${fx(p.rr, 2)} · edge ${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R${p.timeStop ? ` · time-stop ${p.timeStop} min` : ''}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`;
+    if (/^(quality|zone|big|sc15)$/.test(kind)) { $('oppTitle').textContent = p.title; } else $('oppTitle').textContent = `${kind === 'scalp' ? '⚡ SCALP ' : ''}${p.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${fx(p.pWin * 100, 0)}% model estimate (unproven)`;
+    if (/^(quality|zone|big|sc15)$/.test(kind)) $('oppSub').textContent = `${sigMeta(kind, p)}\n${p.trigger} · ${p.sub}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`; else $('oppSub').textContent = `${p.trigger} · R:R ${fx(p.rr, 2)} · edge ${p.ev >= 0 ? '+' : ''}${fx(p.ev, 2)}R${p.timeStop ? ` · time-stop ${p.timeStop} min` : ''}${spreadNote(p.side)} · ${pkt(Date.now())} PKT`;
     { const pmx = st.pmMode && activeOffset(sym) ? 'PMEX qeemat' : 'Binance qeemat ⚠️', d = p.side === 'BUY' ? 1 : -1, dist = v => isNum(v) && isNum(p.entry) ? `${Math.abs(v - p.entry) >= 0 ? (sym === 'XAU' ? '$' + fx(Math.abs(v - p.entry), 1) : fx(Math.abs(v - p.entry) * 100, 0) + '¢') : ''}` : '';
       $('oppLv').innerHTML = `<div class="e"><small>${p.limit ? 'LIMIT entry' : 'Entry'} · ${pmx}</small><b>${fx(p.entry, dp)}</b>${p.zone ? `<em>zone ${fx(p.zone.lo, dp)}–${fx(p.zone.hi, dp)}</em>` : ''}${pm(p.entry)}</div><div class="sl"><small>Stop-loss</small><b>${fx(p.stop, dp)}</b><em>${dist(p.stop)} risk</em></div><div class="tp"><small>${isNum(p.t2) ? 'TP1 (50% band)' : 'TP (poora band)'}</small><b>${fx(p.t1, dp)}</b><em>+${dist(p.t1)}</em></div>${isNum(p.t2) ? `<div class="tp"><small>TP2 (baqi)</small><b>${fx(p.t2, dp)}</b><em>+${dist(p.t2)}</em></div>` : ''}${p.validUntil || /valid till/.test(p.sub || '') ? '' : ''}`; }
-    const pr = /^(quality|zone|big)$/.test(kind) ? { ok: !!p.good, label: p.badge || 'TESTED SETUP', text: '' } : proofOf(kind === 'scalp' ? 'scalp' : 'swing'); $('oppProof').textContent = pr.label; $('oppProof').className = 'unproven' + (pr.ok ? ' ok' : '');
-    $('oppWhy').innerHTML = p.reasons.map(r => `<li>${esc(r)}</li>`).join('') + (pr.ok || /^(quality|zone|big)$/.test(kind) ? '' : `<li class="warn">Not yet proven: ${esc(pr.text)}. Practise on paper or use the smallest size.</li>`);
+    const pr = /^(quality|zone|big|sc15)$/.test(kind) ? { ok: !!p.good, label: p.badge || 'TESTED SETUP', text: '' } : proofOf(kind === 'scalp' ? 'scalp' : 'swing'); $('oppProof').textContent = pr.label; $('oppProof').className = 'unproven' + (pr.ok ? ' ok' : '');
+    $('oppWhy').innerHTML = p.reasons.map(r => `<li>${esc(r)}</li>`).join('') + (pr.ok || /^(quality|zone|big|sc15)$/.test(kind) ? '' : `<li class="warn">Not yet proven: ${esc(pr.text)}. Practise on paper or use the smallest size.</li>`);
     st.oppFull = { reasons: p.reasons, badge: p.badge, sub: p.sub }; st.oppPlan = { sym, kind: kind || 'swing', side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2, holdH: p.holdH, sigKey: p.sigKey, timeStop: p.timeStop || null, pWin: p.pWin, comp: an.composite, conf: an.confidence };
     $('opp').dataset.sym = sym; $('opp').classList.add('show');
     const item = { key: `OPP:${sym}:${p.side}:${Date.now()}`, type: kind === 'scalp' ? 'SCALP_OPPORTUNITY' : 'OPPORTUNITY', dir: p.side === 'BUY' ? 1 : -1, sev: 3, tf: 'PLAN', t: Date.now(), text: `${p.side} ${nm} ${fx(p.pWin * 100, 0)}% success · entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · T1 ${fx(p.t1, dp)}`, sym, at: Date.now(), price: an.price, plan: { side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2, rr: p.rr, pWin: p.pWin, ev: p.ev, trigger: p.trigger, timeStop: p.timeStop || null, reasons: p.reasons }, comp: an.composite, conf: an.confidence, align: an.alignment, pmex: !!(st.pmMode && st.offNow) };
     if (!isTest) { st.log.unshift(item); LS.set('log', st.log.slice(0, 300)); renderFeed(); inboxAdd('loud', sym, p.title || `${p.side} ${nm}`, `${p.side} ${nm} · Entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · TP1 ${fx(p.t1, dp)} · TP2 ${fx(p.t2, dp)}\n• ${(p.reasons || []).slice(0, 4).join('\n• ')}`); }
     if (!isTest) alarmStart(item.dir);
     if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 120, 300, 120, 300]);
-    if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(/^(quality|zone|big)$/.test(kind) ? p.title : `${kind === 'scalp' ? '⚡ SCALP ' : '🚨 '}${p.side} ${nm} — model ${fx(p.pWin * 100, 0)}% (unproven)`, { body: item.text, icon: 'icon-192.png', tag: 'opp-' + sym + (kind || ''), requireInteraction: true, renotify: true, vibrate: [300, 120, 300, 120, 300] }); } catch { } }
+    if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(/^(quality|zone|big|sc15)$/.test(kind) ? p.title : `${kind === 'scalp' ? '⚡ SCALP ' : '🚨 '}${p.side} ${nm} — model ${fx(p.pWin * 100, 0)}% (unproven)`, { body: item.text, icon: 'icon-192.png', tag: 'opp-' + sym + (kind || ''), requireInteraction: true, renotify: true, vibrate: [300, 120, 300, 120, 300] }); } catch { } }
     if (st.voice && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(`${nm} ${p.side}. Entry ${fx(p.entry, 1)}. ${fx(p.pWin * 100, 0)} percent tested.`));
   }
   function checkScalpOpp(sc) {
@@ -311,7 +311,7 @@
     b.className = 'sess l' + (open ? ss.level : 0); b.title = ss.activity + (ss.next ? ` · next: ${ss.next.name} in ${Math.round(ss.next.minsToOpen / 60 * 10) / 10} h` : '');
   }
   function renderScalp() {
-    $('scalpBtn').textContent = st.scalp ? '⚡ Scalp ON' : '⚡ Scalp off'; $('scalpBtn').classList.toggle('scalp-on', st.scalp);
+    $('scalpBtn').textContent = st.scl && st.scl.status === 'active' ? '🟣 Scalp ●' : '🟣 Scalp'; st.scalp = false;
     if (st.view !== 'scalp' && !st.scalp) return;
     const sc = st.sc, ss = E.sessions(), fmtP = v => fx(v, st.sym === 'XAG' ? 3 : 2);
     $('scSess').innerHTML = ss.list.map(x => `<div><span>${x.open ? '🟢' : '⚪'} ${x.name}</span><b>${String(Math.floor(x.pkOpen)).padStart(2, '0')}:00–${String(Math.floor(x.pkClose)).padStart(2, '0')}:00 PKT ${x.open ? `<span class="good">· closes in ${Math.floor(x.minsToClose / 60)}h ${x.minsToClose % 60}m</span>` : `<span class="muted">· opens in ${Math.floor(x.minsToOpen / 60)}h ${x.minsToOpen % 60}m</span>`}</b></div>`).join('') + `<div><span>Now</span><b>${esc(ss.activity)}</b></div>`;
@@ -539,7 +539,7 @@
   $('sumX').addEventListener('click', () => $('sum').classList.remove('show'));
   $('sum').addEventListener('click', e => { if (e.target.id === 'sum') $('sum').classList.remove('show'); });
   $('sumCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('sumTitle').textContent + '\n' + $('sumBody').innerText); toast('Summary copied'); } catch { toast('Copy not allowed here'); } });
-  $('scalpBtn').addEventListener('click', () => { st.scalp = !st.scalp; LS.set('scalp', st.scalp); toast(st.scalp ? '⚡ Scalp mode ON — 2–30 min scalp signals with alarm' : 'Scalp mode OFF'); if (st.scalp) nav('scalp'); analyzeNow(); });
+  $('scalpBtn').addEventListener('click', () => openScalpWin()); // V23: opens the 🟣 Scalp window (old 1-min scalp mode retired)
   async function wakeOn() { if (NAT && NAT.keepScreen) { try { NAT.keepScreen(true); } catch { } st.wake = { release: async () => { try { NAT.keepScreen(false); } catch { } } }; $('wakeBtn').classList.add('on'); toast('☀ Screen ON rahegi — dobara dabayein to normal'); return; } try { st.wake = await navigator.wakeLock.request('screen'); st.wake.addEventListener('release', () => { if (!document.hidden) $('wakeBtn').classList.remove('on'); }); $('wakeBtn').classList.add('on'); $('wakeBtn').textContent = '☀'; } catch { toast('Screen-on not supported in this browser'); } }
   $('wakeBtn').addEventListener('click', async () => { if (st.wake) { try { await st.wake.release(); } catch { } st.wake = null; LS.set('wake', false); $('wakeBtn').classList.remove('on'); $('wakeBtn').textContent = '☀'; } else { LS.set('wake', true); wakeOn(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && LS.get('wake', false) && 'wakeLock' in navigator) wakeOn(); });
@@ -1083,7 +1083,7 @@ RULES (strict):
   st.sigs = LS.get('sigs', []).filter(x => Date.now() - x.t < 36 * 3600e3 && x.sym !== 'XAG');
   /* V15 ONE SIGNAL AT A TIME: a new signal opposite to a still-active one is compared by tested accuracy (pWin).
      Stronger new one → shown, the old one is marked 'replaced'. Weaker/equal → saved in the list as 'rejected' with the reason, no popup/alarm. */
-  const KIND_TXT = { zone: '⚡ SCALP', big: '🚀 BIG MOVE', quality: '⭐ LONG' };
+  const KIND_TXT = { zone: '⚡ ZONE', big: '🚀 BIG MOVE', quality: '⭐ LONG', sc15: '🟣 SCALP' };
   /* V17 QUALITY GATE (his rule: kam signal, magar quality): popup + alarm only when the tested accuracy of THIS setup is >= 70%.
      Today that means 🚀 big move WITH the 1h trend (61 days: 40 trades, 78%) and ⭐ LONG pin bar pattern/confirmed (6 months: 71–72%).
      V22: big move re-tested on 1-min data = 55% → below the gate, list/info only; zone scalp (32% on real volume, 11 Dec) no longer shown. */
@@ -1091,9 +1091,9 @@ RULES (strict):
   function sigActive(x, now) { if (x.off || x.weak) return false; const f = sigStatus(x); return f[1] === 'act' || f[1] === 'run'; }
   function sigAdd(o) { if (!st.leader) return false;
     const now = Date.now(), i = st.sigs.findIndex(x => x.key === o.key); let ok = true;
-    if (i < 0 && (o.pWin || 0) < MIN_POP) { ok = false; o.weak = true; o.final = [`ℹ️ Sirf maloomat — tested ${fx((o.pWin || 0) * 100, 0)}% (popup sirf ${fx(MIN_POP * 100, 0)}%+ par)`, '']; }
+    if (i < 0 && !o.scalp && (o.pWin || 0) < MIN_POP) { ok = false; o.weak = true; o.final = [`ℹ️ Sirf maloomat — tested ${fx((o.pWin || 0) * 100, 0)}% (popup sirf ${fx(MIN_POP * 100, 0)}%+ par)`, '']; }
     if (i < 0) {
-      const opp = !ok ? null : st.sigs.filter(x => x.sym === o.sym && x.side !== o.side && !x.rejected && !x.weak && sigActive(x, now)).sort((a, b) => (b.pWin || 0) - (a.pWin || 0))[0];
+      const opp = !ok || o.scalp ? null : st.sigs.filter(x => x.sym === o.sym && x.side !== o.side && x.kind !== 'sc15' && !x.rejected && !x.weak && sigActive(x, now)).sort((a, b) => (b.pWin || 0) - (a.pWin || 0))[0];
       if (opp) {
         const pn = o.pWin || 0, po = opp.pWin || 0;
         if (pn > po + 0.03) { try { hCancel('S:' + opp.key, 'Ulta zyada strong signal aaya'); } catch { } opp.final = [`Badal diya — ulta ${KIND_TXT[o.kind] || ''} ${o.side} zyada strong (${fx(pn * 100, 0)}% vs ${fx(po * 100, 0)}%)`, '']; o.note = `Pehle wala ${opp.side} (${fx(po * 100, 0)}%) is se kamzor tha — ab ye signal lein. Agar wo trade li hui hai to band karne ka sochein.`; if (o.plan && o.plan.reasons) o.plan.reasons.unshift(`🔁 ONE-SIGNAL: ${o.note}`); }
@@ -1105,7 +1105,7 @@ RULES (strict):
   }
   /* type / validity / live-accuracy line shown on every tested popup */
   function sigMeta(kind, p) {
-    const now = Date.now(), vu = p.validUntil, left = vu ? Math.round((vu - now) / 60e3) : null, tr = T.stats(kind), dur = { zone: 'trade ~15–60 min', big: 'trade 30 min – 4 ghante', quality: `trade ${p.holdH || 12} ghante tak (TP1 aam tor par 3–4 h)` }[kind] || '';
+    const now = Date.now(), vu = p.validUntil, left = vu ? Math.round((vu - now) / 60e3) : null, tr = T.stats(kind), dur = { zone: 'trade ~15–60 min', big: 'trade 30 min – 4 ghante', sc15: 'scalp 15 min – 3 ghante (aksar 30–60 min)', quality: `trade ${p.holdH || 12} ghante tak (TP1 aam tor par 3–4 h)` }[kind] || '';
     const live = tr && tr.done ? `Live: ${tr.wins}/${tr.done} (${fx(tr.winRate * 100, 0)}%)` : 'Live: abhi record ban raha';
     return `${KIND_TXT[kind] || ''} · ⏳ ${vu ? `entry valid ${pkt(vu)} tak${left > 0 ? ` (${left} min)` : ' — EXPIRED'}` : ''} · ${dur} · ${live}`;
   }
@@ -1135,17 +1135,18 @@ RULES (strict):
       <div class="acts"><button class="btn ghost" data-sa="open">Open</button><button class="btn ghost" data-sa="sum">📋 Summary</button>${cls === 'act' && !s.took ? `<button class="btn take" data-sa="take">I took it</button>` : ''}${s.took && !s.final ? `<button class="btn ghost" data-sa="closed">Trade band ki</button>` : ''}${s.off ? `<button class="btn ghost" data-sa="on">Turn ON</button>` : cls === 'act' ? `<button class="btn ghost" data-sa="off">Off</button>` : ''}</div></div>`; }).join('');
   }
   function renderSignals() {
-    const el = $('sigList'); if (!el) return; const today = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3), live = today.filter(x => { const c = sigStatus(x)[1]; return c === 'act' || (c === 'run' && x.took); });
+    const el = $('sigList'); if (!el) return; const today = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3), live = today.filter(x => { const c = sigStatus(x)[1]; return x.kind !== 'sc15' && (c === 'act' || (c === 'run' && x.took)); }), scLive = today.filter(x => x.kind === 'sc15' && ['act', 'run'].includes(sigStatus(x)[1]));
     $('sigN').textContent = `${live.length} active · ${today.filter(x => !x.weak).length} aaj`;
-    el.innerHTML = (live.length ? sigRows(live) : '<p class="hint">Abhi koi VALID signal nahi. Quality signal (70%+ tested) aate hi yahan dikhega, saath popup + alarm.</p>') + `<div class="sigbtns"><button class="btn ghost sigall" data-sa="all">⚡ Aaj ke signals (${today.length})</button><button class="btn ghost" data-hopen="sig">📜 Signal history (${HDB.cache.filter(r => r.src === 'signal').length})</button></div>`;
+    el.innerHTML = (!scLive.length ? `<button class="scbanner idle" data-scopen="1">🟣 SCALP window kholein — NY session ${E.scNyOpen(Date.now()) ? 'KHULA' : 'band'} · live candles + move ›</button>` : '') + (scLive.length ? `<button class="scbanner" data-scopen="1">🟣 SCALP ${esc(scLive[0].side)} active @ ${fx(scLive[0].entry, 2)} — Scalp window kholein ›</button>` : '') + (live.length ? sigRows(live) : '<p class="hint">Abhi koi VALID signal nahi. Quality signal (70%+ tested) aate hi yahan dikhega, saath popup + alarm.</p>') + `<div class="sigbtns"><button class="btn ghost sigall" data-sa="all">⚡ Aaj ke signals (${today.length})</button><button class="btn ghost" data-hopen="sig">📜 Signal history (${HDB.cache.filter(r => r.src === 'signal').length})</button></div>`;
   }
   function openAllSignals() {
-    const xs = st.sigs.filter(x => Date.now() - x.t < 48 * 3600e3), good = xs.filter(x => !x.weak), info = xs.filter(x => x.weak);
+    const xs = st.sigs.filter(x => Date.now() - x.t < 48 * 3600e3 && x.kind !== 'sc15'), good = xs.filter(x => !x.weak), info = xs.filter(x => x.weak);
     openReader(null, `<div class="detail sigall-win" id="sigAllBox"><p class="muted">🟢 VALID = abhi entry le sakte hain · 🟡 ENTRY BAND = nayi entry nahi, li hui trade chal rahi · ⚫ khatam · ✅/❌ nateeja</p><h3>⚡ Quality signals (70%+ tested)</h3>${good.length ? sigRows(good) : '<p>Koi nahi.</p>'}<h3>ℹ️ Sirf maloomat (accuracy 70% se kam — popup nahi aata)</h3>${info.length ? sigRows(info) : '<p>Koi nahi.</p>'}</div>`, '⚡ Saare signals (2 din)');
   }
   document.addEventListener('click', e => {
     const all = e.target.closest('[data-sa="all"]'); if (all) { openAllSignals(); return; }
-    const row = e.target.closest('[data-sigk]'); if (!row || !e.target.closest('#sigList,#sigAllBox')) return; const s = st.sigs.find(x => (x.key || String(x.t)) === row.dataset.sigk); if (!s) return; const a = e.target.dataset.sa || 'sum';
+    if (e.target.closest('[data-scopen]')) { openScalpWin(); return; }
+    const row = e.target.closest('[data-sigk]'); if (!row || !e.target.closest('#sigList,#sigAllBox,#swSig')) return; const s = st.sigs.find(x => (x.key || String(x.t)) === row.dataset.sigk); if (!s) return; const a = e.target.dataset.sa || 'sum';
     if (a === 'off') try { hCancel('S:' + s.key, 'Aap ne OFF kiya'); } catch { }
     if (a === 'off' || a === 'on') { s.off = a === 'off'; LS.set('sigs', st.sigs); renderSignals(); toast(s.off ? 'Signal OFF — is par mazeed popup/alarm nahi' : 'Signal dobara ON'); return; }
     if (a === 'closed') { s.final = ['✋ Aap ne trade band ki', '']; LS.set('sigs', st.sigs); renderSignals(); toast('Record ho gaya — trade band'); return; }
@@ -1537,6 +1538,7 @@ RULES (strict):
     // if (z && open) zoneSignal(sym, z, price, ms);
     zoneValidity(sym, price);
     try { bigWatch(sym, sb, price, ms, map); } catch (e) { console.warn('big', e); }
+    try { scalpWatch(sym, sb, price); } catch (e) { console.warn('sc15', e); }
     try { T.evaluate(sym, sb['5m'], 'zone'); T.evaluate(sym, sb['5m'], 'zone-info'); T.evaluate(sym, sb['5m'], 'big'); } catch { }
   }
   function regimeAlert(sym, ms, sc) {
@@ -2130,6 +2132,66 @@ RULES (strict):
   setInterval(() => { try { scanOpps(); renderOpp(); } catch (e) { console.warn('opp', e); } }, 30e3);
   setInterval(() => { try { hEvalAll(); } catch (e) { console.warn('hist', e); } }, 20e3);
   setTimeout(() => { try { scanOpps(); renderOpp(); } catch { } }, 9000);
+  /* ===== V23 🟣 SCALP (own colour, own window). Engine: E.scalp15 — NY 15m EMA pullback with the 1h trend, SL $10 / TP $15, tested ~48% (+0.09R), thin edge, test mode. ===== */
+  st.scl = LS.get('scl', null); st.scNow = null;
+  function scalpWatch(sym, sb, price) {
+    if (sym !== 'XAU' || !isNum(price)) return; const now = Date.now(), S = E.SC_STATS, dp = 2;
+    let z = null; try { z = E.scalp15({ sym, bars15: sb['15m'], now }); } catch (e) { console.warn('sc15', e); }
+    if (z) st.scNow = z;
+    const A = st.scl;
+    if (A && A.status === 'active') { const d = A.dir; let end = null;
+      if ((price - A.tp) * d >= 0) end = `TP ${fx(A.tp, dp)} ✅ (+$${S.tp})`; else if ((price - A.stop) * d <= 0) end = `SL ${fx(A.stop, dp)} ❌ (−$${S.sl})`; else if (now - A.at > S.holdMin * 60e3) end = '3 ghante poore — trade band karein';
+      if (end) { A.status = 'done'; A.end = end; A.endT = now; LS.set('scl', A); marketSoft('XAU', `🟣 Scalp: ${end}`, `${A.side} @ ${fx(A.entry, dp)} · abhi ${fx(price, dp)}`, 'scend', 'alert'); } }
+    if (!z || !z.signal || zSeen.has(z.key) || !D.spotMarketOpen()) return; zSeen.add(z.key); LS.set('zseen', [...zSeen].slice(-200));
+    if (A && z.barT - A.barT < 30 * 60e3) return; // as tested: at least 2 candles between scalps
+    if ((price - z.entry) * z.dir > z.validMove + 1) { mkLog(sym, 'ZONE_INFO', z.dir, 1, `🟣 Scalp ${z.side} chhoda: price entry ${fx(z.entry, dp)} se aage nikal chuki`); return; }
+    st.scl = { ...z, status: 'active', at: now }; LS.set('scl', st.scl);
+    try { T.add({ id: 'SC:' + z.key, kind: 'sc15', setup: 'SCALP15', sym, side: z.side, t: now, price, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp, rr: S.tp / S.sl, pWin: S.win, immediate: true, source: 'live', ctx: sigCtx(sym) }); } catch (e) { console.warn(e); }
+    const reasons = [`📍 ENTRY ABHI ${fx(z.entry, dp)} (15-min candle band hui). Price $${z.validMove} se zyada aage nikal jaye to entry na lein. Valid ${pkt(z.validUntil)} tak.`,
+      `🛑 SL ${fx(z.stop, dp)} (−$${S.sl}) · 🎯 TP ${fx(z.tp, dp)} (+$${S.tp}) · max 3 ghante.`,
+      `Kya hua: 1 ghante ka trend ${z.trend > 0 ? 'UPAR' : 'NEECHE'}, EMA9 ${z.trend > 0 ? 'upar' : 'neeche'} EMA21 se, aur 15-min candle EMA21 (${fx(z.e21, dp)}) ko chhoo kar ${z.dir > 0 ? 'upar' : 'neeche'} band hui — trend ke saath pullback.`,
+      `🟣 TEST MODE: ${S.period}: ~${fx(S.win * 100, 0)}% TP pehle, +${fx(S.avgR, 2)}R (1 oz par avg ~$${fx(S.avgR * S.sl, 1)} har trade). Patla kinara — chhota size, SL zaroor. Sirf NY session mein.`];
+    const nb = newsBlock(now, 20); if (nb) reasons.unshift(`⚠️ NEWS: ${nb} — scalp skip karein ya size kam.`);
+    const title = `🟣 SCALP ${z.side === 'BUY' ? '▲ BUY' : '▼ SELL'} GOLD — 15 min`, plan = { title, side: z.side, entry: z.entry, stop: z.stop, t1: z.tp, t2: null, reasons, pWin: S.win, rr: S.tp / S.sl, ev: S.avgR, sigKey: 'SC:' + z.key, timeStop: S.holdMin, validUntil: z.validUntil, badge: `🟣 SCALP · TEST MODE · ~${fx(S.win * 100, 0)}% (9 mahine, ${S.n} trades)`, good: true, trigger: 'NY 15-min EMA pullback', sub: `Entry ${fx(z.entry, dp)} · SL ${fx(z.stop, dp)} · TP ${fx(z.tp, dp)}` };
+    sigAdd({ key: 'SC:' + z.key, sigKey: 'SC:' + z.key, sym, kind: 'sc15', scalp: true, pWin: S.win, kindTxt: '🟣 SCALP', side: z.side, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp, validUntil: z.validUntil, validMove: z.validMove, timeStop: S.holdMin, plan });
+    dayEvent('SIGNAL', sym, z.side, `🟣 Scalp ${z.side} @ ${fx(z.entry, dp)} SL ${fx(z.stop, dp)} TP ${fx(z.tp, dp)}`, 'SC:' + z.key);
+    showOpp({ dp, price, plan }, sym, false, 'sc15'); renderScalpWin();
+  }
+  /* ---- 🟣 Scalp window: live candles + EMA9/21, move meter, setup checklist, scalp signals + live record ---- */
+  const SW = { tf: LS.get('swTf', '5m'), timer: null };
+  function swMove() { const b1 = (st.data && st.data.bars && st.data.bars['1m']) || [], cp = curPrice('XAU'), px = cp && cp.price; if (!isNum(px) || b1.length < 20) return null;
+    const at = m => { const t = Math.floor((Date.now() - m * 60e3) / 60e3) * 60e3, b = b1.find(x => x.t === t); return b ? b.o : null; }; const m5 = isNum(at(5)) ? px - at(5) : 0, m15 = isNum(at(15)) ? px - at(15) : 0;
+    const st_ = Math.abs(m5) >= 8 || Math.abs(m15) >= 12 ? (m15 >= 0 ? ['⚡▲ TEZ UPAR', 'good'] : ['⚡▼ TEZ NEECHE', 'bad']) : Math.abs(m15) >= 5 ? (m15 >= 0 ? ['▲ upar ja rahi', 'good'] : ['▼ neeche ja rahi', 'bad']) : ['↔ dheemi / range', ''];
+    return { px, m5, m15, txt: st_[0], cls: st_[1] }; }
+  function renderScalpWin() {
+    const box = $('swBody'); if (!box || !$('sw').classList.contains('show')) return; const S = E.SC_STATS, z = st.scNow, mv = swMove(), now = Date.now(), ny = E.scNyOpen(now), dp = 2, cp = curPrice('XAU'), px = cp && cp.price;
+    const nx15 = 900e3 - (now % 900e3), mm = Math.floor(nx15 / 60e3), ss = Math.floor(nx15 % 60e3 / 1000);
+    const ok = (b, t) => `<li class="${b ? 'good' : 'muted'}">${b ? '✅' : '⬜'} ${t}</li>`;
+    const chk = z ? `<ul class="swchk">${ok(ny, `NY scalp waqt ${ny ? 'KHULA' : 'band'} (08–16 New York = ~18:00–02:00 PKT)`)}${ok(!!z.trend, `1 ghante ka trend: <b>${z.trend > 0 ? 'UPAR → sirf BUY' : z.trend < 0 ? 'NEECHE → sirf SELL' : '—'}</b>`)}${ok(z.trend > 0 ? z.e9 > z.e21 : z.e9 < z.e21, `EMA9 ${fx(z.e9, dp)} / EMA21 ${fx(z.e21, dp)} trend ki taraf`)}${ok(isNum(px) && Math.abs(px - z.e21) <= 4, `Price EMA21 se $${isNum(px) ? fx(Math.abs(px - z.e21), 1) : '—'} door (pullback zone ≤ $4)`)}</ul>` : '<p class="muted">15-min data load ho raha hai…</p>';
+    const xs = st.sigs.filter(x => x.kind === 'sc15' && now - x.t < 24 * 3600e3), tr = T.stats('sc15');
+    box.innerHTML = `<div class="swtop"><div class="swmv ${mv ? mv.cls : ''}"><b>${mv ? mv.txt : '…'}</b><small>5 min ${mv ? (mv.m5 >= 0 ? '+' : '') + fx(mv.m5, 1) : '—'} · 15 min ${mv ? (mv.m15 >= 0 ? '+' : '') + fx(mv.m15, 1) : '—'}</small></div><div class="swclk"><small>Agli 15-min candle</small><b>${mm}:${String(ss).padStart(2, '0')}</b></div></div>
+      ${chk}<div id="swSig">${xs.length ? sigRows(xs) : `<p class="hint">Abhi koi 🟣 scalp signal nahi. Upar ke chaaron ✅ hon aur 15-min candle EMA21 se ${z && z.trend > 0 ? 'upar' : 'neeche'} band ho → popup + sound.</p>`}</div>
+      <p class="swrec">📊 Test: ${S.period} · ${S.n} trades · ~${fx(S.win * 100, 0)}% TP pehle · +${fx(S.avgR, 2)}R · SL $${S.sl} / TP $${S.tp}<br>📈 Live record: ${tr && tr.done ? `${tr.wins}/${tr.done} (${fx(tr.winRate * 100, 0)}%) · ${tr.netR >= 0 ? '+' : ''}${fx(tr.netR, 1)}R` : 'abhi ban raha hai'}<br>⚠️ TEST MODE — patla kinara. ⭐ LONG signals is window mein nahi aate.</p>`;
+  }
+  function swDraw() {
+    const cv = $('swCanvas'); if (!cv || !$('sw').classList.contains('show')) return; const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#05030c'; g.fillRect(0, 0, W, H);
+    const off = st.offNow ? st.offNow.off : 0, all = ((st.data && st.data.bars && st.data.bars[SW.tf]) || []).map(x => ({ t: x.t, o: x.o + off, h: x.h + off, l: x.l + off, c: x.c + off })); if (all.length < 30) { g.fillStyle = '#888'; g.font = '13px sans-serif'; g.fillText('Candles load ho rahi hain…', 14, 30); return; }
+    const cl = all.map(b => b.c), e9 = [], e21 = []; cl.forEach((c, i) => { e9.push(i ? e9[i - 1] + (c - e9[i - 1]) * 0.2 : c); e21.push(i ? e21[i - 1] + (c - e21[i - 1]) * (2 / 22) : c); });
+    const N = 48, s0 = all.length - N, B = all.slice(s0), AX = 62, pw = W - AX, ph = H - 6, A = st.scl && st.scl.status === 'active' ? st.scl : null;
+    let hi = Math.max(...B.map(b => b.h)), lo = Math.min(...B.map(b => b.l)); if (A) { hi = Math.max(hi, A.tp + off, A.stop + off); lo = Math.min(lo, A.tp + off, A.stop + off); } const pad = (hi - lo) * 0.06 || 1; hi += pad; lo -= pad;
+    const Y = v => (hi - v) / (hi - lo) * ph, cw = pw / N, X = i => i * cw + cw / 2; g.font = '11px sans-serif';
+    const step = [1, 2, 2.5, 5, 10, 20, 25, 50].find(s => (hi - lo) / s <= 8) || 50; g.strokeStyle = '#1d1630'; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { g.beginPath(); g.moveTo(0, Y(v)); g.lineTo(pw, Y(v)); g.stroke(); g.fillStyle = '#aaa'; g.fillText(fx(v, 1), pw + 4, Y(v) + 4); }
+    B.forEach((b, i) => { const up = b.c >= b.o, col = up ? '#26a69a' : '#ef5350'; g.strokeStyle = col; g.fillStyle = col; g.beginPath(); g.moveTo(X(i), Y(b.h)); g.lineTo(X(i), Y(b.l)); g.stroke(); const y0 = Y(Math.max(b.o, b.c)), y1 = Y(Math.min(b.o, b.c)); g.fillRect(X(i) - cw * 0.35, y0, cw * 0.7, Math.max(1, y1 - y0)); });
+    const line = (arr, col) => { g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); arr.slice(s0).forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); g.stroke(); g.lineWidth = 1; }; line(e9, '#f5c84b'); line(e21, '#b07cff');
+    const tag = (v, col, txt) => { if (!isNum(v)) return; v += off; g.setLineDash([5, 4]); g.strokeStyle = col; g.beginPath(); g.moveTo(0, Y(v)); g.lineTo(pw, Y(v)); g.stroke(); g.setLineDash([]); g.fillStyle = col; g.fillText(txt + ' ' + fx(v, 1), 4, Y(v) - 3); };
+    if (A) { tag(A.entry, '#b07cff', A.side); tag(A.stop, '#ef5350', 'SL'); tag(A.tp, '#26a69a', 'TP'); }
+    const cp = curPrice('XAU'); if (cp && isNum(cp.price)) { const v = cp.price; g.fillStyle = '#4fa3ff'; g.fillRect(pw, Y(v) - 8, AX, 16); g.fillStyle = '#000'; g.fillText(fx(v, 2), pw + 4, Y(v) + 4); }
+    g.fillStyle = '#ccc'; g.fillText(`${SW.tf.toUpperCase()} · 🟡 EMA9  🟣 EMA21`, 6, ph - 6);
+  }
+  function openScalpWin() { $('sw').classList.add('show'); history.pushState({ sw: 1 }, ''); document.querySelectorAll('#swTfs [data-swtf]').forEach(b => b.classList.toggle('on', b.dataset.swtf === SW.tf)); renderScalpWin(); swDraw(); clearInterval(SW.timer); SW.timer = setInterval(() => { renderScalpWin(); swDraw(); }, 2000); }
+  function closeScalpWin() { $('sw').classList.remove('show'); clearInterval(SW.timer); }
+  (() => { const sw = $('sw'); if (!sw) return; $('swX').addEventListener('click', closeScalpWin); window.addEventListener('popstate', () => { if (sw.classList.contains('show')) closeScalpWin(); });
+    $('swTfs').addEventListener('click', e => { const b = e.target.closest('[data-swtf]'); if (!b) return; SW.tf = b.dataset.swtf; LS.set('swTf', SW.tf); document.querySelectorAll('#swTfs [data-swtf]').forEach(x => x.classList.toggle('on', x === b)); swDraw(); }); })();
   function start() {
     nav('overview'); risk(); renderJournal(); renderFeed(); renderTradeBar();
     load(); pollSpot(); refreshNews();
