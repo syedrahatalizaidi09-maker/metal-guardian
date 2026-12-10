@@ -968,7 +968,11 @@
      BEFORE the limit fills, cancel the order (the move ran on; a later deep fill was the weak part). Result per source: COMEX 63 trades 74.6% (+0.41R),
      Binance 66 trades 72.7% (+0.38R), both halves positive. With the 1h trend 81.5% / 69.4%, against it 69.4% / 76.7% → both sides >= 70% combined.
      Re-anchoring the limit to the new extreme was worse (64%); a 'continuation' entry instead of the pullback was break-even (51–55%). */
-  const BIG_STATS = { withTrend: { n: 63, win: 0.75, avgR: 0.42 }, against: { n: 66, win: 0.73, avgR: 0.37 }, n: 129, win: 0.74, avgR: 0.39, period: 'COMEX 61 din + Binance 76 din (Sep–Dec 2026, cancel rule, re-test 11 Dec)', trigger: 15, retr: 0.5, stopAt: 0.8, waitMin: 30, holdH: 4 };
+  /* V22 CORRECTION (11 Dec): all earlier big-move stats (V14–V21, 71–78%) were inflated. ~60% of the 'wins' hit TP inside the SAME 5-min candle that filled
+     the limit — on 5-min bars the order (TP before or after the fill) is unknown, and the bar usually printed the TP side BEFORE coming down to the fill.
+     Re-test on Binance XAUUSDT 1-MINUTE bars (79 days, TP not counted inside the fill minute): 69 trades 55% (+0.02R) = break-even.
+     With the 1h trend 51%, against 59%. Other retrace/stop/TP variants also ~break-even. So: big move is NOT a tested edge; shown as info only. */
+  const BIG_STATS = { withTrend: { n: 37, win: 0.51, avgR: -0.05 }, against: { n: 32, win: 0.59, avgR: 0.11 }, n: 69, win: 0.55, avgR: 0.02, period: 'Binance 1-minute data 79 din (re-test 11 Dec, sahi tareeqe se)', trigger: 15, retr: 0.5, stopAt: 0.8, waitMin: 30, holdH: 4 };
   function bigCancel(z, bars5, now) { // true when a closed 5m candle after the signal candle closed beyond the impulse extreme
     return (bars5 || []).some(b => b.t > z.barT && b.t + 300e3 <= (now || Date.now()) && (b.c - z.ext) * z.dir > 0); }
   function bigMove(inp) {
