@@ -487,7 +487,9 @@
      A nearer TP1 at 0.75R (≈ $20) hits 71–72% with a median of 3–4 h and the same average R; TP2 = 1.5R; hold max 12 h. Pattern & confirmed use this; 'failed' keeps 1R. */
   const Q_STATS = { // measured on 6 months of real COMEX 1-hour candles, spread included, stop = 1.5 ATR
     PIN: {
-      XAU: { pattern: { n: 45, win: 0.71, avgR: 0.22, medH: 4 }, confirmed: { n: 29, win: 0.72, avgR: 0.27, medH: 3 }, failed: { n: 19, win: 0.68, avgR: 0.27 }, failedHold: { n: 19, win: 0.42, avgR: -0.13 }, period: '6 months' },
+      /* V25 CORRECTION: re-test on Binance 1-minute data, 10 months (Feb–Dec 2026), entry at next open, SL beyond wick: 172 trades, TP 0.75R 51% (−0.14R), TP 1.5R 37% (−0.14R), all three thirds negative.
+         The old 71–72% (6 months COMEX 1h bars) does not hold → below MIN_POP, ⭐ LONG is info only. 'failed' stage not re-tested → set neutral. */
+      XAU: { pattern: { n: 172, win: 0.51, avgR: -0.14, medH: 4 }, confirmed: { n: 172, win: 0.51, avgR: -0.14, medH: 3 }, failed: { n: 0, win: 0.5, avgR: 0 }, failedHold: { n: 19, win: 0.42, avgR: -0.13 }, period: '10 mahine (1-minute re-test)' },
       XAG: { pattern: { n: 56, win: 0.55, avgR: 0.04 }, confirmed: { n: 26, win: 0.50, avgR: -0.05 }, failed: { n: 30, win: 0.67, avgR: 0.25 }, failedHold: { n: 30, win: 0.43, avgR: -0.23 }, period: '6 months' }
     }
   };
@@ -715,7 +717,7 @@
      (thirds +0.09/+0.27/+0.36); outside NY ADX>30 143 tr 50% +0.16R (+0.13/+0.23/+0.08); ADX<20 ≈ 0. Edge rises steadily with ADX (15→20→25→28),
      so it is not one lucky threshold. Rule: NY ADX>25, other sessions ADX>30. Slow market (low ADX) = NO scalp. Other framework engines tested the same way
      (M15 BOS, CHoCH, break-and-retest after BOS/CHoCH/range break, PDH/PDL sweep + M5 MSS, H4 alignment) were ≤ +0.05R or negative → info only. */
-  const SC_STATS = { n: 230, win: 0.51, avgR: 0.20, sl: 10, tp: 15, holdMin: 180, ny: { n: 87, win: 0.53, avgR: 0.25 }, other: { n: 143, win: 0.50, avgR: 0.16 }, period: 'Binance 10 mahine (Feb–Dec 2026), 1-minute se check, ADX filter' };
+  const SC_STATS = { n: 232, win: 0.50, avgR: 0.17, sl: 10, tp: 15, tp2: 30, tp2Win: 0.36, holdMin: 180, hold2Min: 360, ny: { n: 87, win: 0.53, avgR: 0.25 }, other: { n: 143, win: 0.50, avgR: 0.16 }, period: 'Binance 10 mahine (Feb–Dec 2026), 1-minute se check, ADX filter' };
   let etFmt = null;
   function etParts(t) { try { etFmt = etFmt || new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23', weekday: 'short' }); const p = etFmt.formatToParts(new Date(t)); return { h: +p.find(x => x.type === 'hour').value, wd: p.find(x => x.type === 'weekday').value }; } catch { const d = new Date(t - 5 * 3600e3); return { h: d.getUTCHours(), wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] }; } }
   function scNyOpen(t) { const p = etParts(t); return p.h >= 8 && p.h < 16 && p.wd !== 'Sat' && p.wd !== 'Sun'; }
