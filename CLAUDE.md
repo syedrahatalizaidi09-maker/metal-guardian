@@ -116,7 +116,8 @@ Read this first. It replaces re-explaining the project in every new chat.
 - ⭐ LONG pin bar re-test (10 months, 1m): 172 tr, TP 0.75R 51% −0.14R, TP 1.5R 37% −0.14R, all thirds negative → Q_STATS XAU set to 51% → info only (MIN_POP); robot ntfy for ★ only if win ≥ 0.70; OPP_TEST Trend Continuation / Reversal set to 0.51 (hidden).
 - Second ChatGPT list tested (/home/claude/lab2/lab3.py, ib.py, ml.py): OTE ~0, Order Block trend +0.02 / counter −0.19, premium/discount 0 / −0.32, failed-breakout fade −0.13, RSI divergence +0.11/−0.23, NY Initial Balance +0.21 only at 08:20/60m (neighbours ~0 → rejected), HistGradientBoosting walk-forward (6 OOS months, 20 features) −0.04…−0.15R and over-confident (pred 0.65 → actual 0.30) → no ML.
 - Scalp: runner TP2 $30 (6 h, ~36%, same +0.15–0.17R as TP1) shown as option; decay alarm (live ≥20 trades and win < 40% → soft warning once a day).
-, design "C")
+
+## UI now (V12.x, design "C")
 Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) · live strip (🔴 session ▸, 📰 news ▸, ⚡ signals ▸, 📌 trade ▸, 📊 levels ▸) · gold & silver mini cards · "👉 Abhi kya karein" · Signals (last 4, Open/Summary/I took it/Off) · collapsed detail panels. Tap any box → full-screen reader with large text + "See more"; phone Back closes. Trade card: PKR P/L (oz per lot: gold 1, silver default 10 — **he must confirm**), progress to TP, live notes, 📷 MT5 screenshot (AI reads entry/SL/TP + calibrates PMEX). AI analyst: Gemini or Claude key on the phone, 6-part answers, avatars, 🎤 voice. App health: storage pruning, lag/memory watch, idle auto-refresh.
 
 ## Open items
