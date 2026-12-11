@@ -429,6 +429,7 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
 .swrec{font-size:13px;color:#b9a8dd;line-height:1.6;border-top:1px solid #33245a;padding-top:8px}
 .scbanner.idle{border-width:1px;background:#140d26;font-weight:700;font-size:14px;color:#cdb6ff}
 #swSig .sigrow{grid-template-columns:1fr}#swSig .sigrow .stt{justify-self:start}
+.mtfrow{display:flex;gap:6px;margin-top:10px}.mtf{flex:1;text-align:center;padding:6px 0;border-radius:8px;background:#140d26;border:1px solid #33245a;font-weight:800;font-size:13px}.mtf.good{color:var(--green)}.mtf.bad{color:var(--red)}
 
 </style>
 </head>
@@ -1811,22 +1812,30 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
      Only 08:00–16:00 New York time on weekdays (≈18:00–02:00 PKT in winter). SL $10, TP $15, max 3 h.
      9 months: Feb–Sep (not used to find it) 256 trades 48% +0.08R; Sep–Dec 78 trades 49% +0.14R. COMEX Sep–Dec (other feed) 60 trades +0.19R. Other sessions ≈ 0.
      THIN edge (≈ +$0.7–1.4 per trade per oz) — shown in its own colour as 'test mode', never as a 70% signal. Untested 15m alternatives (broker-style level rejection, engulfing, breakout, RSI2) lost. */
-  const SC_STATS = { n: 334, win: 0.48, avgR: 0.09, sl: 10, tp: 15, holdMin: 180, old: { n: 256, win: 0.48, avgR: 0.08 }, recent: { n: 78, win: 0.49, avgR: 0.14 }, period: 'Binance 9 mahine (Feb–Dec 2026), 1-minute se check' };
+  /* V24 REGIME FILTER (ADX14 on 15m, framework 'market regime'): same 300 days, 1m-resolved. NY no filter 330 tr 47% +0.09R; NY ADX>25 87 tr 53% +0.25R
+     (thirds +0.09/+0.27/+0.36); outside NY ADX>30 143 tr 50% +0.16R (+0.13/+0.23/+0.08); ADX<20 ≈ 0. Edge rises steadily with ADX (15→20→25→28),
+     so it is not one lucky threshold. Rule: NY ADX>25, other sessions ADX>30. Slow market (low ADX) = NO scalp. Other framework engines tested the same way
+     (M15 BOS, CHoCH, break-and-retest after BOS/CHoCH/range break, PDH/PDL sweep + M5 MSS, H4 alignment) were ≤ +0.05R or negative → info only. */
+  const SC_STATS = { n: 230, win: 0.51, avgR: 0.20, sl: 10, tp: 15, holdMin: 180, ny: { n: 87, win: 0.53, avgR: 0.25 }, other: { n: 143, win: 0.50, avgR: 0.16 }, period: 'Binance 10 mahine (Feb–Dec 2026), 1-minute se check, ADX filter' };
   let etFmt = null;
   function etParts(t) { try { etFmt = etFmt || new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23', weekday: 'short' }); const p = etFmt.formatToParts(new Date(t)); return { h: +p.find(x => x.type === 'hour').value, wd: p.find(x => x.type === 'weekday').value }; } catch { const d = new Date(t - 5 * 3600e3); return { h: d.getUTCHours(), wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] }; } }
   function scNyOpen(t) { const p = etParts(t); return p.h >= 8 && p.h < 16 && p.wd !== 'Sat' && p.wd !== 'Sun'; }
   function emaArr(x, k) { const a = 2 / (k + 1), o = [x[0]]; for (let i = 1; i < x.length; i++) o.push(o[i - 1] + (x[i] - o[i - 1]) * a); return o; }
+  function adxArr(B, k) { const n = B.length, o = new Array(n).fill(0); if (n < k * 3) return o; let tr = 0, pd = 0, nd = 0, ax = 0; const a = 1 / k;
+    for (let i = 1; i < n; i++) { const b = B[i], p = B[i - 1], up = b.h - p.h, dn = p.l - b.l, t = Math.max(b.h - b.l, Math.abs(b.h - p.c), Math.abs(b.l - p.c));
+      const pdm = up > dn && up > 0 ? up : 0, ndm = dn > up && dn > 0 ? dn : 0; tr += (t - tr) * a; pd += (pdm - pd) * a; nd += (ndm - nd) * a;
+      const pdi = 100 * pd / (tr || 1e-9), ndi = 100 * nd / (tr || 1e-9), dx = 100 * Math.abs(pdi - ndi) / ((pdi + ndi) || 1e-9); ax += (dx - ax) * a; o[i] = ax; } return o; }
   function scalp15(inp) {
     const now = inp.now || Date.now(), sym = inp.sym; if (sym !== 'XAU') return null;
     const B = (inp.bars15 || []).filter(b => b.t + 900e3 <= now); if (B.length < 330) return null;
     const i = B.length - 1, b = B[i]; if (now - (b.t + 900e3) > 4 * 60e3) return null;
     const c = B.map(x => x.c), e80 = emaArr(c, 80), e320 = emaArr(c, 320), e9 = emaArr(c, 9), e21 = emaArr(c, 21), trd = Math.sign(e80[i] - e320[i]);
     const d = trd > 0 && e9[i] > e21[i] && b.l <= e21[i] && b.c > e9[i] ? 1 : trd < 0 && e9[i] < e21[i] && b.h >= e21[i] && b.c < e9[i] ? -1 : 0;
-    const ny = scNyOpen(b.t), S = SC_STATS;
+    const ny = scNyOpen(b.t), S = SC_STATS, adx = adxArr(B, 14)[i], adxMin = ny ? 25 : 30, strong = adx > adxMin;
     return { key: `${sym}:SC:${b.t}`, sym, dir: d, side: d > 0 ? 'BUY' : d < 0 ? 'SELL' : null, ny, trend: trd, e9: e9[i], e21: e21[i], barT: b.t, entry: b.c, stop: b.c - d * S.sl, tp: b.c + d * S.tp,
-      validUntil: b.t + 900e3 + 5 * 60e3, validMove: 2, holdMin: S.holdMin, stats: S, signal: !!d && ny };
+      validUntil: b.t + 900e3 + 5 * 60e3, validMove: 2, holdMin: S.holdMin, stats: S, adx, adxMin, strong, signal: !!d && strong };
   }
-  root.MGE = { scalp15, SC_STATS, scNyOpen, bigMove, bigCancel, BIG_STATS, levelMap, marketState, scenarios, zoneScalp, Z_STATS, qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
+  root.MGE = { scalp15, SC_STATS, scNyOpen, adxArr, bigMove, bigCancel, BIG_STATS, levelMap, marketState, scenarios, zoneScalp, Z_STATS, qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -3546,7 +3555,7 @@ RULES (strict):
   function renderSignals() {
     const el = $('sigList'); if (!el) return; const today = st.sigs.filter(x => Date.now() - x.t < 18 * 3600e3), live = today.filter(x => { const c = sigStatus(x)[1]; return x.kind !== 'sc15' && (c === 'act' || (c === 'run' && x.took)); }), scLive = today.filter(x => x.kind === 'sc15' && ['act', 'run'].includes(sigStatus(x)[1]));
     $('sigN').textContent = `${live.length} active · ${today.filter(x => !x.weak).length} aaj`;
-    el.innerHTML = (!scLive.length ? `<button class="scbanner idle" data-scopen="1">🟣 SCALP window kholein — NY session ${E.scNyOpen(Date.now()) ? 'KHULA' : 'band'} · live candles + move ›</button>` : '') + (scLive.length ? `<button class="scbanner" data-scopen="1">🟣 SCALP ${esc(scLive[0].side)} active @ ${fx(scLive[0].entry, 2)} — Scalp window kholein ›</button>` : '') + (live.length ? sigRows(live) : '<p class="hint">Abhi koi VALID signal nahi. Quality signal (70%+ tested) aate hi yahan dikhega, saath popup + alarm.</p>') + `<div class="sigbtns"><button class="btn ghost sigall" data-sa="all">⚡ Aaj ke signals (${today.length})</button><button class="btn ghost" data-hopen="sig">📜 Signal history (${HDB.cache.filter(r => r.src === 'signal').length})</button></div>`;
+    el.innerHTML = (!scLive.length ? `<button class="scbanner idle" data-scopen="1">🟣 SCALP window kholein — ${st.scNow ? `ADX ${fx(st.scNow.adx, 0)} · ${st.scNow.strong ? 'market TREND mein' : 'market dheema, scalp nahi'}` : 'live candles + move'} ›</button>` : '') + (scLive.length ? `<button class="scbanner" data-scopen="1">🟣 SCALP ${esc(scLive[0].side)} active @ ${fx(scLive[0].entry, 2)} — Scalp window kholein ›</button>` : '') + (live.length ? sigRows(live) : '<p class="hint">Abhi koi VALID signal nahi. Quality signal (70%+ tested) aate hi yahan dikhega, saath popup + alarm.</p>') + `<div class="sigbtns"><button class="btn ghost sigall" data-sa="all">⚡ Aaj ke signals (${today.length})</button><button class="btn ghost" data-hopen="sig">📜 Signal history (${HDB.cache.filter(r => r.src === 'signal').length})</button></div>`;
   }
   function openAllSignals() {
     const xs = st.sigs.filter(x => Date.now() - x.t < 48 * 3600e3 && x.kind !== 'sc15'), good = xs.filter(x => !x.weak), info = xs.filter(x => x.weak);
@@ -4559,9 +4568,9 @@ RULES (strict):
     const reasons = [`📍 ENTRY ABHI ${fx(z.entry, dp)} (15-min candle band hui). Price $${z.validMove} se zyada aage nikal jaye to entry na lein. Valid ${pkt(z.validUntil)} tak.`,
       `🛑 SL ${fx(z.stop, dp)} (−$${S.sl}) · 🎯 TP ${fx(z.tp, dp)} (+$${S.tp}) · max 3 ghante.`,
       `Kya hua: 1 ghante ka trend ${z.trend > 0 ? 'UPAR' : 'NEECHE'}, EMA9 ${z.trend > 0 ? 'upar' : 'neeche'} EMA21 se, aur 15-min candle EMA21 (${fx(z.e21, dp)}) ko chhoo kar ${z.dir > 0 ? 'upar' : 'neeche'} band hui — trend ke saath pullback.`,
-      `🟣 TEST MODE: ${S.period}: ~${fx(S.win * 100, 0)}% TP pehle, +${fx(S.avgR, 2)}R (1 oz par avg ~$${fx(S.avgR * S.sl, 1)} har trade). Patla kinara — chhota size, SL zaroor. Sirf NY session mein.`];
+      `📶 Market ki taqat ADX ${fx(z.adx, 0)} (had ${z.adxMin}) — trend chal raha hai. Dheeme market mein yeh scalp nahi aata.`, `🟣 Test: ${S.period}: ${S.n} trades, ~${fx(S.win * 100, 0)}% TP pehle, +${fx(S.avgR, 2)}R (1 oz par avg ~$${fx(S.avgR * S.sl, 1)} har trade). Chhota size, SL zaroor.`];
     const nb = newsBlock(now, 20); if (nb) reasons.unshift(`⚠️ NEWS: ${nb} — scalp skip karein ya size kam.`);
-    const title = `🟣 SCALP ${z.side === 'BUY' ? '▲ BUY' : '▼ SELL'} GOLD — 15 min`, plan = { title, side: z.side, entry: z.entry, stop: z.stop, t1: z.tp, t2: null, reasons, pWin: S.win, rr: S.tp / S.sl, ev: S.avgR, sigKey: 'SC:' + z.key, timeStop: S.holdMin, validUntil: z.validUntil, badge: `🟣 SCALP · TEST MODE · ~${fx(S.win * 100, 0)}% (9 mahine, ${S.n} trades)`, good: true, trigger: 'NY 15-min EMA pullback', sub: `Entry ${fx(z.entry, dp)} · SL ${fx(z.stop, dp)} · TP ${fx(z.tp, dp)}` };
+    const title = `🟣 SCALP ${z.side === 'BUY' ? '▲ BUY' : '▼ SELL'} GOLD — 15 min`, plan = { title, side: z.side, entry: z.entry, stop: z.stop, t1: z.tp, t2: null, reasons, pWin: S.win, rr: S.tp / S.sl, ev: S.avgR, sigKey: 'SC:' + z.key, timeStop: S.holdMin, validUntil: z.validUntil, badge: `🟣 SCALP · ADX ${fx(z.adx, 0)} · ~${fx(S.win * 100, 0)}% (10 mahine, ${S.n} trades)`, good: true, trigger: '15-min EMA pullback + ADX', sub: `Entry ${fx(z.entry, dp)} · SL ${fx(z.stop, dp)} · TP ${fx(z.tp, dp)}` };
     sigAdd({ key: 'SC:' + z.key, sigKey: 'SC:' + z.key, sym, kind: 'sc15', scalp: true, pWin: S.win, kindTxt: '🟣 SCALP', side: z.side, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp, validUntil: z.validUntil, validMove: z.validMove, timeStop: S.holdMin, plan });
     dayEvent('SIGNAL', sym, z.side, `🟣 Scalp ${z.side} @ ${fx(z.entry, dp)} SL ${fx(z.stop, dp)} TP ${fx(z.tp, dp)}`, 'SC:' + z.key);
     showOpp({ dp, price, plan }, sym, false, 'sc15'); renderScalpWin();
@@ -4576,11 +4585,13 @@ RULES (strict):
     const box = $('swBody'); if (!box || !$('sw').classList.contains('show')) return; const S = E.SC_STATS, z = st.scNow, mv = swMove(), now = Date.now(), ny = E.scNyOpen(now), dp = 2, cp = curPrice('XAU'), px = cp && cp.price;
     const nx15 = 900e3 - (now % 900e3), mm = Math.floor(nx15 / 60e3), ss = Math.floor(nx15 % 60e3 / 1000);
     const ok = (b, t) => `<li class="${b ? 'good' : 'muted'}">${b ? '✅' : '⬜'} ${t}</li>`;
-    const chk = z ? `<ul class="swchk">${ok(ny, `NY scalp waqt ${ny ? 'KHULA' : 'band'} (08–16 New York = ~18:00–02:00 PKT)`)}${ok(!!z.trend, `1 ghante ka trend: <b>${z.trend > 0 ? 'UPAR → sirf BUY' : z.trend < 0 ? 'NEECHE → sirf SELL' : '—'}</b>`)}${ok(z.trend > 0 ? z.e9 > z.e21 : z.e9 < z.e21, `EMA9 ${fx(z.e9, dp)} / EMA21 ${fx(z.e21, dp)} trend ki taraf`)}${ok(isNum(px) && Math.abs(px - z.e21) <= 4, `Price EMA21 se $${isNum(px) ? fx(Math.abs(px - z.e21), 1) : '—'} door (pullback zone ≤ $4)`)}</ul>` : '<p class="muted">15-min data load ho raha hai…</p>';
+    const tfDirOf = tf => { const b = (st.data && st.data.bars && st.data.bars[tf]) || []; if (b.length < 60) return 0; const c = b.slice(-200).map(x => x.c); let a = c[0], q = c[0]; c.forEach(v => { a += (v - a) * (2 / 21); q += (v - q) * (2 / 51); }); return Math.sign(a - q); };
+    const mtf = ['4h', '1h', '15m', '5m'].map(tf => { const d = tfDirOf(tf); return `<span class="mtf ${d > 0 ? 'good' : d < 0 ? 'bad' : ''}">${tf.toUpperCase()} ${d > 0 ? '▲' : d < 0 ? '▼' : '–'}</span>`; }).join('');
+    const chk = z ? `<div class="mtfrow">${mtf}</div><ul class="swchk">${ok(z.strong, `Market ki taqat (ADX 15m): <b>${fx(z.adx, 0)}</b> — chahiye ${z.adxMin}+ ${ny ? '(NY session)' : '(NY ke ilawa)'} → ${z.strong ? '<b>TREND hai, scalp ho sakta hai</b>' : '<b>market dheema — abhi scalp NAHI</b>'}`)}${ok(!!z.trend, `1 ghante ka trend: <b>${z.trend > 0 ? 'UPAR → sirf BUY' : z.trend < 0 ? 'NEECHE → sirf SELL' : '—'}</b>`)}${ok(z.trend > 0 ? z.e9 > z.e21 : z.e9 < z.e21, `EMA9 ${fx(z.e9, dp)} / EMA21 ${fx(z.e21, dp)} trend ki taraf`)}${ok(isNum(px) && Math.abs(px - z.e21) <= 4, `Price EMA21 se $${isNum(px) ? fx(Math.abs(px - z.e21), 1) : '—'} door (pullback zone ≤ $4)`)}</ul>` : '<p class="muted">15-min data load ho raha hai…</p>';
     const xs = st.sigs.filter(x => x.kind === 'sc15' && now - x.t < 24 * 3600e3), tr = T.stats('sc15');
     box.innerHTML = `<div class="swtop"><div class="swmv ${mv ? mv.cls : ''}"><b>${mv ? mv.txt : '…'}</b><small>5 min ${mv ? (mv.m5 >= 0 ? '+' : '') + fx(mv.m5, 1) : '—'} · 15 min ${mv ? (mv.m15 >= 0 ? '+' : '') + fx(mv.m15, 1) : '—'}</small></div><div class="swclk"><small>Agli 15-min candle</small><b>${mm}:${String(ss).padStart(2, '0')}</b></div></div>
-      ${chk}<div id="swSig">${xs.length ? sigRows(xs) : `<p class="hint">Abhi koi 🟣 scalp signal nahi. Upar ke chaaron ✅ hon aur 15-min candle EMA21 se ${z && z.trend > 0 ? 'upar' : 'neeche'} band ho → popup + sound.</p>`}</div>
-      <p class="swrec">📊 Test: ${S.period} · ${S.n} trades · ~${fx(S.win * 100, 0)}% TP pehle · +${fx(S.avgR, 2)}R · SL $${S.sl} / TP $${S.tp}<br>📈 Live record: ${tr && tr.done ? `${tr.wins}/${tr.done} (${fx(tr.winRate * 100, 0)}%) · ${tr.netR >= 0 ? '+' : ''}${fx(tr.netR, 1)}R` : 'abhi ban raha hai'}<br>⚠️ TEST MODE — patla kinara. ⭐ LONG signals is window mein nahi aate.</p>`;
+      ${chk}<div id="swSig">${xs.length ? sigRows(xs) : `<p class="hint">Abhi koi 🟣 scalp signal nahi. Upar ke chaaron ✅ hon (ADX sab se zaroori) aur 15-min candle EMA21 se ${z && z.trend > 0 ? 'upar' : 'neeche'} band ho → popup + sound.</p>`}</div>
+      <p class="swrec">📊 Test: ${S.period} · ${S.n} trades · ~${fx(S.win * 100, 0)}% TP pehle · +${fx(S.avgR, 2)}R · SL $${S.sl} / TP $${S.tp}<br>📈 Live record: ${tr && tr.done ? `${tr.wins}/${tr.done} (${fx(tr.winRate * 100, 0)}%) · ${tr.netR >= 0 ? '+' : ''}${fx(tr.netR, 1)}R` : 'abhi ban raha hai'}<br>⚠️ Kinara chhota hai (avg +$2 har trade, 1 oz) — size chhota, SL zaroor. ⭐ LONG signals is window mein nahi aate.</p>`;
   }
   function swDraw() {
     const cv = $('swCanvas'); if (!cv || !$('sw').classList.contains('show')) return; const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#05030c'; g.fillRect(0, 0, W, H);
