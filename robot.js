@@ -992,22 +992,30 @@
      Only 08:00–16:00 New York time on weekdays (≈18:00–02:00 PKT in winter). SL $10, TP $15, max 3 h.
      9 months: Feb–Sep (not used to find it) 256 trades 48% +0.08R; Sep–Dec 78 trades 49% +0.14R. COMEX Sep–Dec (other feed) 60 trades +0.19R. Other sessions ≈ 0.
      THIN edge (≈ +$0.7–1.4 per trade per oz) — shown in its own colour as 'test mode', never as a 70% signal. Untested 15m alternatives (broker-style level rejection, engulfing, breakout, RSI2) lost. */
-  const SC_STATS = { n: 334, win: 0.48, avgR: 0.09, sl: 10, tp: 15, holdMin: 180, old: { n: 256, win: 0.48, avgR: 0.08 }, recent: { n: 78, win: 0.49, avgR: 0.14 }, period: 'Binance 9 mahine (Feb–Dec 2026), 1-minute se check' };
+  /* V24 REGIME FILTER (ADX14 on 15m, framework 'market regime'): same 300 days, 1m-resolved. NY no filter 330 tr 47% +0.09R; NY ADX>25 87 tr 53% +0.25R
+     (thirds +0.09/+0.27/+0.36); outside NY ADX>30 143 tr 50% +0.16R (+0.13/+0.23/+0.08); ADX<20 ≈ 0. Edge rises steadily with ADX (15→20→25→28),
+     so it is not one lucky threshold. Rule: NY ADX>25, other sessions ADX>30. Slow market (low ADX) = NO scalp. Other framework engines tested the same way
+     (M15 BOS, CHoCH, break-and-retest after BOS/CHoCH/range break, PDH/PDL sweep + M5 MSS, H4 alignment) were ≤ +0.05R or negative → info only. */
+  const SC_STATS = { n: 230, win: 0.51, avgR: 0.20, sl: 10, tp: 15, holdMin: 180, ny: { n: 87, win: 0.53, avgR: 0.25 }, other: { n: 143, win: 0.50, avgR: 0.16 }, period: 'Binance 10 mahine (Feb–Dec 2026), 1-minute se check, ADX filter' };
   let etFmt = null;
   function etParts(t) { try { etFmt = etFmt || new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23', weekday: 'short' }); const p = etFmt.formatToParts(new Date(t)); return { h: +p.find(x => x.type === 'hour').value, wd: p.find(x => x.type === 'weekday').value }; } catch { const d = new Date(t - 5 * 3600e3); return { h: d.getUTCHours(), wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] }; } }
   function scNyOpen(t) { const p = etParts(t); return p.h >= 8 && p.h < 16 && p.wd !== 'Sat' && p.wd !== 'Sun'; }
   function emaArr(x, k) { const a = 2 / (k + 1), o = [x[0]]; for (let i = 1; i < x.length; i++) o.push(o[i - 1] + (x[i] - o[i - 1]) * a); return o; }
+  function adxArr(B, k) { const n = B.length, o = new Array(n).fill(0); if (n < k * 3) return o; let tr = 0, pd = 0, nd = 0, ax = 0; const a = 1 / k;
+    for (let i = 1; i < n; i++) { const b = B[i], p = B[i - 1], up = b.h - p.h, dn = p.l - b.l, t = Math.max(b.h - b.l, Math.abs(b.h - p.c), Math.abs(b.l - p.c));
+      const pdm = up > dn && up > 0 ? up : 0, ndm = dn > up && dn > 0 ? dn : 0; tr += (t - tr) * a; pd += (pdm - pd) * a; nd += (ndm - nd) * a;
+      const pdi = 100 * pd / (tr || 1e-9), ndi = 100 * nd / (tr || 1e-9), dx = 100 * Math.abs(pdi - ndi) / ((pdi + ndi) || 1e-9); ax += (dx - ax) * a; o[i] = ax; } return o; }
   function scalp15(inp) {
     const now = inp.now || Date.now(), sym = inp.sym; if (sym !== 'XAU') return null;
     const B = (inp.bars15 || []).filter(b => b.t + 900e3 <= now); if (B.length < 330) return null;
     const i = B.length - 1, b = B[i]; if (now - (b.t + 900e3) > 4 * 60e3) return null;
     const c = B.map(x => x.c), e80 = emaArr(c, 80), e320 = emaArr(c, 320), e9 = emaArr(c, 9), e21 = emaArr(c, 21), trd = Math.sign(e80[i] - e320[i]);
     const d = trd > 0 && e9[i] > e21[i] && b.l <= e21[i] && b.c > e9[i] ? 1 : trd < 0 && e9[i] < e21[i] && b.h >= e21[i] && b.c < e9[i] ? -1 : 0;
-    const ny = scNyOpen(b.t), S = SC_STATS;
+    const ny = scNyOpen(b.t), S = SC_STATS, adx = adxArr(B, 14)[i], adxMin = ny ? 25 : 30, strong = adx > adxMin;
     return { key: `${sym}:SC:${b.t}`, sym, dir: d, side: d > 0 ? 'BUY' : d < 0 ? 'SELL' : null, ny, trend: trd, e9: e9[i], e21: e21[i], barT: b.t, entry: b.c, stop: b.c - d * S.sl, tp: b.c + d * S.tp,
-      validUntil: b.t + 900e3 + 5 * 60e3, validMove: 2, holdMin: S.holdMin, stats: S, signal: !!d && ny };
+      validUntil: b.t + 900e3 + 5 * 60e3, validMove: 2, holdMin: S.holdMin, stats: S, adx, adxMin, strong, signal: !!d && strong };
   }
-  root.MGE = { scalp15, SC_STATS, scNyOpen, bigMove, bigCancel, BIG_STATS, levelMap, marketState, scenarios, zoneScalp, Z_STATS, qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
+  root.MGE = { scalp15, SC_STATS, scNyOpen, adxArr, bigMove, bigCancel, BIG_STATS, levelMap, marketState, scenarios, zoneScalp, Z_STATS, qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);
 /* ===== Metal Guardian robot — runs on GitHub's servers (Actions) every ~10 minutes =====
    1) Collects COMEX futures (≈ PMEX), Dollar Index, US 10Y, CFTC positioning, calendar and news → data/market.json (read by the app)

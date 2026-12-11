@@ -417,3 +417,4 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
 .swrec{font-size:13px;color:#b9a8dd;line-height:1.6;border-top:1px solid #33245a;padding-top:8px}
 .scbanner.idle{border-width:1px;background:#140d26;font-weight:700;font-size:14px;color:#cdb6ff}
 #swSig .sigrow{grid-template-columns:1fr}#swSig .sigrow .stt{justify-self:start}
+.mtfrow{display:flex;gap:6px;margin-top:10px}.mtf{flex:1;text-align:center;padding:6px 0;border-radius:8px;background:#140d26;border:1px solid #33245a;font-weight:800;font-size:13px}.mtf.good{color:var(--green)}.mtf.bad{color:var(--red)}
