@@ -22,7 +22,7 @@ Read this first. It replaces re-explaining the project in every new chat.
 - V13: Export/Share go through `MGAndroid.saveFile/shareFile` (WebView can't download blob: links) → Downloads/MetalGuardian/.
 - V13: robot logs every ★ quality signal and replays the ⚡ zone rule on every 5m candle since its last run → branch **`signal-log`** (`signals.json` + `README.md` table), judged with the same rules as `track.js`. Read it for reviews: `git fetch origin signal-log`.
 - V13: signing key from Secrets `MG_KEYSTORE_B64` + `MG_KEY_PASS` (fallback: old repo key until set; switching key needs one uninstall). Pages publishes only `_site` (index, sw, manifest, icons, data/).
-- `index.html` (repo root) = **built single file — never edit by hand**. Build: `python3 src/build.py`, then bump `mg5-shell-vNN` in `sw.js` (currently **v45**).
+- `index.html` (repo root) = **built single file — never edit by hand**. Build: `python3 src/build.py`, then bump `mg5-shell-vNN` in `sw.js` (currently **v46**).
 - `robot.js` = `cat src/js/indicators.js src/js/engine.js src/robot/main.js` (robot only needs the engine; rebuild only if engine/robot changes).
 - `android/` Kotlin: `MainActivity` (shows the shared WebView, back button, file chooser, 🎤 voice, notification tap → opens alert), `MonitorService` (foreground service, wake lock, calls `window.__mgPulse()` every 5 s), `WebHolder` (single WebView, pinch zoom), `Bridge` (`window.MGAndroid`: notify(level,title,body,tag), status, keepScreen, voice), `Notifier` (channels: loud = insistent until app opened + full-screen `AlertActivity` on lock screen; alert = heads-up once; soft), `BootReceiver`. Signing key `android/app/mg-release.jks` (pass in build.gradle.kts) so updates install over the old app.
 - `research/` backtest scripts (zone scalp). Price data is not in the repo — get it with the "Get data for review" workflow or Yahoo/Binance.
@@ -116,6 +116,9 @@ Read this first. It replaces re-explaining the project in every new chat.
 - ⭐ LONG pin bar re-test (10 months, 1m): 172 tr, TP 0.75R 51% −0.14R, TP 1.5R 37% −0.14R, all thirds negative → Q_STATS XAU set to 51% → info only (MIN_POP); robot ntfy for ★ only if win ≥ 0.70; OPP_TEST Trend Continuation / Reversal set to 0.51 (hidden).
 - Second ChatGPT list tested (/home/claude/lab2/lab3.py, ib.py, ml.py): OTE ~0, Order Block trend +0.02 / counter −0.19, premium/discount 0 / −0.32, failed-breakout fade −0.13, RSI divergence +0.11/−0.23, NY Initial Balance +0.21 only at 08:20/60m (neighbours ~0 → rejected), HistGradientBoosting walk-forward (6 OOS months, 20 features) −0.04…−0.15R and over-confident (pred 0.65 → actual 0.30) → no ML.
 - Scalp: runner TP2 $30 (6 h, ~36%, same +0.15–0.17R as TP1) shown as option; decay alarm (live ≥20 trades and win < 40% → soft warning once a day).
+
+## V26 (11 Dec 2026)
+- Levels window: only the current-price row (`.ladder .lr.now`) blinks; `.lr.near` rows are a still gold edge (he wants only the zone where the market is to blink).
 
 ## UI now (V12.x, design "C")
 Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) · live strip (🔴 session ▸, 📰 news ▸, ⚡ signals ▸, 📌 trade ▸, 📊 levels ▸) · gold & silver mini cards · "👉 Abhi kya karein" · Signals (last 4, Open/Summary/I took it/Off) · collapsed detail panels. Tap any box → full-screen reader with large text + "See more"; phone Back closes. Trade card: PKR P/L (oz per lot: gold 1, silver default 10 — **he must confirm**), progress to TP, live notes, 📷 MT5 screenshot (AI reads entry/SL/TP + calibrates PMEX). AI analyst: Gemini or Claude key on the phone, 6-part answers, avatars, 🎤 voice. App health: storage pruning, lag/memory watch, idle auto-refresh.
