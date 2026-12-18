@@ -137,3 +137,10 @@ Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) 
 - Confirm silver contract size (oz per lot) for PKR P/L.
 - Known: `track.js` evaluation only counts candles that start after a signal. V13 fixed the hidden `if (!after.length)` crash; time-outs now count by R sign everywhere.
 - V13: Firebase project `metal-guardian` (asia-south1, Spark) live, rules published. Pending: he creates his account in the app; then he adds signing Secrets, uninstalls once, installs new APK, logs in. Then delete `android/app/mg-release.jks` from repo.
+
+## V28 (18 Dec 2026) — Galaxy Watch 5 app (`android/wear`, branch watch-v1)
+- Separate Wear OS module, **same applicationId `com.metalguardian.app` + same signing key** as the phone app (needed for the Data Layer). apk.yml builds both; artifact/release asset `MetalGuardian-WATCH.apk` (sideload via ADB / Wear Installer; never on the phone).
+- `TraderGridFace` = AndroidX canvas watch face "Trader Grid" (legacy API: may be blocked on some One UI Watch versions → same dashboard is also the launcher app `DashActivity`, plus 4 complications for any watch face: price+%, news countdown, session, buyers meter).
+- `GridPainter` draws it (design 450×450): 24h session ring (Asia/London/NY, DST-aware, PKT), time, gold price + 24h % (green/red), 26 × 5m candles, buyers/sellers speedometer (taker-buy volume share, last 12 candles), next USD High/Medium news countdown / LIVE, session line, phone status line. Ambient = black, no candles/gauge.
+- Watch fetches its own data: Binance fapi ticker + klines (XAUUSDT, no PMEX offset), `data/market.json` (calendar, robot state) every 15 min.
+- Phone → watch: `WatchLink` sends `/mg/signal` for notifications tagged `opp-*` (signals, incl. Test button) and `mytrade`, with entry/SL/TP1/TP2/% parsed from the text; `/mg/status` = status line (≤ every 30 s). Watch `SignalListener` → `SignalActivity` big BUY/SELL popup + vibration. Phone notification `setLocalOnly` when the watch app is reachable.

@@ -76,8 +76,12 @@ object Notifier {
         lastCtx = ctx.applicationContext
         val loud = level == "loud"; val alert = level == "alert"
         val id = if (tag.isNotEmpty() && !loud) tag.hashCode() else ids.incrementAndGet()
+        // V28: trade signals + trade-monitor alerts also go to the Galaxy Watch app (big popup + vibration)
+        val toWatch = tag.startsWith("opp-") || tag == "mytrade"
+        if (toWatch) try { WatchLink.signal(ctx, title, body, tag) } catch (_: Throwable) { }
         try {
             val b = build(ctx, if (loud || alert) CH_LOUD else CH_SOFT, title, body, loud)
+            if (toWatch && WatchLink.watchApp) b.setLocalOnly(true) // the watch app shows its own popup (no double alert)
             if (loud) {
                 val fs = PendingIntent.getActivity(ctx, id, Intent(ctx, AlertActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)

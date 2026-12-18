@@ -6,5 +6,6 @@ class MgApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Notifier.createChannels(this)
+        WatchLink.init(this)
     }
 }
