@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "MetalGuardian"
 include(":app")
+include(":wear")
