@@ -32,7 +32,11 @@
       for (const b of after) {
         if (r.status === 'pending') {
           const hit = r.immediate || (buy ? b.h >= r.entry : b.l <= r.entry);
-          if (hit) { r.status = 'triggered'; r.trigT = Math.max(b.t, r.t); } else if (b.t - r.t > trigMax) { r.status = 'expired'; r.endT = b.t; break; } else continue;
+          if (hit) { r.status = 'triggered'; r.trigT = Math.max(b.t, r.t);
+            if (!r.immediate) { // V27 (V22 rule): LIMIT filled in this candle → only the stop can count here, never the target
+              if (buy ? b.l <= r.stop : b.h >= r.stop) { r.status = 'loss'; r.endT = b.t; r.R = -1; break; }
+              continue; } }
+          else if (b.t - r.t > trigMax) { r.status = 'expired'; r.endT = b.t; break; } else continue;
         }
         const fav = ((buy ? b.h : b.l) - r.entry) * dir, adv = (r.entry - (buy ? b.l : b.h)) * dir;
         r.best = Math.max(r.best || 0, fav); r.worst = Math.max(r.worst || 0, adv);

@@ -435,6 +435,13 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
 .lr.near{animation:none!important;box-shadow:inset 3px 0 0 #e9c27a}
 .ladder .lr.now{animation:mgblink 1.2s ease-in-out infinite!important}
 
+/* V27 */
+.anbtn{width:100%;font-size:1.05rem;padding:12px;margin:6px 0 10px;font-weight:700}
+.lvv{border-radius:10px;padding:10px 12px;margin:6px 0;background:#ffffff0d;border-left:4px solid #8a8f98}
+.lvv.good{border-left-color:#35c48a;background:#35c48a14}.lvv.bad{border-left-color:#ef6f82;background:#ef6f8214}.lvv.warn{border-left-color:#e6b85c;background:#e6b85c14}
+.tajzia h3{margin:14px 0 4px;font-size:1rem}
+#dashTabs,#qStrip{display:none!important}
+
 </style>
 </head>
 <body>
@@ -485,6 +492,7 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
   <section class="panel newscard" id="newsCard"><div class="phead"><div><small class="kick">AAJ · USD → GOLD</small><h2>📰 Zaroori news</h2></div></div><div id="newsCardBody" class="detail"></div></section>
   <section class="panel home" id="homeCard">
     <div class="hm-top"><span class="mtag" id="hmMetal">GOLD</span><span class="pill" id="hmPill">—</span></div>
+    <button class="btn gold anbtn" id="anBtn">🎯 ANALYSE — abhi ka jaiza</button>
     <h2 id="hmVerdict">Market padh rahe hain…</h2>
     <div class="hm-grid" id="hmGrid"></div>
   </section>
@@ -2288,7 +2296,11 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
       for (const b of after) {
         if (r.status === 'pending') {
           const hit = r.immediate || (buy ? b.h >= r.entry : b.l <= r.entry);
-          if (hit) { r.status = 'triggered'; r.trigT = Math.max(b.t, r.t); } else if (b.t - r.t > trigMax) { r.status = 'expired'; r.endT = b.t; break; } else continue;
+          if (hit) { r.status = 'triggered'; r.trigT = Math.max(b.t, r.t);
+            if (!r.immediate) { // V27 (V22 rule): LIMIT filled in this candle → only the stop can count here, never the target
+              if (buy ? b.l <= r.stop : b.h >= r.stop) { r.status = 'loss'; r.endT = b.t; r.R = -1; break; }
+              continue; } }
+          else if (b.t - r.t > trigMax) { r.status = 'expired'; r.endT = b.t; break; } else continue;
         }
         const fav = ((buy ? b.h : b.l) - r.entry) * dir, adv = (r.entry - (buy ? b.l : b.h)) * dir;
         r.best = Math.max(r.best || 0, fav); r.worst = Math.max(r.worst || 0, adv);
@@ -2472,7 +2484,7 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
     sym: 'XAU', tf: '15m', itf: '15m', sub: 'rsi', cone: true, planOn: true,
     prov: LS.get('prov', 'auto'), keys: { td: LS.get('tdKey', ''), fh: LS.get('fhKey', '') },
     data: null, an: null, news: null, snaps: { XAU: [], XAG: [] }, seen: new Set(LS.get('seen', [])), log: LS.get('log', []),
-    sound: LS.get('sound', true), notify: false, oppMin: +LS.get('oppMin3', 0.5), popOn: LS.get('popOn2', false), qOn: LS.get('qOn', true), q: {}, dp: {}, adv: LS.get('adv', false), scGap: +LS.get('scGap', 20), myTrade: LS.get('mytrade', null), other: null, lastScalpPop: 0, tbAlarmT: null, scanBoth: LS.get('scanBoth', true), lastOpp: {}, voice: LS.get('voice', false), minSev: +LS.get('minSev', 2), stream: null, wsStatus: 'off',
+    sound: LS.get('sound', true), notify: false, oppMin: +LS.get('oppMin3', 0.5), popOn: LS.get('popOn3', true), qOn: LS.get('qOn', true), q: {}, dp: {}, adv: LS.get('adv', false), scGap: +LS.get('scGap', 20), myTrade: LS.get('mytrade', null), other: null, lastScalpPop: 0, tbAlarmT: null, scanBoth: LS.get('scanBoth', true), lastOpp: {}, voice: LS.get('voice', false), minSev: +LS.get('minSev', 2), stream: null, wsStatus: 'off',
     scalp: LS.get('scalp', false), sc: null, alarmT: null, wake: null, pmex: LS.get('pmex', {}), pmMode: LS.get('pmMode', true), autoOff: {}, offNow: null, trades: [], bookHist: [], spot: null, loadId: 0, loading: false, errors: [], firstRun: {}, quoteHist: [], lastAnalysis: 0, dirty: false
   };
   let audio = null;
@@ -2577,7 +2589,7 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
         if (st.sc.ok) { st.sc.dp = an.dp; /* V15: old 1-min scalp model not recorded/popped (live 30% win) */ } } catch (e) { console.warn(e); }
     }
     renderAll();
-    if (!silent) checkOpportunity(an, st.sym);
+    // V27: untested composite popups stay off (popOn now only gates tested signals' sound, see showOpp)
   }
   function newsEvents() {
     const n = st.news, out = [], now = Date.now(); if (!n) return out;
@@ -2609,9 +2621,10 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
     st.inbox = st.inbox.slice(0, 200); LS.set('inbox', st.inbox); renderInboxBadge();
   }
   function renderInboxBadge() { const n = st.inbox.filter(x => !x.read).length, b = $('inboxN'); if (b) { b.textContent = n > 99 ? '99+' : n; b.style.display = n ? '' : 'none'; } }
-  const LOUD_TYPES = new Set(['SUDDEN_MOVE', 'NEWS', 'DATA_SURPRISE', 'EVENT_SOON', 'EVENT_REACTION', 'MARKET', 'SESSION', 'NEWS_RELEASE', 'ZONE_SCALP']);
+  const LOUD_TYPES = new Set(['NEWS', 'DATA_SURPRISE', 'EVENT_SOON', 'EVENT_REACTION', 'MARKET', 'SESSION', 'NEWS_RELEASE', 'ZONE_SCALP']);
   function fire(e) {
-    if (!LOUD_TYPES.has(e.type) || e.sev < 2) return; // V11: indicator events / volume / book are log-only (no popups)
+    if (!LOUD_TYPES.has(e.type) || e.sev < 2) return;
+    if (e.type === 'EVENT_SOON' && !/\((US|USD)\)/.test(e.text)) return; // V27: only US news warns // V11: indicator events / volume / book are log-only (no popups)
     toast(`<b>${esc(e.sym)} · ${esc(e.type.replace(/_/g, ' '))}</b><br>${esc(e.text)}`); inboxAdd('soft', e.sym, `${nmOf(e.sym)}: ${e.type.replace(/_/g, ' ')}`, e.text + (e.h ? '\n' + headlineImpact(e.h).join('\n') : '')); st.toastCtx = e.h ? { news: e.h } : null;
     if (e.sev < st.minSev) return;
     if (st.sound) tone(e.dir, e.sev); if (navigator.vibrate && e.sev >= 3 && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([120, 60, 120]);
@@ -2624,7 +2637,7 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
     notes.forEach((f, k) => { const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + k * 0.13; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.45, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12); o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.13); });
   }
   function alarmStart(dir) { alarmStop(); $('opp').classList.add('alarm'); if (!st.sound) return; const t0 = Date.now(); melody(dir); st.alarmT = setInterval(() => { if (Date.now() - t0 > 180e3) return alarmStop(); melody(dir); if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 120, 300]); }, 3500); $('opp').classList.add('alarm'); }
-  function alarmStop() { if (st.alarmT) clearInterval(st.alarmT); st.alarmT = null; $('opp').classList.remove('alarm'); }
+  function alarmStop() { if (st.alarmT) clearInterval(st.alarmT); st.alarmT = null; $('opp').classList.remove('alarm'); try { if (window.MGAndroid && window.MGAndroid.silence) window.MGAndroid.silence(); } catch { } }
   function tone(dir, sev) {
     if (!audio || NAT) return; const seq = dir > 0 ? [523, 659] : dir < 0 ? [659, 523] : [700, 700]; const n = sev >= 3 ? 2 : 1; // soft ping (alarms are separate)
     seq.slice(0, n).forEach((f, k) => { const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + k * 0.16; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14); o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + 0.15); });
@@ -2713,7 +2726,7 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
     $('opp').dataset.sym = sym; $('opp').classList.add('show');
     const item = { key: `OPP:${sym}:${p.side}:${Date.now()}`, type: kind === 'scalp' ? 'SCALP_OPPORTUNITY' : 'OPPORTUNITY', dir: p.side === 'BUY' ? 1 : -1, sev: 3, tf: 'PLAN', t: Date.now(), text: `${p.side} ${nm} ${fx(p.pWin * 100, 0)}% success · entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · T1 ${fx(p.t1, dp)}`, sym, at: Date.now(), price: an.price, plan: { side: p.side, entry: p.entry, stop: p.stop, t1: p.t1, t2: p.t2, rr: p.rr, pWin: p.pWin, ev: p.ev, trigger: p.trigger, timeStop: p.timeStop || null, reasons: p.reasons }, comp: an.composite, conf: an.confidence, align: an.alignment, pmex: !!(st.pmMode && st.offNow) };
     if (!isTest) { st.log.unshift(item); LS.set('log', st.log.slice(0, 300)); renderFeed(); inboxAdd('loud', sym, p.title || `${p.side} ${nm}`, `${p.side} ${nm} · Entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · TP1 ${fx(p.t1, dp)} · TP2 ${fx(p.t2, dp)}\n• ${(p.reasons || []).slice(0, 4).join('\n• ')}`); }
-    if (!isTest) alarmStart(item.dir);
+    if (!isTest && st.popOn) alarmStart(item.dir);
     if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 120, 300, 120, 300]);
     if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(/^(quality|zone|big|sc15)$/.test(kind) ? p.title : `${kind === 'scalp' ? '⚡ SCALP ' : '🚨 '}${p.side} ${nm} — model ${fx(p.pWin * 100, 0)}% (unproven)`, { body: item.text, icon: 'icon-192.png', tag: 'opp-' + sym + (kind || ''), requireInteraction: true, renotify: true, vibrate: [300, 120, 300, 120, 300] }); } catch { } }
     if (st.voice && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(`${nm} ${p.side}. Entry ${fx(p.entry, 1)}. ${fx(p.pWin * 100, 0)} percent tested.`));
@@ -2799,7 +2812,7 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
 
       st.snaps[other].push({ time: Date.now(), composite: an.composite }); while (st.snaps[other].length && Date.now() - st.snaps[other][0].time > 40 * 60e3) st.snaps[other].shift();
       st.other = { sym: other, price: d.price, an, t: Date.now() }; runQuality(other, d.bars, d.price); runNarrator(other, d.bars, d.price);
-      checkOpportunity(an, other); } catch (e) { }
+      } catch (e) { }
   }
   function renderTop() {
     const d = st.data, an = st.an, n = st.news, dp = st.sym === 'XAG' ? 3 : 2; if (!d) return;
@@ -2968,12 +2981,13 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
   $('wakeBtn').addEventListener('click', async () => { if (st.wake) { try { await st.wake.release(); } catch { } st.wake = null; LS.set('wake', false); $('wakeBtn').classList.remove('on'); $('wakeBtn').textContent = '☀'; } else { LS.set('wake', true); wakeOn(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && LS.get('wake', false) && 'wakeLock' in navigator) wakeOn(); });
   $('oppMin').value = String(st.oppMin); $('oppMin').addEventListener('change', e => { st.oppMin = +e.target.value; LS.set('oppMin3', st.oppMin); });
-  $('popOn').checked = st.popOn; $('popOn').addEventListener('change', e => { st.popOn = e.target.checked; LS.set('popOn2', st.popOn); toast(st.popOn ? 'Opportunity popups ON' : 'Opportunity popups OFF — alerts still go to the log'); });
+  $('popOn').checked = st.popOn; $('popOn').addEventListener('change', e => { st.popOn = e.target.checked; LS.set('popOn3', st.popOn); toast(st.popOn ? 'Opportunity popups ON' : 'Opportunity popups OFF — alerts still go to the log'); });
   $('scGap').value = String(st.scGap); $('scGap').addEventListener('change', e => { st.scGap = +e.target.value; LS.set('scGap', st.scGap); });
   $('scanBoth').checked = st.scanBoth; $('scanBoth').addEventListener('change', e => { st.scanBoth = e.target.checked; LS.set('scanBoth', st.scanBoth); });
   $('testAlert').addEventListener('click', testOpp);
   $('oppX').addEventListener('click', () => { alarmStop(); $('opp').classList.remove('show'); });
   $('opp').addEventListener('click', e => { if (e.target.id === 'opp') { alarmStop(); $('opp').classList.remove('show'); } });
+  $('opp').addEventListener('pointerdown', () => alarmStop(), true); // V27: any tap on the popup stops the alarm
   $('oppGo').addEventListener('click', () => { alarmStop(); const sym = $('opp').dataset.sym; $('opp').classList.remove('show'); if (sym && sym !== st.sym) { document.querySelector(`[data-sym=${sym}]`).click(); nav('overview'); } else { fillFromPlan(); nav('risk'); } });
   $('clearLog').addEventListener('click', () => { st.log = []; LS.set('log', []); renderFeed(); });
   window.addEventListener('resize', () => { renderChart(); });
@@ -3382,12 +3396,12 @@ RULES (strict):
     if (prov === 'claude') {
       model = model || 'claude-sonnet-5-5';
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model, max_tokens: 1500, system: sys, messages: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.img ? [{ type: 'image', source: { type: 'base64', media_type: m.img.type, data: m.img.data } }, { type: 'text', text: m.text || 'Is screenshot ko dekh kar batayein.' }] : m.text })) }) });
+        body: JSON.stringify({ model, max_tokens: 4000, system: sys, messages: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.img ? [{ type: 'image', source: { type: 'base64', media_type: m.img.type, data: m.img.data } }, { type: 'text', text: m.text || 'Is screenshot ko dekh kar batayein.' }] : m.text })) }) });
       const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || 'Claude error ' + r.status);
       return { text: j.content.map(c => c.text || '').join(''), model };
     }
     const tryModel = async mdl => {
-      const body = JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, generationConfig: { temperature: 0.3, maxOutputTokens: 1500 }, contents: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [...(m.img ? [{ inline_data: { mime_type: m.img.type, data: m.img.data } }] : []), { text: m.text || 'Is screenshot ko dekh kar batayein.' }] })) });
+      const body = JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, generationConfig: { temperature: 0.3, maxOutputTokens: 4000 }, contents: msgs.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [...(m.img ? [{ inline_data: { mime_type: m.img.type, data: m.img.data } }] : []), { text: m.text || 'Is screenshot ko dekh kar batayein.' }] })) });
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`;
       let r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body }).catch(() => null);
       if (!r || r.status === 401 || r.status === 403) r = await fetch(url + '?key=' + encodeURIComponent(key), { method: 'POST', headers: { 'content-type': 'application/json' }, body }); // older key style
@@ -3496,7 +3510,7 @@ RULES (strict):
   const MN = s => s === 'XAU' ? 'GOLD' : 'SILVER';
   /* text size (whole app) */
   document.body.style.setProperty('--fz', 1); LS.set('fz', 1); // whole-app zoom removed: tap any box to read it big instead
-  $('hdSum').addEventListener('click', () => $('sumBtn').click()); $('hdAi').addEventListener('click', () => nav('ai'));
+  $('hdSum').addEventListener('click', () => $('sumBtn').click()); { const ab = $('anBtn'); if (ab) ab.addEventListener('click', () => openAnalyse()); } $('hdAi').addEventListener('click', () => nav('ai'));
   $('inboxBtn').addEventListener('click', () => nav('inbox'));
   /* ---- contract size (oz per lot) ---- */
   const ozDef = sym => sym === 'XAU' ? 1 : (+LS.get('oz_' + sym, 10) || 10); // V15: GO1OZ = 1 oz per lot, always
@@ -3511,7 +3525,7 @@ RULES (strict):
   /* V17 QUALITY GATE (his rule: kam signal, magar quality): popup + alarm only when the tested accuracy of THIS setup is >= 70%.
      V25: after the 1-minute re-tests nothing reaches 70% (big move 55%, ⭐ pin bar 51%); the only tested edge is the 🟣 scalp (own path, ADX filter).
      V22: big move re-tested on 1-min data = 55% → below the gate, list/info only; zone scalp (32% on real volume, 11 Dec) no longer shown. */
-  const MIN_POP = 0.70;
+  const MIN_POP = 0.50; // V27: his decision (18 Dec) — 70% let nothing through after the 1-min re-tests; every popup shows its tested %
   function sigActive(x, now) { if (x.off || x.weak) return false; const f = sigStatus(x); return f[1] === 'act' || f[1] === 'run'; }
   function sigAdd(o) { if (!st.leader) return false;
     const now = Date.now(), i = st.sigs.findIndex(x => x.key === o.key); let ok = true;
@@ -3594,20 +3608,23 @@ RULES (strict):
     else if (a && a.status === 'active') todo = `<b class="${a.dir > 0 ? 'good' : 'bad'}">⚡ ${a.side} SCALP ACTIVE</b> — Entry ${fx(a.entry, dp)} · SL ${fx(a.stop, dp)} · TP1 ${fx(a.t1, dp)} · ${Math.max(0, Math.round((a.validUntil - now) / 60e3))} min baqi`;
     else if (st.big && (st.big.status === 'pending' || st.big.status === 'active')) { const B = st.big; todo = `<b class="${B.dir > 0 ? 'good' : 'bad'}">🚀 BIG MOVE ${B.side}</b> — ${B.status === 'pending' ? `LIMIT ${fx(B.entry, dp)} par entry (${pkt(B.validUntil)} tak)` : `trade chal rahi @ ${fx(B.entry, dp)}`} · SL ${fx(B.stop, dp)} · TP ${fx(B.tp, dp)}`; }
     else { const vp = mk.map ? mk.map.levels.filter(l => l.vp) : [], lv = ms.trend > 0 ? vp.filter(l => l.p < ms.price).sort((x, y) => y.p - x.p)[0] : vp.filter(l => l.p > ms.price).sort((x, y) => x.p - y.p)[0];
-      todo = lv && Math.abs(lv.p - ms.price) <= Math.max(2 * ms.atr1h, 25 * k) ? `Intezar: price <b>${fx(lv.p, dp)}</b> (${esc(lv.k)}, ${usd(sym, Math.abs(lv.p - ms.price))} door) par aa kar mude to <b>${ms.trend > 0 ? 'BUY' : 'SELL'}</b> ki taraf dekhein (ye level hai, signal nahi). Popup sirf 70%+ quality signal par aayega: 🚀 trend ke saath bara move ya ⭐ long pin bar.` : 'Intezar karein — chase na karein. Popup + alarm sirf 70%+ quality signal par (🚀 trend ke saath bara move / ⭐ long pin bar).'; }
+      todo = lv && Math.abs(lv.p - ms.price) <= Math.max(2 * ms.atr1h, 25 * k) ? `Intezar: price <b>${fx(lv.p, dp)}</b> (${esc(lv.k)}, ${usd(sym, Math.abs(lv.p - ms.price))} door) par aa kar mude to <b>${ms.trend > 0 ? 'BUY' : 'SELL'}</b> ki taraf dekhein (ye level hai, signal nahi). Popup tested signal (50%+) par aayega: 🚀 bara move, ⭐ long, 🟣 scalp.` : 'Intezar karein — chase na karein. Popup + alarm sirf 70%+ quality signal par (🚀 trend ke saath bara move / ⭐ long pin bar).'; }
     const lean = ms.trend > 0 ? 'upar ki taraf jhukaav' : 'neeche ki taraf jhukaav', box = (t, b, p, w) => `<div class="${w ? 'wide' : 'hb-sm'}"><small>${t}</small><b>${b}</b>${p ? `<p>${p}</p>` : ''}</div>`;
-    $('hmGrid').innerHTML = box('Abhi qeemat', isNum(px) ? fx(px, dp) : '…', `${o ? 'PMEX qeemat' : '<span class="warn">Binance qeemat — PMEX calibrate karein</span>'} · 15 min: ${ms.d15 >= 0 ? '+' : ''}${fx(ms.d15, dp)}`)
+    const batt = (() => { try { return window.MGAndroid && window.MGAndroid.batteryOk && !window.MGAndroid.batteryOk(); } catch { return false; } })();
+    const bw = batt ? `<div class="lvv bad"><b>⚠️ Background band ho sakta hai</b> — Android battery bachane ke liye app rok deta hai, is liye alerts miss hote hain. <button class="btn gold" id="battFix">Background ON karein</button><br><small>Motorola: Settings → Apps → Metal Guardian → Battery → <b>Unrestricted</b>.</small></div>` : '';
+    $('hmGrid').innerHTML = bw + box('Abhi qeemat', isNum(px) ? fx(px, dp) : '…', `${o ? 'PMEX qeemat' : '<span class="warn">Binance qeemat — PMEX calibrate karein</span>'} · 15 min: ${ms.d15 >= 0 ? '+' : ''}${fx(ms.d15, dp)}`)
       + box('Agla 1 ghanta', `${fx(ms.exp1h.lo, dp)} – ${fx(ms.exp1h.hi, dp)}`, `aam range · ${lean} (pakka nahi)`)
       + box('👉 Abhi kya karein', '', todo, true)
       ;
   }
+  document.addEventListener('click', e => { if (e.target && e.target.id === 'battFix') { try { window.MGAndroid.askBattery(); } catch { } } });
   /* ---- collapsible panels + reader (tap ⤢ to read big) ---- */
   function setupPanels() {
     /* V16 compact dashboard: core cards on top, everything else in one closed "Aur detail" drawer */
-    (() => { const ov = $('v-overview'); if (!ov || $('moreGroup')) return; const core = new Set(['dashTabs', 'dashPick', 'qStrip', 'duoCard', 'homeCard', 'sigCol', 'qPanel', 'mkPanel', 'newsCard']);
-      const g = document.createElement('details'); g.id = 'moreGroup'; g.className = 'moregrp'; g.innerHTML = '<summary>📂 Aur detail — levels, plan, macro, news pulse, PMEX calibration ▾</summary>';
+    (() => { const ov = $('v-overview'); if (!ov || $('moreGroup')) return; const core = new Set(['dashPick', 'duoCard', 'tiles', 'homeCard', 'sigCol']); // V27 simple dashboard
+      const g = document.createElement('details'); g.id = 'moreGroup'; g.className = 'moregrp'; g.innerHTML = '<summary>📂 More — scanner, narrator, news, plan, macro, PMEX ▾</summary>';
       const rest = [...ov.children].filter(x => !core.has(x.id) && x.id !== 'moreGroup'); rest.forEach(x => g.appendChild(x));
-      const order = ['qStrip', 'duoCard', 'homeCard', 'sigCol', 'qPanel', 'mkPanel', 'newsCard']; order.forEach(id => { const el = $(id); if (el) ov.appendChild(el); }); ov.appendChild(g);
+      const order = ['duoCard', 'tiles', 'homeCard', 'sigCol']; order.forEach(id => { const el = $(id); if (el) ov.appendChild(el); }); ov.appendChild(g);
       const oc = $('outlook'); if (oc) oc.classList.add('v16hide'); })();
     const keep = new Set(['homeCard', 'sigCol', 'qPanel']); let n = 0; const closed = LS.get('closedP', ['mkPanel', 'dayPanel', 'qPanel']);
     document.querySelectorAll('#v-overview .panel, #v-ai .panel, #v-news .panel').forEach(p => {
@@ -3707,7 +3724,7 @@ RULES (strict):
   $('tbar').addEventListener('click', e => { if (e.target.closest('button,a,input,label')) return; const tr = st.myTrade; if (tr) openDetail(tr.sym, { kind: 'trade' }, `📋 Meri ${tr.side} ${nmOf(tr.sym)} trade — poori detail`); });
   $('tbSum').addEventListener('click', () => { const tr = st.myTrade; if (tr) openDetail(tr.sym, { kind: 'trade' }, `📋 Meri ${tr.side} ${nmOf(tr.sym)} trade — poori detail`); });
   $('homeCard').addEventListener('click', e => { if (e.target.closest('button,a')) return; openDetail(st.sym, null); });
-  $('sumBtn').addEventListener('click', e => { e.stopImmediatePropagation(); openReader(null, `<div class="detail ss">${shortSummaryHTML()}<p><button class="btn ghost" id="ssMore">📋 Poori detail dekhein</button></p></div>`, `📋 Gold — short summary`); }, true);
+  $('sumBtn').addEventListener('click', e => { e.stopImmediatePropagation(); return openTajzia(); openReader(null, `<div class="detail ss">${shortSummaryHTML()}<p><button class="btn ghost" id="ssMore">📋 Poori detail dekhein</button></p></div>`, `📋 Gold — short summary`); }, true);
   document.addEventListener('click', e => { if (e.target && e.target.id === 'ssMore') { const s = buildSummary(); openReader(null, `<div class="detail">${detailHTML(st.sym, st.myTrade && st.myTrade.sym === st.sym ? { kind: 'trade' } : null)}<hr><h3>${esc(s.title)}</h3>${s.html}</div>`, `📋 Gold — poori detail`); } });
   /* ---- app health: keep memory / storage small and refresh the page by itself when it gets heavy ---- */
   const BOOT = Date.now(); let lastTick = Date.now(), lagHits = 0, lastTouch = Date.now();
@@ -3766,7 +3783,7 @@ RULES (strict):
     H.push(`<button class="tile t-lv${lh.some(x => x[0] === 'bad' || x[0] === 'warn') ? ' alertz' : ''}" data-q="lv"><small>🧱 LEVELS · tap = sab + wajah</small>${lh.slice(0, 2).map(x => `<em class="lvh ${x[0]}">${esc(x[1])}</em>`).join('')}${lad ? `<div class="mlad">${lad.slice(0, 5).map(r => `<div class="${r.cls}${r.cls === 'now' || (r.cls === 'dz' && isNum(px) && px >= r.lo && px <= r.hi) ? ' here' : ''}"><span>${esc(r.short)}</span><span>${r.cls === 'dz' ? `${fx(r.lo, 0)}–${fx(r.hi, 0)}` : fx(r.p, dp)}</span></div>`).join('')}</div>` : '…'}</button>`);
     if (live.length) { const x = live[0], left = x.validUntil ? (x.validUntil - now) / 60e3 : 0, tot = x.validUntil ? (x.validUntil - x.t) / 60e3 : 1;
       H.push(`<button class="tile t-sig on" data-q="sig"><small>⚡ SIGNAL · ${fx((x.pWin || 0) * 100, 0)}% tested</small><b class="${x.side === 'BUY' ? 'good' : 'bad'}">${x.side} @ ${fx(x.entry, dp)}</b>${barHTML(left / tot, '#4fa3ff')}<span>🟢 VALID · ${Math.max(0, Math.round(left))} min baqi${live.length > 1 ? ` · +${live.length - 1}` : ''}</span></button>`); }
-    else H.push(`<button class="tile t-sig" data-q="sig"><small>⚡ SIGNAL</small><b>Koi VALID nahi</b><span>70%+ quality signal ka intezar</span></button>`);
+    else H.push(`<button class="tile t-sig" data-q="sig"><small>⚡ SIGNAL</small><b>Koi VALID nahi</b><span>50%+ tested signal ka intezar</span></button>`);
     const nl = newsLive(), ug = usdGoldLine();
     if (nl.length) { const x = nl[0]; H.push(`<button class="tile t-news live" data-evt="${x.e.t}"><small>📰 ${x.s[0] === 'live' ? '🔴 LIVE' : '⏳ ABHI AANE WALI'}</small><b>${esc(x.e.title.slice(0, 28))}</b><em class="lvh ${x.s[0] === 'live' ? 'bad' : 'warn'}">${esc(x.s[1])}</em>${ug ? `<span class="${ug[0]}">${ug[1]}</span>` : ''}</button>`); }
     else if (nx) { const mins = (nx.t - now) / 60e3; H.push(`<button class="tile t-news row" data-q="news">${ringSVG(1 - Math.min(mins, 240) / 240, mins < 60 ? Math.max(0, Math.round(mins)) + 'm' : Math.round(mins / 60) + 'h', mins < 30 ? '#ef6f82' : mins < 120 ? '#e9c27a' : '#4fa3ff')}<div><small>📰 AGLI NEWS</small><b>${pkt(nx.t)}</b><span>${esc(nx.title.slice(0, 30))}</span>${ug ? `<span class="${ug[0]}">${ug[1]}</span>` : ''}</div></button>`); }
@@ -3791,9 +3808,9 @@ RULES (strict):
     tPOC: ['Aaj ka volume markaz', 'Aaj abhi tak sab se zyada trade yahan — din ke andar magnet.'], RN: ['Round number', 'Gol number (jaise 3,800) — log yahan orders lagate hain, is liye yahan ruk-ruk kar chalti hai.']
   };
   function ladder(mk, px) {
-    const lv = (mk.map ? mk.map.levels : []).filter(l => isNum(l.p)).map(l => ({ ...l })), dp = dpOf(st.sym), a1 = mk.ms.atr1h || 12, rows = [];
+    const lv = keyLevels(mk, px), dp = dpOf(st.sym), a1 = mk.ms.atr1h || 12, rows = []; // V27: only the 6 levels that matter
     lv.forEach(l => { l.short = l.k === 'RN' ? 'Round' : l.k; l.dist = l.p - px; });
-    const near = lv.filter(l => Math.abs(l.dist) < 4 * a1).sort((a, b) => b.p - a.p);
+    const near = lv.slice().sort((a, b) => b.p - a.p);
     // danger zones: level clusters (2+ within $4), POH/POL ±$3 (sweep zone), 24h extreme within 0.3×ATR1h
     const dz = [];
     for (let i = 0; i < near.length - 1; i++) { const a = near[i], b = near[i + 1]; if (a.p - b.p <= 4 && !(a.k === 'RN' && b.k === 'RN')) dz.push({ hi: a.p, lo: b.p, why: `${a.short} aur ${b.short} sirf $${fx(a.p - b.p, 1)} door — level ka jhurmat: price yahan phansti hai, dono taraf jhatke. Candle band hone tak entry nahi.` }); }
@@ -3812,7 +3829,7 @@ RULES (strict):
     const sym = st.sym, mk = st.mk[sym], dp = dpOf(sym), px = (curPrice(sym) || {}).price; if (!mk || !isNum(px)) return toast('Levels abhi ban rahe hain…');
     const rows = ladder(mk, px).all;
     const lh = levelHeadlines(mk, px), a1 = mk.ms.atr1h || 12, sv = mkStrength(mk);
-    const html = `<div class="lvheads">${lh.map(x => `<div class="lvh big ${x[0]}"><b>${esc(x[1])}</b><small>${esc(x[2] || '')}</small></div>`).join('')}</div><p class="muted">🔴 Resistance (upar) · 🟢 Support (neeche) · ⚠️ Danger zone = yahan entry nahi · har line par tap karein → wajah</p><div class="ladder">${rows.map((r, i) => `<details class="lr ${r.cls}${r.cls !== 'now' && r.cls !== 'dz' && Math.abs(r.p - px) <= 0.3 * a1 ? ' near' : r.cls === 'dz' && px >= r.lo && px <= r.hi ? ' near' : ''}"><summary><span>${r.cls === 'dz' ? '⚠️' : r.cls === 'now' ? '➤' : r.cls === 'res' ? '🔴' : '🟢'} ${esc(r.cls === 'dz' ? 'Danger zone' : r.n)}</span><b>${r.cls === 'dz' ? `${fx(r.lo, dp)}–${fx(r.hi, dp)}` : fx(r.p, dp)}</b>${r.cls !== 'now' && r.cls !== 'dz' ? `<small>${r.p > px ? '+' : ''}${fx(r.p - px, 1)}</small>` : ''}</summary>${r.cls === 'dz' ? `<p>${esc(r.why)}</p>` : r.cls === 'now' ? `<p>Abhi ki qeemat. Upar ki laal lines rukawat, neeche ki hari lines sahara.</p>` : `<p><b>${esc((LV_WHY[r.k] || [r.n])[0])}</b> — ${esc((LV_WHY[r.k] || ['', 'Level'])[1])}</p><p>📍 <b>Market abhi:</b> price is level se ${r.p > px ? 'neeche' : 'upar'} $${fx(Math.abs(r.p - px), 1)} (${pips(Math.abs(r.p - px))} pips) · rujhaan ${mk.ms.trend > 0 ? 'UPAR' : 'NEECHE'} · taqat ${sv > 0 ? '+' : ''}${sv}.</p><p>⚠️ <b>Yahan trade kab khatarnak:</b> ${Math.abs(r.p - px) <= 0.3 * a1 ? 'price bilkul qareeb hai — level par pehle jhatka/sweep aata hai, candle band hone se pehle entry jua hai. ' : ''}${r.p > px ? 'Resistance ke bilkul neeche BUY lena — upar jagah kam, risk zyada.' : 'Support ke bilkul upar SELL lena — neeche jagah kam, risk zyada.'} ${['POH', 'POL'].includes(r.k) ? 'Is ke ±$3 sweep zone hai (test mein yahan entry ghaate mein).' : ''}</p><p class="muted">Pichle 24 ghante mein price is ke ±$1 tak ${touches(r.p)} dafa (15-min candles) aayi. ${r.p > px ? `Agar upar band ho kar tike → agla level upar. Agar yahan se rejection candle → SELL ka imkaan (sirf tested signal par entry).` : `Agar neeche band ho kar tike → agla level neeche. Agar yahan se rejection candle → BUY ka imkaan (sirf tested signal par entry).`}</p>`}</details>`).join('')}</div>`;
+    const html = `<div class="lvheads">${lh.map(x => `<div class="lvh big ${x[0]}"><b>${esc(x[1])}</b><small>${esc(x[2] || '')}</small></div>`).join('')}</div><p class="muted">🔴 Resistance (upar) · 🟢 Support (neeche) · ⚠️ Danger zone = yahan entry nahi · har line par tap karein → wajah</p><div class="ladder">${rows.map((r, i) => `<details class="lr ${r.cls}${r.cls !== 'now' && r.cls !== 'dz' && Math.abs(r.p - px) <= 0.3 * a1 ? ' near' : r.cls === 'dz' && px >= r.lo && px <= r.hi ? ' near' : ''}"><summary><span>${r.cls === 'dz' ? '⚠️' : r.cls === 'now' ? '➤' : r.cls === 'res' ? '🔴' : '🟢'} ${esc(r.cls === 'dz' ? 'Danger zone' : r.n)}</span><b>${r.cls === 'dz' ? `${fx(r.lo, dp)}–${fx(r.hi, dp)}` : fx(r.p, dp)}</b>${r.cls !== 'now' && r.cls !== 'dz' ? `<small>${r.p > px ? '+' : ''}${fx(r.p - px, 1)}</small>` : ''}</summary>${r.cls === 'dz' ? `<p>${esc(r.why)}</p>` : r.cls === 'now' ? `<p>Abhi ki qeemat. Upar ki laal lines rukawat, neeche ki hari lines sahara.</p>` : lvVerdict(r, px, mk)}</details>`).join('')}</div>`;
     openReader(null, `<div class="detail">${html}</div>`, '🧱 Saare levels — support, resistance, danger zones');
   }
   $('qStrip').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q;
@@ -3945,7 +3962,9 @@ RULES (strict):
     if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(title, { body, icon: 'icon-192.png', tag: tag || 'mk-' + sym, requireInteraction: true, renotify: true }); } catch { } }
     if (st.voice && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(title));
   }
-  function marketSoft(sym, title, body, tag, lvl) { if (!st.leader) return; mkLog(sym, 'MARKET', 0, 2, `${title} — ${body}`); inboxAdd(lvl || 'soft', sym, title, body); toast(`<b>${esc(title)}</b><br>${esc(body)}`); if (st.sound) tone(0, 2); if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(title, { body, icon: 'icon-192.png', tag: tag || 'mks-' + sym, data: { level: lvl || 'soft' } }); } catch { } } }
+  const QUIET_RE = /🕯️|halaat badle|15 min mein (BAND|SHURU)|Volume burst|order-flow/i; // V27: log only — kept in Alerts, no toast/notification
+  function marketSoft(sym, title, body, tag, lvl) { if (!st.leader) return; if (QUIET_RE.test(title)) return mkLog(sym, 'MARKET', 0, 1, `${title} — ${body}`);
+    if (/calibration hat gayi/.test(title)) { const k = 'calW' + new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10); if (LS.get(k, 0)) return mkLog(sym, 'MARKET', 0, 1, `${title} — ${body}`); LS.set(k, 1); } mkLog(sym, 'MARKET', 0, 2, `${title} — ${body}`); inboxAdd(lvl || 'soft', sym, title, body); toast(`<b>${esc(title)}</b><br>${esc(body)}`); if (st.sound) tone(0, 2); if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(title, { body, icon: 'icon-192.png', tag: tag || 'mks-' + sym, data: { level: lvl || 'soft' } }); } catch { } } }
   const zTxt = (c, dp) => c ? `${fx(c.lo, dp)}${c.hi - c.lo > 0.01 ? '–' + fx(c.hi, dp) : ''} (${c.names.join('/')})` : '—';
   function planLines(sym, sc, ms) { // short broker-style plan text
     if (!sc) return []; const dp = dpOf(sym), out = [];
@@ -4416,9 +4435,123 @@ RULES (strict):
     let crux = 'Abhi koi bara session live nahi — market patla, moves chhote aur jhooti breakout zyada.';
     if (L && L.s) { const s = L.s; crux = `${SN[liveK]} session mein gold ${s.ch >= 0 ? 'upar' : 'neeche'} ${fx(Math.abs(s.ch), 1)} dollar (${pips(Math.abs(s.ch))} pips) chal chuka hai. Price session range ke ${s.pos > 0.65 ? 'upar wale hisse mein — khareedar haavi' : s.pos < 0.35 ? 'neeche wale hisse mein — bechne wale haavi' : 'beech mein — dono barabar'}. ${isNum(sv) ? `Market ki taqat ${sv > 0 ? '+' : ''}${sv}. ` : ''}${L.cond.map(c => c[1].replace(/^[^A-Z]+/, '')).join(', ')}.`; }
     const K = [['Asian High', D_.asia && D_.asia.s && D_.asia.s.h], ['Asian Low', D_.asia && D_.asia.s && D_.asia.s.l], ['London High', D_.ldn && D_.ldn.s && D_.ldn.s.h], ['London Low', D_.ldn && D_.ldn.s && D_.ldn.s.l], ['NY High', D_.ny && D_.ny.s && D_.ny.s.h], ['NY Low', D_.ny && D_.ny.s && D_.ny.s.l]].filter(x => isNum(x[1]));
-    const html = `<div class="scrux"><small>ABHI SESSION MEIN KYA HO RAHA HAI</small><p>${esc(crux)}</p></div>${['asia', 'ldn', 'ny'].map(card).join('')}<h3>📍 Session levels</h3><div class="slv">${K.map(x => `<div class="${x[1] > px ? 'res' : 'sup'}"><span>${x[0]}</span><b>${fx(x[1], dp)}</b><small>${x[1] > px ? '+' : ''}${fx(x[1] - px, 1)}</small></div>`).join('')}</div><p class="muted">Pips: gold mein 1 pip = $0.10. Session ke waqt PKT mein (Asian 5 am–2 pm, London 1 pm–10 pm, NY 6 pm–3 am, sardi).</p>`;
+    const W_ = sessWindows(Date.now()), nk = ['asia', 'ldn', 'ny'].filter(k => W_[k] && !W_[k].live).sort((a, b) => (W_[a].minsToOpen || 1e9) - (W_[b].minsToOpen || 1e9))[0];
+    const html = `${liveK ? `<h3>🧭 Is session mein gold — upar ya neeche?</h3>${sessLeanHTML(liveK)}` : ''}${nk ? `<h3>⏭ Agla session ${SN[nk]}</h3>${sessLeanHTML(nk)}` : ''}<div class="scrux"><small>ABHI SESSION MEIN KYA HO RAHA HAI</small><p>${esc(crux)}</p></div>${['asia', 'ldn', 'ny'].map(card).join('')}<h3>📍 Session levels</h3><div class="slv">${K.map(x => `<div class="${x[1] > px ? 'res' : 'sup'}"><span>${x[0]}</span><b>${fx(x[1], dp)}</b><small>${x[1] > px ? '+' : ''}${fx(x[1] - px, 1)}</small></div>`).join('')}</div><p class="muted">Pips: gold mein 1 pip = $0.10. Session ke waqt PKT mein (Asian 5 am–2 pm, London 1 pm–10 pm, NY 6 pm–3 am, sardi).</p>`;
     openReader(null, `<div class="detail">${html}</div>`, '🕐 Trading sessions — live');
   }
+  /* ===================== V27: ANALYSE · key levels · level verdict · session lean · real summary ===================== */
+  const LV_RANK = { POH: 10, POL: 10, POC: 9, RN: 8, VAH: 7, VAL: 7, P: 6, R1: 6, S1: 6, tPOC: 5, R2: 4, S2: 4 };
+  /* only the levels that matter for a trade: nearest 3 above + 3 below, weak ones (R3/R4/S3/S4) dropped,
+     levels closer than $2 merged (the more important one stays) */
+  function keyLevels(mk, px) {
+    const all = (mk && mk.map ? mk.map.levels : []).filter(l => isNum(l.p) && LV_RANK[l.k]).map(l => ({ ...l, rank: LV_RANK[l.k] })).sort((a, b) => b.rank - a.rank), kept = [];
+    for (const l of all) { const c = kept.find(x => Math.abs(x.p - l.p) < 2); if (c) { c.also = (c.also || []).concat(l.k); continue; } kept.push(l); }
+    const up = kept.filter(l => l.p > px).sort((a, b) => a.p - b.p).slice(0, 3), dn = kept.filter(l => l.p <= px).sort((a, b) => b.p - a.p).slice(0, 3);
+    return up.concat(dn);
+  }
+  /* how price behaved at a level in the last 2 days (15m candles): touched → held (came back) or broke (closed through) */
+  function lvRecord(p) {
+    const B = sbars('15m').slice(-192); let held = 0, broke = 0, last = -99;
+    for (let i = 1; i < B.length - 1; i++) { const b = B[i]; if (!(b.l <= p + 1 && b.h >= p - 1) || i - last < 4) continue; last = i;
+      const side = Math.sign(B[i - 1].c - p) || 1, nx = B.slice(i, i + 4); if (!nx.length) continue;
+      if (nx.some(x => (x.c - p) * side < -1.5)) broke++; else held++; }
+    return { held, broke, n: held + broke };
+  }
+  /* what to do at one level: role (BUY/SELL), with/against trend, entry now or wait, a ready plan, invalidation */
+  function lvVerdict(l, px, mk) {
+    const ms = mk.ms, a = ms.atr1h || 12, dp = dpOf(st.sym), res = l.p > px, side = res ? 'SELL' : 'BUY', d = res ? -1 : 1, dist = Math.abs(l.p - px), withT = ms.trend === d, rec = lvRecord(l.p), nb = newsBlock();
+    const near = dist <= Math.max(2.5, 0.3 * a), why = (LV_WHY[l.k] || [l.n || l.k, ''])[0];
+    const e = l.p - d * 1, sl = l.p + (res ? 1 : -1) * Math.max(4, 0.35 * a), tp1 = e + d * 10, tp2 = e + d * 15;
+    let verdict, cls;
+    if (nb) { verdict = `⛔ ABHI NAHI — news window (${nb})`; cls = 'bad'; }
+    else if (!near) { verdict = `⏳ ABHI NAHI — price $${fx(dist, 1)} door hai. Yahan aaye to dobara dekhein.`; cls = ''; }
+    else if (withT) { verdict = `✅ ${side} ki jagah — trend ke SAATH. 5-min/15-min candle yahan se ${res ? 'neeche' : 'upar'} mud kar band ho tab entry.`; cls = 'good'; }
+    else { verdict = `⚠️ ${side} trend ke KHILAF — kamzor. Behtar: yahan ${res ? 'upar' : 'neeche'} toot kar 15-min candle band ho to ${res ? 'BUY' : 'SELL'} (breakout) ka intezar.`; cls = 'warn'; }
+    const recTxt = rec.n ? `Pichle 2 din: ${rec.n} dafa chhua — ${rec.held} dafa ruka/mura, ${rec.broke} dafa toota${rec.held > rec.broke ? ' (mazboot level)' : rec.broke > rec.held ? ' (kamzor — toot-ta raha)' : ''}.` : 'Pichle 2 din price yahan nahi aayi.';
+    return `<div class="lvv ${cls}"><b>${verdict}</b></div>
+      <p>🧱 <b>${esc(l.k)}${l.also ? ' + ' + esc(l.also.join(', ')) : ''}</b> — ${esc(why)}. Ye ${res ? '<b class="bad">RESISTANCE (upar)</b> — SELL ke liye' : '<b class="good">SUPPORT (neeche)</b> — BUY ke liye'} best hai.</p>
+      <p>📍 Price is se $${fx(dist, 1)} ${res ? 'neeche' : 'upar'} · rujhaan ${ms.trend > 0 ? 'UPAR' : 'NEECHE'} (${withT ? 'is level ke saath' : 'is level ke khilaf'}).</p>
+      <p>📋 <b>Plan agar mude:</b> ${side} ${fx(e, dp)} · SL ${fx(sl, dp)} (−$${fx(Math.abs(e - sl), 1)}) · TP1 ${fx(tp1, dp)} (+$10) · TP2 ${fx(tp2, dp)} (+$15). <b>Ghalat kab:</b> 15-min candle ${fx(l.p + (res ? 1 : -1) * 2, dp)} ke ${res ? 'upar' : 'neeche'} band ho.</p>
+      <p class="muted">📊 ${recTxt} Ye level ka plan hai — tested signal nahi; faisla aap ka.</p>`;
+  }
+  /* session lean: trend 1h/4h + dollar + news + how this session moved on past days. Honest: a lean, not a forecast */
+  function ema(arr, n) { const k = 2 / (n + 1); let e = arr[0]; for (const v of arr) e = v * k + e * (1 - k); return e; }
+  function sessRecord(key) {
+    const W = sessWindows(Date.now())[key]; if (!W) return null; const B = sbars('1h'), out = [];
+    for (let k = 1; k <= 25 && out.length < 15; k++) { const s = W.start - k * 864e5, e = W.end - k * 864e5, x = B.filter(b => b.t >= s && b.t < e); if (x.length < 3) continue;
+      out.push({ ch: x[x.length - 1].c - x[0].o, r: Math.max(...x.map(b => b.h)) - Math.min(...x.map(b => b.l)) }); }
+    if (!out.length) return null; const up = out.filter(x => x.ch > 0).length;
+    return { n: out.length, up, upPct: up / out.length, avgR: out.reduce((a, x) => a + x.r, 0) / out.length, avgCh: out.reduce((a, x) => a + x.ch, 0) / out.length };
+  }
+  function sessLean(key) {
+    const mk = st.mk[st.sym]; if (!mk) return null; const ms = mk.ms, why = []; let sc = 0;
+    sc += ms.trend; why.push(`1h rujhaan ${ms.trend > 0 ? 'UPAR (+)' : 'NEECHE (−)'}`);
+    const c4 = sbars('4h').map(b => b.c); if (c4.length > 60) { const t4 = ema(c4.slice(-120), 20) > ema(c4.slice(-120), 50) ? 1 : -1; sc += t4; why.push(`4h rujhaan ${t4 > 0 ? 'UPAR (+)' : 'NEECHE (−)'}`); }
+    const dx = st.macro && st.macro.dxy ? st.macro.dxy.ch4Pct : null; if (isNum(dx) && Math.abs(dx) >= 0.08) { sc += dx > 0 ? -1 : 1; why.push(`Dollar 4h ${dx > 0 ? '+' : ''}${fx(dx, 2)}% → gold ke ${dx > 0 ? 'khilaf (−)' : 'haq mein (+)'}`); }
+    try { const ns = N.summarize(); if (ns && ns.confidence > 0.15 && Math.abs(ns.bias) > 0.15) { sc += Math.sign(ns.bias); why.push(`Khabrein gold ke ${ns.bias > 0 ? 'haq mein (+)' : 'khilaf (−)'}`); } } catch { }
+    const rec = sessRecord(key); if (rec && rec.n >= 6) { const b = rec.upPct >= 0.62 ? 0.5 : rec.upPct <= 0.38 ? -0.5 : 0; sc += b; why.push(`Pichle ${rec.n} din ye session ${rec.up} dafa upar band (${fx(rec.upPct * 100, 0)}%)`); }
+    const lean = sc >= 1.5 ? ['▲ UPAR ka jhukao', 'good'] : sc <= -1.5 ? ['▼ NEECHE ka jhukao', 'bad'] : ['↔ Saaf nahi — range ka imkaan', ''];
+    return { lean, sc, why, rec };
+  }
+  function sessLeanHTML(key) {
+    const L = sessLean(key); if (!L) return ''; const r = L.rec;
+    return `<div class="lvv ${L.lean[1]}"><b>${SN[key]}: ${L.lean[0]}</b></div><ul class="reasons">${L.why.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${r ? `<p>📏 Is session ki aam range ~$${fx(r.avgR, 0)} (pichle ${r.n} din).</p>` : ''}<p class="muted">Ye jhukao hai, pakki peshgoi nahi — iska alag test nahi hua. Trade sirf level/signal par.</p>`;
+  }
+  /* week: open, high/low so far, typical weekly range from the last 6 full weeks (4h bars) */
+  function weekInfo() {
+    const B = sbars('4h'); if (B.length < 60) return null; const wk = t => Math.floor(((t + 2 * 3600e3) / 864e5 + 3) / 7), g = new Map();
+    for (const b of B) { const k = wk(b.t); if (!g.has(k)) g.set(k, []); g.get(k).push(b); }
+    const ks = [...g.keys()].sort((a, b) => a - b), cur = g.get(ks[ks.length - 1]), full = ks.slice(-7, -1).map(k => g.get(k)).filter(x => x.length >= 20);
+    const rng = x => Math.max(...x.map(b => b.h)) - Math.min(...x.map(b => b.l)), avg = full.length ? full.reduce((a, x) => a + rng(x), 0) / full.length : null;
+    const o = cur[0].o, h = Math.max(...cur.map(b => b.h)), l = Math.min(...cur.map(b => b.l));
+    return { o, h, l, avg, n: full.length, done: avg ? (h - l) / avg : null, lo: avg ? h - avg : null, hi: avg ? l + avg : null };
+  }
+  function chg(hours) { const B = sbars('1h'), px = (curPrice(st.sym) || {}).price; if (!B.length || !isNum(px)) return null; const t = Date.now() - hours * 3600e3, b = B.find(x => x.t >= t); return b ? px - b.o : null; }
+  /* the Analyse window (short) and the Summary (full): what is happening, why, what next */
+  function tajziaHTML(full) {
+    const sym = st.sym, mk = st.mk[sym], dp = dpOf(sym), px = (curPrice(sym) || {}).price, now = Date.now(); if (!mk || !isNum(px)) return '<p>Market data load ho raha hai…</p>';
+    const ms = mk.ms, KL = keyLevels(mk, px), up = KL.filter(l => l.p > px).sort((a, b) => a.p - b.p)[0], dn = KL.filter(l => l.p <= px).sort((a, b) => b.p - a.p)[0], H = [];
+    const sig = st.sigs.find(x => !x.weak && !x.rejected && !x.off && sigStatus(x)[1] === 'act'), tr = st.myTrade, nb = newsBlock(), nx = st.news && st.news.next;
+    H.push(`<div class="ss-price"><b>${fx(px, dp)}</b><span>${st.offNow ? 'PMEX' : 'Binance'} · ${pkt(now)} PKT · ${esc(REG[ms.regime][0])}</span></div>`);
+    // 1) where is price
+    const dU = up ? up.p - px : null, dD = dn ? px - dn.p : null, at = dU !== null && dU <= 3 ? ['res', up] : dD !== null && dD <= 3 ? ['sup', dn] : null;
+    H.push(`<h3>📍 Price kahan hai</h3><p>${at ? (at[0] === 'res' ? `<b class="bad">RESISTANCE par</b> — ${esc(at[1].k)} ${fx(at[1].p, dp)} sirf $${fx(dU, 1)} upar.` : `<b class="good">SUPPORT par</b> — ${esc(at[1].k)} ${fx(at[1].p, dp)} sirf $${fx(dD, 1)} neeche.`) : 'Do levels ke beech — koi level qareeb nahi.'} Upar resistance <b class="bad">${up ? `${fx(up.p, dp)} (${esc(up.k)})` : '—'}</b>${isNum(dU) ? ` +$${fx(dU, 1)}` : ''} · neeche support <b class="good">${dn ? `${fx(dn.p, dp)} (${esc(dn.k)})` : '—'}</b>${isNum(dD) ? ` −$${fx(dD, 1)}` : ''}.</p>`);
+    // 2) what is the market doing
+    H.push(`<h3>📡 Market kya kar rahi hai</h3><p>${esc(REG[ms.regime][2] || REG[ms.regime][0])}. 15 min ${ms.d15 >= 0 ? '+' : ''}${fx(ms.d15, 1)} · 1 ghanta ${ms.d60 >= 0 ? '+' : ''}${fx(ms.d60, 1)} · rujhaan (1h) <b class="${ms.trend > 0 ? 'good' : 'bad'}">${ms.trend > 0 ? 'UPAR' : 'NEECHE'}</b> · taqat ${mkStrength(mk)}.</p>`);
+    // 3) what to do now
+    let todo;
+    if (tr) todo = `Aap ki <b>${tr.side}</b> trade chal rahi hai — trade card dekhein; nayi trade na kholein.`;
+    else if (nb) todo = `<b class="bad">⛔ Abhi entry nahi</b> — news window: ${esc(nb)}.`;
+    else if (sig) todo = `<b class="${sig.side === 'BUY' ? 'good' : 'bad'}">${esc(sig.kindTxt || '')} ${sig.side} VALID</b> — entry ${fx(sig.entry, dp)} · SL ${fx(sig.stop, dp)} · TP1 ${fx(sig.t1, dp)} (tested ~${fx((sig.pWin || 0) * 100, 0)}%).`;
+    else if (at && ((at[0] === 'res' && ms.trend < 0) || (at[0] === 'sup' && ms.trend > 0))) { const s = at[0] === 'res' ? 'SELL' : 'BUY', d = s === 'BUY' ? 1 : -1, e = at[1].p - d, sl = at[1].p - d * Math.max(4, 0.35 * ms.atr1h);
+      todo = `<b class="${d > 0 ? 'good' : 'bad'}">${s} ki jagah (trend ke saath)</b> — 5-min candle ${at[1].k} se ${d > 0 ? 'upar' : 'neeche'} mud kar band ho to: entry ~${fx(e, dp)} · SL ${fx(sl, dp)} · TP $10/$15. Bina rejection candle ke entry na lein.`; }
+    else if (at) todo = `<b class="warn">⚠️ Trend ke khilaf level</b> — yahan ulti trade kamzor. ${at[0] === 'res' ? `${fx(at[1].p, dp)} ke upar 15-min close ho to BUY` : `${fx(at[1].p, dp)} ke neeche 15-min close ho to SELL`} ka intezar.`;
+    else { const tgt = ms.trend > 0 ? dn : up; todo = `⏳ <b>Intezar</b> — beech mein entry ka faida kam. ${tgt ? `Trend ${ms.trend > 0 ? 'UPAR' : 'NEECHE'} hai: price ${fx(tgt.p, dp)} (${esc(tgt.k)}) tak aaye aur mude to <b>${ms.trend > 0 ? 'BUY' : 'SELL'}</b>.` : ''}`; }
+    H.push(`<h3>👉 Abhi kya karein</h3><p>${todo}</p>`);
+    // 4) consequences / scenarios
+    const sc = planLines(sym, mk.sc, ms).slice(0, full ? 4 : 2); if (sc.length) H.push(`<h3>🔀 Agar–to</h3><ul class="reasons">${sc.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`);
+    H.push(`<p>🕐 Agla 1 ghanta aam range <b>${fx(ms.exp1h.lo, dp)} – ${fx(ms.exp1h.hi, dp)}</b>${nx ? ` · 📰 agli bari news <b>${pkt(nx.t)} ${esc(nx.title)}</b>` : ''}</p>`);
+    if (!full) return H.join('');
+    // 5) WHY did it move
+    const c24 = chg(24), c5d = chg(120), why = [];
+    if (isNum(c24)) why.push(`24 ghante: ${c24 >= 0 ? '+' : '−'}$${fx(Math.abs(c24), 1)} · 5 din: ${isNum(c5d) ? `${c5d >= 0 ? '+' : '−'}$${fx(Math.abs(c5d), 1)}` : '—'}.`);
+    const dx = st.macro && st.macro.dxy; if (dx && isNum(dx.ch4Pct)) why.push(`💵 Dollar (DXY) 4 ghante ${dx.ch4Pct >= 0 ? '+' : ''}${fx(dx.ch4Pct, 2)}% — ${Math.abs(dx.ch4Pct) < 0.08 ? 'flat, asar kam' : dx.ch4Pct > 0 ? 'dollar mazboot = gold par dabao' : 'dollar kamzor = gold ko sahara'}.`);
+    try { const hl = (st.news && st.news.breaking ? st.news.breaking : []).filter(h => now - h.t < 18 * 3600e3 && Math.abs(h.s) >= 0.15).slice(0, 3);
+      for (const h of hl) why.push(`${h.s > 0 ? '🟢 gold ke haq mein' : '🔴 gold ke khilaf'}: "${h.title}" (${h.source}, ${pkt(h.t)})`); } catch { }
+    for (const x of levelHeadlines(mk, px).filter(x => /TOOT|BREAK|DOMINAT|ZONE/.test(x[1])).slice(0, 2)) why.push(`🧱 ${x[1]}`);
+    H.push(`<h3>❓ Gold ${isNum(c24) && c24 < 0 ? 'kyun gira' : 'kyun chadha'}</h3><ul class="reasons">${why.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`);
+    // 6) sessions
+    const W = sessWindows(now), liveK = ['ny', 'ldn', 'asia'].find(k => W[k] && W[k].live), nextK = ['asia', 'ldn', 'ny'].filter(k => W[k] && !W[k].live).sort((a, b) => (W[a].minsToOpen || 1e9) - (W[b].minsToOpen || 1e9))[0];
+    if (liveK) H.push(`<h3>🕐 Abhi ka session</h3>${sessLeanHTML(liveK)}`);
+    if (nextK) H.push(`<h3>⏭ Agla session (${pkt(now + (W[nextK].minsToOpen || 0) * 60e3)} PKT)</h3>${sessLeanHTML(nextK)}`);
+    // 7) week
+    const wi = weekInfo(); if (wi) H.push(`<h3>📅 Is hafta</h3><p>Hafte ka open ${fx(wi.o, dp)} → abhi ${fx(px, dp)} (<b class="${px >= wi.o ? 'good' : 'bad'}">${px >= wi.o ? '+' : '−'}$${fx(Math.abs(px - wi.o), 1)}</b>). Is hafte high ${fx(wi.h, dp)} · low ${fx(wi.l, dp)} (range $${fx(wi.h - wi.l, 0)}).</p>${wi.avg ? `<p>Pichle ${wi.n} hafton ki aam range ~$${fx(wi.avg, 0)}. ${wi.done >= 1 ? 'Is hafte ki aam range <b>poori ho chuki</b> — naye bare move ka imkaan kam, ulti harkat (pullback) zyada.' : `Abhi tak ${fx(wi.done * 100, 0)}% — baqi hafte ki mumkin had: <b>${fx(wi.lo, dp)} – ${fx(wi.hi, dp)}</b>.`}${new Date(now + 5 * 3600e3).getUTCDay() === 5 ? ' Aaj Friday — hafta band hone se pehle trade band karein.' : ''}</p>` : ''}`);
+    H.push(`<p class="muted">Jhukao aur ranges pichle data ke averages hain — pakki peshgoi nahi. Popup sirf tested signals (50%+) par.</p>`);
+    return H.join('');
+  }
+  function openAnalyse() { openReader(null, `<div class="detail ss tajzia">${tajziaHTML(false)}<p><button class="btn ghost" id="tzFull">📋 Poora tajzia (kyun · session · hafta)</button></p></div>`, '🎯 Abhi ka jaiza');
+    setTimeout(() => { const b = $('tzFull'); if (b) b.onclick = openTajzia; }, 0); }
+  function openTajzia() { openReader(null, `<div class="detail ss tajzia">${tajziaHTML(true)}</div>`, '📋 Summary — kya ho raha hai, kyun, aage kya'); }
   /* ---------- permanent history: IndexedDB (all signals + opportunities) ---------- */
   const HDB = { db: null, cache: [], ready: null };
   HDB.ready = new Promise(res => { try { const rq = indexedDB.open('mg5db', 1); rq.onupgradeneeded = () => { const d = rq.result; if (!d.objectStoreNames.contains('hist')) d.createObjectStore('hist', { keyPath: 'id' }); };
@@ -4438,9 +4571,11 @@ RULES (strict):
     const steps = B.map(b => [b.t, b.h, b.l]); if (isNum(px)) steps.push([now, px, px]);
     for (const [t, h, l] of steps) { if (t < (r.lastT || 0)) continue;
       const fav = d > 0 ? h : l, adv = d > 0 ? l : h;
+      if (r.hit.fill && t < Math.floor(r.hit.fill / 60e3) * 60e3) continue; // V27: candles before the fill never count
       if (!r.hit.fill) { const inZone = r.zoneLo != null ? (l <= r.zoneHi && h >= r.zoneLo) : r.limit ? (adv - r.entry) * d <= 0.3 : true; if (inZone) { r.hit.fill = t; ch = true; } else if (t > r.validUntil) { r.final = 'EXPIRED'; r.status = 'EXPIRED'; r.endT = t; r.pnl = 0; return true; } else continue; }
-      if ((adv - sl) * d <= 0) { r.hit.sl = t; r.final = r.hit.t1 ? (r.hit.t2 ? 'TARGET 2 HIT' : 'TARGET 1 HIT') : 'STOP LOSS HIT'; r.status = r.final; r.pnl = r.hit.t2 ? (r.t2 - r.entry) * d : r.hit.t1 ? (r.t1 - r.entry) * d * 0.5 : (r.sl - r.entry) * d; r.endT = t; return true; }
-      if (!r.hit.t1 && (fav - r.t1) * d >= 0) { r.hit.t1 = t; sl = r.entry; r.status = 'TARGET 1 HIT'; ch = true; }
+      if ((adv - sl) * d <= 0) { r.hit.sl = t; r.final = r.hit.t1 ? (r.hit.t2 ? 'TP2 + BE' : 'TP1 + BE') : 'STOP LOSS HIT'; r.status = r.final; r.pnl = r.hit.t2 ? (r.t2 - r.entry) * d : r.hit.t1 ? (r.t1 - r.entry) * d * 0.5 : (r.sl - r.entry) * d; r.endT = t; return true; }
+      const fillBar = r.limit && t < Math.floor(r.hit.fill / 60e3) * 60e3 + 60e3; // V22 rule: LIMIT → TP not in the fill minute
+      if (!fillBar && !r.hit.t1 && (fav - r.t1) * d >= 0) { r.hit.t1 = t; sl = r.entry; r.status = 'TARGET 1 HIT'; ch = true; }
       if (r.hit.t1 && !r.hit.t2 && (fav - r.t2) * d >= 0) { r.hit.t2 = t; r.status = 'TARGET 2 HIT'; ch = true; }
       if (r.hit.t2 && !isNum(r.t3)) { r.final = 'TARGET 2 HIT'; r.status = r.final; r.pnl = (r.t2 - r.entry) * d; r.endT = t; return true; }
       if (r.hit.t2 && !r.hit.t3 && (fav - r.t3) * d >= 0) { r.hit.t3 = t; r.status = 'TARGET 3 HIT'; r.final = 'TARGET 3 HIT'; r.pnl = (r.t3 - r.entry) * d; r.endT = t; return true; }
@@ -4453,7 +4588,7 @@ RULES (strict):
   }
   function hEvalAll() { if (!st.leader) return; let n = 0; for (const r of HDB.cache) { if (r.final) continue; if (Date.now() - r.t > 3 * 864e5) { if (!r.final) { r.final = r.hit.fill ? r.status : 'EXPIRED'; r.status = r.final; hPut(r); } continue; } if (hEval(r)) { hPut(r); n++; } } if (n) { renderOpp(); } }
   function hCancel(id, why) { const r = HDB.cache.find(x => x.id === id); if (!r || r.final) return; r.final = 'CANCELLED'; r.status = 'CANCELLED'; r.why = why; r.endT = Date.now(); hPut(r); }
-  const STC = { ACTIVE: 'act', VALIDATED: 'val', 'TARGET 1 HIT': 'win', 'TARGET 2 HIT': 'win', 'TARGET 3 HIT': 'win', 'STOP LOSS HIT': 'loss', EXPIRED: 'exp', CANCELLED: 'exp', INFO: 'exp' };
+  const STC = { ACTIVE: 'act', VALIDATED: 'val', 'TP1 + BE': 'win', 'TP2 + BE': 'win', 'TARGET 1 HIT': 'win', 'TARGET 2 HIT': 'win', 'TARGET 3 HIT': 'win', 'STOP LOSS HIT': 'loss', EXPIRED: 'exp', CANCELLED: 'exp', INFO: 'exp' };
   function hRow(r) { const dp = dpOf(st.sym), d = r.side === 'BUY' ? 1 : -1, px = (curPrice(st.sym) || {}).price, cur = !r.final && r.hit.fill && isNum(px) ? (px - r.entry) * d : null, pl = r.final ? r.pnl : cur;
     return `<div class="hrow h-${STC[r.status] || 'exp'}" data-hid="${esc(r.id)}"><div class="hr1"><b class="sd ${r.side === 'BUY' ? 'buy' : 'sell'}">${r.side === 'BUY' ? '▲ BUY' : '▼ SELL'}</b><span>${esc(r.type)} · ${r.tf}</span><i class="hst">${esc(r.status)}${r.weak ? ' · ℹ️ sirf maloomat' : ''}</i></div>
       <div class="hr2"><small>${new Date(r.t + 5 * 3600e3).toISOString().slice(0, 10)} ${pkt(r.t)}</small><span>Entry <b>${r.zoneLo != null ? `${fx(r.zoneLo, dp)}–${fx(r.zoneHi, dp)}` : fx(r.entry, dp)}</b> · SL <b class="bad">${fx(r.sl, dp)}</b> · T1 ${fx(r.t1, dp)} · T2 ${fx(r.t2, dp)}${isNum(r.t3) ? ` · T3 ${fx(r.t3, dp)}` : ''}</span>
@@ -4523,7 +4658,8 @@ RULES (strict):
     const shown = out.filter(o => !o.counter);
     const cool = HDB.cache.filter(r => r.src === 'opp' && r.final === 'STOP LOSS HIT' && now - (r.endT || 0) < 60 * 60e3).map(r => r.type + r.side);
     for (let k = out.length - 1; k >= 0; k--) if (!out[k].key.startsWith('SIG:') && cool.includes(out[k].label + out[k].side)) { out[k].cool = true; out.splice(k, 1); }
-    for (const o of out) { const id = 'O:' + o.key; if (o.key.startsWith('SIG:') || seen.has(id)) continue; fresh++; hPut({ id, src: 'opp', kind: 'opp', type: o.label, side: o.side, t: now, entry: o.entry, zoneLo: o.zoneLo ?? null, zoneHi: o.zoneHi ?? null, sl: o.sl, t1: o.t1, t2: o.t2, t3: null, tf: o.tf, limit: false, validUntil: o.validUntil, holdUntil: o.validUntil + ({ M5: 2, M15: 4, H1: 12 }[o.tf] || 4) * 3600e3, acc: o.test.acc, weak: !!o.counter, reason: o.counter ? [o.test && o.test.acc != null && o.test.acc < 0.55 ? '⚠️ Test mein kamzor — dashboard par nahi dikhaya' : '⚠️ H1/H4 trend ke KHILAF — dashboard par nahi dikhaya', ...o.reason] : o.reason, session: sess, cond: o.cond + ' · ' + o.mtf, confirm: o.confirm, status: 'ACTIVE', hit: {}, pnl: 0 }); }
+    const dupOpp = o => HDB.cache.some(r => r.src === 'opp' && r.side === o.side && (r.type === o.label || r.type.split(' ·')[0] === o.label.split(' ·')[0]) && now - r.t < 90 * 60e3 && (!r.final || Math.abs(r.entry - o.entry) <= 6)); // V27: one move = one record
+    for (const o of out) { const id = 'O:' + o.key; if (o.key.startsWith('SIG:') || seen.has(id) || dupOpp(o)) continue; fresh++; hPut({ id, src: 'opp', kind: 'opp', type: o.label, side: o.side, t: now, entry: o.entry, zoneLo: o.zoneLo ?? null, zoneHi: o.zoneHi ?? null, sl: o.sl, t1: o.t1, t2: o.t2, t3: null, tf: o.tf, limit: false, validUntil: o.validUntil, holdUntil: o.validUntil + ({ M5: 2, M15: 4, H1: 12 }[o.tf] || 4) * 3600e3, acc: o.test.acc, weak: !!o.counter, reason: o.counter ? [o.test && o.test.acc != null && o.test.acc < 0.55 ? '⚠️ Test mein kamzor — dashboard par nahi dikhaya' : '⚠️ H1/H4 trend ke KHILAF — dashboard par nahi dikhaya', ...o.reason] : o.reason, session: sess, cond: o.cond + ' · ' + o.mtf, confirm: o.confirm, status: 'ACTIVE', hit: {}, pnl: 0 }); }
     if (fresh) st.oppNewT = now;
     st.oppHidden = out.length - shown.length; st.opps = shown.sort((a, b) => (b.confirm === 'CONFIRMED') - (a.confirm === 'CONFIRMED') || (b.test.acc || 0.4) - (a.test.acc || 0.4)); st.oppMtf = dirTxt;
   }
@@ -4665,7 +4801,7 @@ RULES (strict):
   const f = (x, d = 2) => Number.isFinite(x) ? x.toFixed(d) : '—';
   const dpOf = s => s === 'XAG' ? 3 : 2, nm = s => s === 'XAU' ? 'Gold' : 'Silver';
   const pk = t => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(t));
-  const KIND = { big: '🚀 Big move (pullback)', 'robot-big': '🤖 Robot 🚀 Big move (COMEX)', quality: '★ Quality (pin bar)', zone: '⚡ Zone scalp', 'zone-info': 'ℹ Zone — info only (untested)', scalp: 'Scalp (old)', swing: 'Swing plan (old)', 'robot-quality': '🤖 Robot ★ Quality (COMEX)', 'robot-zone': '🤖 Robot ⚡ Zone (COMEX)', 'robot-zone-info': '🤖 Robot ℹ Zone info-only' };
+  const KIND = { sc15: '🟣 Scalp (15m)', big: '🚀 Big move (pullback)', 'robot-big': '🤖 Robot 🚀 Big move (COMEX)', quality: '★ Quality (pin bar)', zone: '⚡ Zone scalp', 'zone-info': 'ℹ Zone — info only (untested)', scalp: 'Scalp (old)', swing: 'Swing plan (old)', 'robot-quality': '🤖 Robot ★ Quality (COMEX)', 'robot-zone': '🤖 Robot ⚡ Zone (COMEX)', 'robot-zone-info': '🤖 Robot ℹ Zone info-only' };
   const RES = { win: ['✅ TARGET', 'good'], loss: ['❌ SL HIT', 'bad'], 'open-timeout': ['⌛ TIME-OUT', ''], expired: ['· no entry', 'muted'], pending: ['⏳ waiting', ''], triggered: ['▶ running', ''] };
   let robot = { list: [], at: 0, err: '' };
 
@@ -4683,7 +4819,7 @@ RULES (strict):
     const since = days ? Math.floor((Date.now() + PK) / 864e5) * 864e5 - PK - (days - 1) * 864e5 : 0;
     let all = T.list().concat(robot.list);
     all = all.filter(r => r.t >= since && (sym === 'ALL' || r.sym === sym));
-    if (kind === 'TESTED') all = all.filter(r => ['quality', 'zone', 'big', 'robot-quality', 'robot-zone', 'robot-big'].includes(r.kind));
+    if (kind === 'TESTED') all = all.filter(r => ['quality', 'zone', 'big', 'sc15', 'robot-quality', 'robot-zone', 'robot-big'].includes(r.kind));
     else if (kind === 'robot') all = all.filter(r => /^robot/.test(r.kind));
     else if (kind === 'zone-info') all = all.filter(r => /zone-info$/.test(r.kind));
     else if (kind !== 'ALL') all = all.filter(r => (r.kind || 'swing') === kind);

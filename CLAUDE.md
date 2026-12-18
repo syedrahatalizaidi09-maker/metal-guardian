@@ -120,6 +120,15 @@ Read this first. It replaces re-explaining the project in every new chat.
 ## V26 (11 Dec 2026)
 - Levels window: only the current-price row (`.ladder .lr.now`) blinks; `.lr.near` rows are a still gold edge (he wants only the zone where the market is to blink).
 
+## V27 (18 Dec 2026) — his review of export 18 Dec
+- Export review: popups never fired (MIN_POP 70% > every tested setup after re-tests; popOn key reset OFF in an update). Scanner made duplicate records (Intraday Sell ×4 for one move), History vs Signals disagreed on big-move LIMIT fills (track counted TP in the fill candle), 2 history rows had SL before fill, 'TARGET 1 HIT' hid TP1→BE exits, ~300 log alerts/2 days.
+- MIN_POP = 0.50 (his decision), popOn default ON (key `popOn3`), legacy untested composite popups removed; any tap on the popup → `alarmStop()` + `MGAndroid.silence()`.
+- 🎯 ANALYSE button (homeCard `#anBtn` → `openAnalyse`, short `tajziaHTML(false)`); 📋 Summary → `openTajzia` (full: why moved — 24h/5d change, DXY 4h, headlines, broken levels; live + next session lean `sessLean` (1h/4h trend, DXY, news, session record from 1h bars); week open/high/low + 6-week average range (4h bars)). Leans are labelled as untested.
+- Levels: `keyLevels` = 3 above + 3 below, R3/R4/S3/S4 dropped, levels < $2 apart merged; ladder rows show `lvVerdict` (role BUY/SELL, with/against trend, entry now or wait, plan, invalidation, 2-day held/broke record `lvRecord`).
+- Noise: SUDDEN_MOVE not loud, EVENT_SOON only US, `QUIET_RE` (candle patterns, regime change, session 15-min, volume burst) → log only, calibration warning once a day. Scanner `dupOpp` (same type+side within 90 min). hEval: no candle before the fill minute, LIMIT TP not in the fill minute, finals 'TP1 + BE' / 'TP2 + BE'. track.js: LIMIT fill candle counts only the stop.
+- Dashboard core: duoCard, tiles, homeCard (Analyse), sigCol; everything else in '📂 More'. dashTabs/qStrip hidden. AI max tokens 4000. Robot ntfy ★ at ≥ 50%.
+- Android: Bridge `silence()`, `batteryOk()`, `askBattery()`; home card warns when battery optimisation is on (button opens Android's allow screen).
+
 ## UI now (V12.x, design "C")
 Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) · live strip (🔴 session ▸, 📰 news ▸, ⚡ signals ▸, 📌 trade ▸, 📊 levels ▸) · gold & silver mini cards · "👉 Abhi kya karein" · Signals (last 4, Open/Summary/I took it/Off) · collapsed detail panels. Tap any box → full-screen reader with large text + "See more"; phone Back closes. Trade card: PKR P/L (oz per lot: gold 1, silver default 10 — **he must confirm**), progress to TP, live notes, 📷 MT5 screenshot (AI reads entry/SL/TP + calibrates PMEX). AI analyst: Gemini or Claude key on the phone, 6-part answers, avatars, 🎤 voice. App health: storage pruning, lag/memory watch, idle auto-refresh.
 
