@@ -37,6 +37,8 @@ class DashActivity : ComponentActivity() {
             Toast.makeText(this, "Refresh…", Toast.LENGTH_SHORT).show()
             lifecycleScope.launch { Market.refreshPrice(this@DashActivity); Market.refreshNews(this@DashActivity); Market.updateComplications(this@DashActivity); view.invalidate() }
         }
+        WatchMonitor.start(applicationContext)
+        askBattery()
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         lifecycleScope.launch {
@@ -52,6 +54,14 @@ class DashActivity : ComponentActivity() {
             }
         }
     }
+}
+
+private fun DashActivity.askBattery() {
+    try {
+        val pm = getSystemService(android.os.PowerManager::class.java)
+        if (!pm.isIgnoringBatteryOptimizations(packageName))
+            startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:$packageName")))
+    } catch (_: Exception) { }
 }
 
 class GridView(ctx: Context) : View(ctx) {

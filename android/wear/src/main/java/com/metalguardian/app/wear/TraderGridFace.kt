@@ -35,6 +35,7 @@ class TraderGridFace : WatchFaceService() {
         currentUserStyleRepository: CurrentUserStyleRepository,
     ): WatchFace {
         Market.load(applicationContext)
+        WatchMonitor.start(applicationContext)
         val r = GridRenderer(applicationContext, surfaceHolder, watchState, currentUserStyleRepository)
         return WatchFace(WatchFaceType.DIGITAL, r).setTapListener(object : WatchFace.TapListener {
             override fun onTapEvent(tapType: Int, tapEvent: TapEvent, complicationSlot: ComplicationSlot?) {
