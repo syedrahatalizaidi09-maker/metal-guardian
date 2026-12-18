@@ -176,6 +176,9 @@ object GridPainter {
         } else text(c, Sessions.line(now), C, 360f, 12f, GOLD, bold, maxW = 300f)
         val phoneFresh = s.phone.isNotBlank() && ms - s.phoneAt < 10 * 60_000
         text(c, if (phoneFresh) "📱 " + s.phone else s.robot.ifBlank { "Robot data aa raha hai…" }, C, 381f, 10f, DIM, normal, maxW = 260f)
+        val mon = ms - s.monitorAt < 3 * 60_000L
+        text(c, if (mon && s.monitorOk) "⌚ watch monitor ON · ${countdown(ms - s.monitorAt, false)} pehle" else if (mon) "⌚ internet nahi mila — dobara koshish" else "⌚ monitor band — app kholein",
+            C, 398f, 9f, if (mon && s.monitorOk) 0xFF3FA86B.toInt() else ORANGE, normal)
     }
 
     private fun drawAmbient(c: Canvas, now: ZonedDateTime, s: Market.Snap) {

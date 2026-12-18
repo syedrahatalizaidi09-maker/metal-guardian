@@ -30,6 +30,7 @@ object Market {
         val robot: String = "", val robotAt: Long = 0,
         val phone: String = "", val phoneAt: Long = 0,
         val signal: Signal? = null,
+        val monitorAt: Long = 0, val monitorOk: Boolean = false,
     ) {
         /** 0..100 share of buying volume over the last 12 five-minute candles (-1 = unknown) */
         val buyers: Int get() {
@@ -111,6 +112,29 @@ object Market {
         if (changed) updateComplications(ctx)
         return changed
     }
+
+    /** New tested robot signals (signal-log branch, written by the robot every ~10 min) from the last 30 min. */
+    suspend fun refreshRobotSignals(ctx: Context): List<Signal> = withContext(Dispatchers.IO) {
+        load(ctx)
+        try {
+            val a = JSONObject(get("https://raw.githubusercontent.com/syedrahatalizaidi09-maker/metal-guardian/signal-log/signals.json?t=" + System.currentTimeMillis() / 60000))
+                .optJSONArray("signals") ?: JSONArray()
+            val now = System.currentTimeMillis()
+            (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+                .filter { it.optString("sym") == "XAU" && it.optString("kind") in setOf("robot-zone", "robot-quality", "robot-big") && now - it.optLong("t") < 30 * 60_000L }
+                .map { o ->
+                    fun f(k: String) = if (o.has(k) && !o.isNull(k)) String.format(Locale.ENGLISH, "%.2f", o.optDouble(k)) else ""
+                    val kind = o.optString("kind")
+                    val name = when (kind) { "robot-zone" -> "⚡ Zone scalp"; "robot-big" -> "🚀 Big move"; else -> "★ Quality" }
+                    val pw = o.optDouble("pWin", Double.NaN)
+                    Signal(o.optString("side"), "$name ${o.optString("side")} GOLD (robot)",
+                        "Robot signal · ${o.optString("setup")} · COMEX≈PMEX qeemat. Watch ne phone ke bina pakra.",
+                        f("entry"), f("stop"), f("t1"), f("t2"), if (pw.isNaN()) "" else (pw * 100).toInt().toString(), "robot", o.optLong("t"))
+                }
+        } catch (e: Exception) { emptyList() }
+    }
+
+    fun setMonitor(ctx: Context, ok: Boolean) { load(ctx); snap = snap.copy(monitorAt = System.currentTimeMillis(), monitorOk = ok) }
 
     fun setPhone(ctx: Context, text: String) { load(ctx); snap = snap.copy(phone = text, phoneAt = System.currentTimeMillis()); save(ctx) }
     fun setSignal(ctx: Context, s: Signal) { load(ctx); snap = snap.copy(signal = s); save(ctx) }

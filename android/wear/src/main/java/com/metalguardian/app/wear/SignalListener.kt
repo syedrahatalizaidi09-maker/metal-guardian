@@ -22,8 +22,7 @@ class SignalListener : WearableListenerService() {
             "/mg/status" -> { Market.setPhone(this, text.take(120)) }
             "/mg/signal" -> {
                 val s = try { Market.signalFromJson(JSONObject(text)) } catch (_: Exception) { return }
-                Market.setSignal(this, s)
-                show(this, s)
+                if (s.kind == "trade") { Market.setSignal(this, s); show(this, s) } else Alerts.signal(this, s)
             }
         }
     }
