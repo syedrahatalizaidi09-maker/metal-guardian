@@ -11,7 +11,7 @@
   const f = (x, d = 2) => Number.isFinite(x) ? x.toFixed(d) : '—';
   const dpOf = s => s === 'XAG' ? 3 : 2, nm = s => s === 'XAU' ? 'Gold' : 'Silver';
   const pk = t => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(t));
-  const KIND = { big: '🚀 Big move (pullback)', 'robot-big': '🤖 Robot 🚀 Big move (COMEX)', quality: '★ Quality (pin bar)', zone: '⚡ Zone scalp', 'zone-info': 'ℹ Zone — info only (untested)', scalp: 'Scalp (old)', swing: 'Swing plan (old)', 'robot-quality': '🤖 Robot ★ Quality (COMEX)', 'robot-zone': '🤖 Robot ⚡ Zone (COMEX)', 'robot-zone-info': '🤖 Robot ℹ Zone info-only' };
+  const KIND = { sc15: '🟣 Scalp (15m)', big: '🚀 Big move (pullback)', 'robot-big': '🤖 Robot 🚀 Big move (COMEX)', quality: '★ Quality (pin bar)', zone: '⚡ Zone scalp', 'zone-info': 'ℹ Zone — info only (untested)', scalp: 'Scalp (old)', swing: 'Swing plan (old)', 'robot-quality': '🤖 Robot ★ Quality (COMEX)', 'robot-zone': '🤖 Robot ⚡ Zone (COMEX)', 'robot-zone-info': '🤖 Robot ℹ Zone info-only' };
   const RES = { win: ['✅ TARGET', 'good'], loss: ['❌ SL HIT', 'bad'], 'open-timeout': ['⌛ TIME-OUT', ''], expired: ['· no entry', 'muted'], pending: ['⏳ waiting', ''], triggered: ['▶ running', ''] };
   let robot = { list: [], at: 0, err: '' };
 
@@ -29,7 +29,7 @@
     const since = days ? Math.floor((Date.now() + PK) / 864e5) * 864e5 - PK - (days - 1) * 864e5 : 0;
     let all = T.list().concat(robot.list);
     all = all.filter(r => r.t >= since && (sym === 'ALL' || r.sym === sym));
-    if (kind === 'TESTED') all = all.filter(r => ['quality', 'zone', 'big', 'robot-quality', 'robot-zone', 'robot-big'].includes(r.kind));
+    if (kind === 'TESTED') all = all.filter(r => ['quality', 'zone', 'big', 'sc15', 'robot-quality', 'robot-zone', 'robot-big'].includes(r.kind));
     else if (kind === 'robot') all = all.filter(r => /^robot/.test(r.kind));
     else if (kind === 'zone-info') all = all.filter(r => /zone-info$/.test(r.kind));
     else if (kind !== 'ALL') all = all.filter(r => (r.kind || 'swing') === kind);

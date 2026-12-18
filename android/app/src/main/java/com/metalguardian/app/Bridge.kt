@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
+import android.net.Uri
+import android.provider.Settings
 import android.provider.MediaStore
 import android.webkit.JavascriptInterface
 import androidx.core.content.FileProvider
@@ -21,6 +24,21 @@ class Bridge(private val ctx: Context) {
     @JavascriptInterface fun keepScreen(on: Boolean) {
         val a = WebHolder.activity ?: return
         a.runOnUiThread { if (on) a.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else a.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+
+    /** V27: tap on the in-app popup stops every ringing alert (same as opening the app). */
+    @JavascriptInterface fun silence() = Notifier.silenceAll(ctx)
+    /** V27: is the app allowed to run in the background without battery limits? */
+    @JavascriptInterface fun batteryOk(): Boolean = try {
+        Build.VERSION.SDK_INT < 23 || (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName)
+    } catch (_: Exception) { true }
+    /** V27: open Android's "allow background" screen (asked again from the app's warning button). */
+    @JavascriptInterface fun askBattery() {
+        val a = WebHolder.activity ?: return
+        a.runOnUiThread {
+            try { a.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))) }
+            catch (_: Exception) { try { a.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) { } }
+        }
     }
 
     private fun safeName(name: String) = name.replace(Regex("[^A-Za-z0-9._ -]"), "_").take(80).ifBlank { "MetalGuardian.txt" }

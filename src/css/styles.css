@@ -422,3 +422,10 @@ i.imp{font-style:normal;font-size:11px;font-weight:800;color:#111;background:lin
 /* V26: levels window — only the row where the market is right now blinks; nearby levels are highlighted but still */
 .lr.near{animation:none!important;box-shadow:inset 3px 0 0 #e9c27a}
 .ladder .lr.now{animation:mgblink 1.2s ease-in-out infinite!important}
+
+/* V27 */
+.anbtn{width:100%;font-size:1.05rem;padding:12px;margin:6px 0 10px;font-weight:700}
+.lvv{border-radius:10px;padding:10px 12px;margin:6px 0;background:#ffffff0d;border-left:4px solid #8a8f98}
+.lvv.good{border-left-color:#35c48a;background:#35c48a14}.lvv.bad{border-left-color:#ef6f82;background:#ef6f8214}.lvv.warn{border-left-color:#e6b85c;background:#e6b85c14}
+.tajzia h3{margin:14px 0 4px;font-size:1rem}
+#dashTabs,#qStrip{display:none!important}
