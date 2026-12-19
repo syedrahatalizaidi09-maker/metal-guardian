@@ -47,6 +47,15 @@ object Sessions {
         return out
     }
 
+    /** V30: gold trades Sun 18:00 → Fri 17:00 New York time (closed daily 17:00–18:00) */
+    fun goldOpen(now: ZonedDateTime): Boolean {
+        val ny = now.withZoneSameInstant(ZoneId.of("America/New_York")); val d = ny.dayOfWeek.value; val h = ny.hour
+        if (d == 6) return false
+        if (d == 7) return h >= 18
+        if (d == 5) return h < 17
+        return h != 17
+    }
+
     fun dur(min: Long): String = if (min >= 60) "${min / 60}h${"%02d".format(min % 60)}m" else "${min}m"
 
     /** e.g. "NEW YORK OPEN · LONDON band 1h05m" */

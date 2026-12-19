@@ -31,7 +31,7 @@ object Alerts {
         nm.createNotificationChannel(NotificationChannel(CH, "Market updates", NotificationManager.IMPORTANCE_HIGH).apply {
             enableVibration(true); vibrationPattern = longArrayOf(0, 300, 150, 300)
         })
-        val pi = PendingIntent.getActivity(ctx, id, Intent(ctx, DashActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        val pi = PendingIntent.getActivity(ctx, id, DetailActivity.forAlert(ctx, title, text, id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) // V30: tap → read the message
         val n = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_launcher)
             .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(if (strong) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_HIGH)

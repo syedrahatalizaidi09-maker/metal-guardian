@@ -33,10 +33,7 @@ class DashActivity : ComponentActivity() {
         view = GridView(this)
         setContentView(view)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCb))
-        view.setOnClickListener {
-            Toast.makeText(this, "Refresh…", Toast.LENGTH_SHORT).show()
-            lifecycleScope.launch { Market.refreshPrice(this@DashActivity); Market.refreshNews(this@DashActivity); Market.updateComplications(this@DashActivity); view.invalidate() }
-        }
+        view.onTap = { box -> if (box != null) startActivity(DetailActivity.forBox(this, box)) }
         WatchMonitor.start(applicationContext)
         askBattery()
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
@@ -49,8 +46,8 @@ class DashActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             while (true) {
-                if (Market.refreshIfOld(this@DashActivity, if (view.ambient) 5 * 60_000L else 60_000L)) view.invalidate()
-                delay(20_000)
+                if (Market.refreshIfOld(this@DashActivity, if (view.ambient) 10 * 60_000L else 30_000L)) view.invalidate()
+                delay(if (view.ambient) 60_000L else 15_000L)
             }
         }
     }
@@ -66,9 +63,20 @@ private fun DashActivity.askBattery() {
 
 class GridView(ctx: Context) : View(ctx) {
     var ambient = false
+    var onTap: (String?) -> Unit = {}
     private val r = Rect()
+    private var downX = 0f; private var downY = 0f
     override fun onDraw(canvas: Canvas) {
         r.set(0, 0, width, height)
-        GridPainter.draw(canvas, r, ZonedDateTime.now(), ambient, Market.snap)
+        if (ambient) GridPainter.draw(canvas, r, ZonedDateTime.now(), true, Market.snap) // dim always-on look
+        else Panel.draw(canvas, r, ZonedDateTime.now(), Market.snap, face = false)      // V30: big panel, no clock
+    }
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; return true }
+            android.view.MotionEvent.ACTION_UP -> { if (kotlin.math.abs(e.x - downX) < 30 && kotlin.math.abs(e.y - downY) < 30) onTap(Panel.hit(e.x, e.y, width, height)); return true }
+        }
+        return super.onTouchEvent(e)
     }
 }

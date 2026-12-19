@@ -44,7 +44,27 @@
             android:taskAffinity=".signal"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
-        <!-- Trader Grid watch face -->
+        <activity
+            android:name="com.metalguardian.app.wear.DetailActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=".detail"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <!-- V30: the whole panel as one picture for the "MG Trader Grid" watch face (Watch Face Format) -->
+        <service
+            android:name="com.metalguardian.app.wear.PanelComplication"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="Trader Grid panel (full screen)"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" /></intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="PHOTO_IMAGE,SMALL_IMAGE" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="300" />
+            <meta-data android:name="android.support.wearable.complications.SAFE_WATCH_FACES" android:value="com.metalguardian.app.face" />
+        </service>
+
+        <!-- Trader Grid watch face (old style — may be hidden on new watch software; use "MG Trader Grid") -->
         <service
             android:name="com.metalguardian.app.wear.TraderGridFace"
             android:directBootAware="true"

@@ -184,13 +184,12 @@ object GridPainter {
     private fun drawAmbient(c: Canvas, now: ZonedDateTime, s: Market.Snap) {
         val ms = now.toInstant().toEpochMilli()
         sessionRing(c, now, true)
-        val (t, d) = timeStr(now)
-        text(c, t, C, 160f, 74f, 0xFFDDDDDD.toInt(), light)
-        text(c, d.substringBefore(" ·"), C, 185f, 12f, 0xFF777777.toInt(), normal, spacing = 0.15f)
-        text(c, "GOLD " + if (s.price.isNaN()) "—" else String.format(Locale.ENGLISH, "%,.0f", s.price), C, 240f, 22f, 0xFFCCCCCC.toInt())
-        if (!s.chgPct.isNaN()) text(c, (if (s.chgPct >= 0) "▲ " else "▼ ") + fmtPct(s.chgPct), C, 266f, 17f, if (s.chgPct >= 0) 0xFF3FA86B.toInt() else 0xFFB8444F.toInt())
+        // V30: no clock in the app (the watch face has it) — gold, %, news, session in big dim text
+        text(c, "GOLD", C, 150f, 20f, 0xFF8F7D4A.toInt(), bold)
+        text(c, if (s.price.isNaN()) "—" else String.format(Locale.ENGLISH, "%,.2f", s.price), C, 200f, 48f, 0xFFCCCCCC.toInt(), light)
+        if (!s.chgPct.isNaN()) text(c, (if (s.chgPct >= 0) "▲ " else "▼ ") + fmtPct(s.chgPct), C, 236f, 24f, if (s.chgPct >= 0) 0xFF3FA86B.toInt() else 0xFFB8444F.toInt())
         val ev = s.nextEvent(ms)
-        if (ev != null) text(c, if (ms >= ev.t) "LIVE: ${ev.title}" else "${ev.title} in ${countdown(ev.t - ms, false)}", C, 312f, 12f, 0xFF999999.toInt(), maxW = 280f)
-        text(c, Sessions.line(now), C, 334f, 11f, 0xFF777777.toInt(), maxW = 280f)
+        if (ev != null) text(c, if (ms >= ev.t) "LIVE: ${ev.title}" else "${ev.title} · ${countdown(ev.t - ms, false)}", C, 284f, 17f, 0xFF999999.toInt(), maxW = 300f)
+        text(c, Sessions.line(now), C, 312f, 16f, 0xFF888888.toInt(), maxW = 300f)
     }
 }
