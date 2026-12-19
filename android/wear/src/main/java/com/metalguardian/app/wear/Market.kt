@@ -140,7 +140,7 @@ object Market {
     fun setSignal(ctx: Context, s: Signal) { load(ctx); snap = snap.copy(signal = s); save(ctx) }
 
     fun updateComplications(ctx: Context) {
-        for (c in listOf(PriceComplication::class.java, NewsComplication::class.java, SessionComplication::class.java, BuyersComplication::class.java)) {
+        for (c in listOf(PanelComplication::class.java, PriceComplication::class.java, NewsComplication::class.java, SessionComplication::class.java, BuyersComplication::class.java)) {
             try { ComplicationDataSourceUpdateRequester.create(ctx, ComponentName(ctx, c)).requestUpdateAll() } catch (_: Exception) { }
         }
     }

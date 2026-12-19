@@ -41,7 +41,7 @@ class WatchMonitor : Service() {
         nm.createNotificationChannel(NotificationChannel(CH_STATUS, "Monitoring (always on)", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         val n = statusNote("Metal Guardian monitoring shuru…")
         if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(ID, n)
-        wake = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MetalGuardian:watch").apply { setReferenceCounted(false); acquire() }
+        wake = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MetalGuardian:watch").apply { setReferenceCounted(false) }
         running = true
         scope.launch { loop() }
     }
@@ -61,9 +61,14 @@ class WatchMonitor : Service() {
         var lastSig = 0L; var lastNews = 0L; var lastStatus = ""
         while (scope.isActive) {
             val now = System.currentTimeMillis()
+            // V30 battery: market closed → check every 30 min, CPU allowed to sleep; open → wake lock only while the market trades
+            val open = Sessions.goldOpen(java.time.ZonedDateTime.now())
+            val screenOn = (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
+            try { if (open && wake?.isHeld != true) wake?.acquire() else if (!open && wake?.isHeld == true) wake?.release() } catch (_: Exception) { }
+            if (!open) { Market.refreshIfOld(ctx, 30 * 60_000L, 60 * 60_000L); Market.setMonitor(ctx, true); Market.updateComplications(ctx); delay(30 * 60_000L); continue }
             val okPrice = Market.refreshPrice(ctx)
             if (now - lastNews > 10 * 60_000L) { if (Market.refreshNews(ctx)) lastNews = now }
-            if (now - lastSig > 2 * 60_000L) {
+            if (now - lastSig > 3 * 60_000L) {
                 lastSig = now
                 for (s in Market.refreshRobotSignals(ctx)) Alerts.signal(ctx, s)
             }
@@ -72,7 +77,7 @@ class WatchMonitor : Service() {
             Market.updateComplications(ctx)
             val st = statusText()
             if (st != lastStatus) { lastStatus = st; try { getSystemService(NotificationManager::class.java).notify(ID, statusNote(st)) } catch (_: Exception) { } }
-            delay(if (okPrice) 20_000L else 45_000L)
+            delay(if (!okPrice) 60_000L else if (screenOn) 20_000L else 60_000L) // screen off → once a minute
         }
     }
 

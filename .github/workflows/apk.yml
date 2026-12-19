@@ -29,15 +29,26 @@ jobs:
           MG_KS_PASS: ${{ secrets.MG_KEY_PASS }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease :wear:assembleRelease --no-daemon
+          ./gradlew :app:assembleRelease :wear:assembleRelease :face:assembleRelease --no-daemon
       - name: Rename
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk MetalGuardian.apk
           cp android/wear/build/outputs/apk/release/wear-release.apk MetalGuardian-WATCH.apk
+          cp android/face/build/outputs/apk/release/face-release.apk MetalGuardian-FACE.apk
       - uses: actions/upload-artifact@v4
         with:
           name: MetalGuardian-apk
           path: MetalGuardian.apk
+      - name: Check the watch face with Google's Watch Face Format validator
+        run: |
+          git clone --depth 1 -q https://github.com/google/watchface /tmp/wf
+          cd /tmp/wf/tools && chmod +x gradlew && ./gradlew -q :dwf-validator-cli:jar --no-daemon
+          JAR=$(ls /tmp/wf/tools/dwf-validator-cli/build/libs/*.jar | head -1)
+          java -jar "$JAR" --source "$GITHUB_WORKSPACE/MetalGuardian-FACE.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MetalGuardian-FACE-apk
+          path: MetalGuardian-FACE.apk
       - uses: actions/upload-artifact@v4
         with:
           name: MetalGuardian-WATCH-apk
@@ -48,6 +59,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete app-latest --yes --cleanup-tag || true
-          gh release create app-latest MetalGuardian.apk MetalGuardian-WATCH.apk --target "${GITHUB_SHA}" --latest \
+          gh release create app-latest MetalGuardian.apk MetalGuardian-WATCH.apk MetalGuardian-FACE.apk --target "${GITHUB_SHA}" --latest \
             --title "Metal Guardian Android app — build ${{ github.run_number }}" \
-            --notes "MetalGuardian.apk = PHONE app (phone par install karein). MetalGuardian-WATCH.apk = sirf Galaxy Watch ke liye (phone par install NA karein)."
+            --notes "MetalGuardian.apk = PHONE app (phone par install karein). MetalGuardian-WATCH.apk = sirf Galaxy Watch ke liye (phone par install NA karein). MetalGuardian-FACE.apk = watch face MG Trader Grid (watch par, WATCH.apk ke baad)."
