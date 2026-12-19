@@ -24,7 +24,7 @@
         <PartText x="50" y="230" width="350" height="90">
           <Text align="CENTER" ellipsis="TRUE">
             <Font family="SYNC_TO_DEVICE" size="22" weight="BOLD" color="#fff5c451">
-              <Template>Tap → Metal Guardian panel chunein</Template>
+              Tap → Metal Guardian panel chunein
             </Font>
           </Text>
         </PartText>
