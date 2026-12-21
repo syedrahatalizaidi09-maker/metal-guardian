@@ -52,6 +52,16 @@ object Panel {
         c.drawText(t, x, y, p)
     }
 
+    /** split into at most 2 lines that fit maxW */
+    private fun wrap2(s: String, size: Float, tf: Typeface, maxW: Float): List<String> {
+        p.typeface = tf; p.textSize = size
+        if (p.measureText(s) <= maxW) return listOf(s)
+        val w = s.split(" "); var a = ""; var i = 0
+        while (i < w.size && p.measureText((a + " " + w[i]).trim()) <= maxW) { a = (a + " " + w[i]).trim(); i++ }
+        if (a.isEmpty()) return listOf(s)
+        return listOf(a, w.drop(i).joinToString(" "))
+    }
+
     private fun box(c: Canvas, l: Float, t: Float, r: Float, b: Float, fill: Int, stroke: Int? = null, rad: Float = 14f) {
         p.style = Paint.Style.FILL; p.color = fill; c.drawRoundRect(RectF(l, t, r, b), rad, rad, p)
         if (stroke != null) { p.style = Paint.Style.STROKE; p.strokeWidth = 2f; p.color = stroke; c.drawRoundRect(RectF(l, t, r, b), rad, rad, p); p.style = Paint.Style.FILL }
@@ -104,9 +114,9 @@ object Panel {
         // gold price + % (green up / red down)
         val up = !(s.chgPct < 0); val pc = if (s.chgPct.isNaN()) DIM else if (up) G else R
         box(c, 70f, 128f, 380f, 172f, if (s.chgPct.isNaN()) 0xFF1A1D27.toInt() else if (up) 0xFF102A1C.toInt() else 0xFF2E1016.toInt(), pc, 22f)
-        text(c, "GOLD", 86f, 158f, 17f, GOLD, bold, Paint.Align.LEFT)
-        text(c, price(s.price), 210f, 160f, 27f, Color.WHITE, bold)
-        if (!s.chgPct.isNaN()) text(c, (if (up) "▲ " else "▼ ") + String.format(Locale.ENGLISH, "%+.2f%%", s.chgPct), 368f, 159f, 20f, pc, bold, Paint.Align.RIGHT)
+        text(c, "GOLD", 84f, 157f, 16f, GOLD, bold, Paint.Align.LEFT)
+        text(c, price(s.price), 136f, 160f, 25f, Color.WHITE, bold, Paint.Align.LEFT)
+        if (!s.chgPct.isNaN()) text(c, (if (up) "▲" else "▼") + String.format(Locale.ENGLISH, "%+.2f%%", s.chgPct), 368f, 158f, 18f, pc, bold, Paint.Align.RIGHT)
 
         // 5-min candles
         val x0 = 58f; val x1 = 392f; val y0 = 178f; val y1 = 258f
@@ -115,9 +125,9 @@ object Panel {
         if (cs.size >= 2) {
             val lo = cs.minOf { it.l }; val hi = cs.maxOf { it.h }; val rng = max(hi - lo, 0.5)
             fun y(v: Double) = (y1 - 8 - (v - lo) / rng * (y1 - y0 - 16)).toFloat()
-            val step = (x1 - x0 - 24) / max(cs.size - 1, 1)
+            val step = (x1 - x0 - 46) / max(cs.size - 1, 1)
             cs.forEachIndexed { i, k ->
-                val x = x0 + 12 + i * step; p.color = if (k.c >= k.o) G else R
+                val x = x0 + 34 + i * step; p.color = if (k.c >= k.o) G else R
                 p.strokeWidth = 2f; c.drawLine(x, y(k.h), x, y(k.l), p)
                 val top = min(y(k.o), y(k.c)); c.drawRect(x - 4.5f, top, x + 4.5f, top + max(2f, abs(y(k.o) - y(k.c))), p)
             }
@@ -126,22 +136,25 @@ object Panel {
 
         // session box
         val (sn, sl, scol) = sessionInfo(now)
-        box(c, 66f, 266f, 222f, 340f, 0xFF161A26.toInt(), scol)
-        text(c, "SESSION", 80f, 286f, 13f, DIM, bold, Paint.Align.LEFT)
-        text(c, sn, 80f, 309f, 19f, scol, bold, Paint.Align.LEFT, maxW = 136f)
-        text(c, sl, 80f, 330f, 15f, Color.WHITE, med, Paint.Align.LEFT, maxW = 136f)
+        box(c, 66f, 264f, 222f, 350f, 0xFF161A26.toInt(), scol)
+        text(c, "SESSION", 80f, 282f, 13f, DIM, bold, Paint.Align.LEFT)
+        text(c, sn, 80f, 304f, 18f, scol, bold, Paint.Align.LEFT, maxW = 136f)
+        val sp = sl.split(" · ")
+        text(c, sp[0], 80f, 324f, 15f, Color.WHITE, med, Paint.Align.LEFT, maxW = 136f)
+        if (sp.size > 1) text(c, sp[1], 80f, 342f, 15f, Color.WHITE, med, Paint.Align.LEFT, maxW = 136f)
 
         // news box (most important upcoming USD news, 12-hour time + live countdown)
         val ev = s.nextEvent(ms)
         if (ev != null) {
             val live = ms >= ev.t; val col = if (live) R else ORANGE
-            box(c, 228f, 266f, 384f, 340f, if (live) 0xFF3A1014.toInt() else 0xFF2A1A10.toInt(), col)
-            text(c, if (live) "● LIVE NEWS" else "NEWS · ${if (ev.impact == "High") "HIGH" else "MED"}", 242f, 286f, 13f, col, bold, Paint.Align.LEFT)
-            text(c, ev.title, 242f, 309f, 17f, Color.WHITE, bold, Paint.Align.LEFT, maxW = 134f)
-            text(c, hm12(ev.t), 242f, 330f, 14f, DIM, med, Paint.Align.LEFT)
-            text(c, if (live) "+" + countdown(ms - ev.t) else countdown(ev.t - ms), 374f, 330f, 16f, col, bold, Paint.Align.RIGHT)
+            box(c, 228f, 264f, 384f, 350f, if (live) 0xFF3A1014.toInt() else 0xFF2A1A10.toInt(), col)
+            text(c, if (live) "● LIVE NEWS" else "NEWS · ${if (ev.impact == "High") "HIGH" else "MED"}", 242f, 282f, 13f, col, bold, Paint.Align.LEFT)
+            val tl = wrap2(ev.title, 15f, bold, 134f)
+            tl.forEachIndexed { i, t -> text(c, t, 242f, 300f + i * 17f, 15f, Color.WHITE, bold, Paint.Align.LEFT, maxW = 134f) }
+            text(c, hm12(ev.t), 242f, 342f, 14f, DIM, med, Paint.Align.LEFT)
+            text(c, if (live) "+" + countdown(ms - ev.t) else countdown(ev.t - ms), 374f, 342f, 16f, col, bold, Paint.Align.RIGHT)
         } else {
-            box(c, 228f, 266f, 384f, 340f, 0xFF161A26.toInt())
+            box(c, 228f, 264f, 384f, 350f, 0xFF161A26.toInt())
             text(c, "NEWS", 242f, 286f, 13f, DIM, bold, Paint.Align.LEFT)
             text(c, if (s.newsAt == 0L) "load ho rahi hai…" else "Koi bari USD news", 242f, 310f, 15f, Color.WHITE, med, Paint.Align.LEFT)
             if (s.newsAt > 0) text(c, "agle 7 din nahi", 242f, 330f, 14f, DIM, med, Paint.Align.LEFT)
@@ -151,14 +164,14 @@ object Panel {
         val sig = s.signal
         if (sig != null && ms - sig.t < 20 * 60_000) {
             val buy = sig.side == "BUY"
-            box(c, 112f, 348f, 338f, 388f, if (buy) G else R, null, 20f)
-            text(c, "${if (buy) "▲ BUY" else "▼ SELL"}${if (sig.entry.isNotBlank()) " " + sig.entry else ""} · ${(ms - sig.t) / 60_000}m", C, 375f, 20f, 0xFF04120A.toInt(), bold, maxW = 216f)
+            box(c, 92f, 356f, 358f, 394f, if (buy) G else R, null, 20f)
+            text(c, "${if (buy) "▲ BUY" else "▼ SELL"}${if (sig.entry.isNotBlank()) " " + sig.entry else ""} · ${(ms - sig.t) / 60_000}m", C, 382f, 19f, 0xFF04120A.toInt(), bold, maxW = 250f)
         } else {
-            box(c, 112f, 348f, 338f, 388f, m.dim, m.color, 20f)
-            text(c, if (face) m.label else Sessions.line(now), C, 375f, if (face) 20f else 15f, m.color, bold, maxW = 216f)
+            box(c, 92f, 356f, 358f, 394f, m.dim, m.color, 20f)
+            text(c, if (face) m.label else Sessions.line(now), C, 381f, if (face) 19f else 13f, m.color, bold, maxW = 250f)
         }
         val age = if (s.priceAt > 0) (ms - s.priceAt) / 1000 else -1
-        text(c, if (age < 0) "data aa raha hai…" else if (age > 300) "⚠ price ${age / 60}m purani" else "✓ live", C, 410f, 14f, if (age in 0..300) 0xFF3FA86B.toInt() else ORANGE)
+        text(c, if (age < 0) "data aa raha hai…" else if (age > 300) "⚠ price ${age / 60}m purani" else "✓ live", C, 414f, 13f, if (age in 0..300) 0xFF3FA86B.toInt() else ORANGE)
         c.restore()
     }
 
@@ -169,8 +182,8 @@ object Panel {
             py in 40f..124f -> "mood"
             py in 124f..176f -> "price"
             py in 176f..262f -> "candles"
-            py in 262f..344f -> if (px < 225f) "session" else "news"
-            py in 344f..420f -> "mood"
+            py in 262f..352f -> if (px < 225f) "session" else "news"
+            py in 352f..420f -> "mood"
             else -> null
         }
     }
