@@ -46,29 +46,29 @@ class SignalActivity : ComponentActivity() {
 
         val fmt = SimpleDateFormat("h:mm a", Locale.ENGLISH).apply { timeZone = TimeZone.getTimeZone("Asia/Karachi") }
         if (s == null) {
-            tv("Abhi koi signal nahi", 15f, Color.WHITE, true)
+            tv("Abhi koi signal nahi", 18f, Color.WHITE, true)
         } else {
-            tv("METAL GUARDIAN · ${fmt.format(Date(s.t))}", 10f, 0xFF8A8FA3.toInt())
-            tv(if (buy) "▲ BUY GOLD" else "▼ SELL GOLD", 26f, col, true)
-            if (s.title.isNotBlank()) tv(s.title, 12f, Color.WHITE)
-            if (s.pct.isNotBlank()) tv("${s.pct}% tested", 12f, 0xFFF5C451.toInt(), true)
+            tv("METAL GUARDIAN · ${fmt.format(Date(s.t))}", 14f, 0xFF8A8FA3.toInt())
+            tv(if (buy) "▲ BUY GOLD" else "▼ SELL GOLD", 30f, col, true)
+            if (s.title.isNotBlank()) tv(s.title, 16f, Color.WHITE)
+            if (s.pct.isNotBlank()) tv("${s.pct}% tested", 16f, 0xFFF5C451.toInt(), true)
             fun row(k: String, v: String, c: Int) {
                 if (v.isBlank()) return
                 val r = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL; setPadding(dp(10f), dp(5f), dp(10f), dp(5f))
                     background = GradientDrawable().apply { cornerRadius = dp(8f).toFloat(); setColor(if (buy) 0xFF0E2418.toInt() else 0xFF2A1216.toInt()) }
                 }
-                r.addView(TextView(this).apply { text = k; setTextColor(0xFF8A8FA3.toInt()); textSize = 11f },
+                r.addView(TextView(this).apply { text = k; setTextColor(0xFFA3A8BA.toInt()); textSize = 15f },
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                r.addView(TextView(this).apply { text = v; setTextColor(c); textSize = 15f; typeface = Typeface.DEFAULT_BOLD })
+                r.addView(TextView(this).apply { text = v; setTextColor(c); textSize = 19f; typeface = Typeface.DEFAULT_BOLD })
                 root.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4f) })
             }
             row("ENTRY", s.entry, Color.WHITE); row("STOP LOSS", s.sl, 0xFFFF4D5E.toInt())
             row("TP1", s.tp1, 0xFF2BD67B.toInt()); row("TP2", s.tp2, 0xFF2BD67B.toInt())
-            if (s.entry.isBlank() && s.body.isNotBlank()) tv(s.body, 12f, Color.WHITE)
-            else if (s.body.isNotBlank()) tv(s.body.take(300), 10f, 0xFFB0B4C4.toInt())
+            if (s.entry.isBlank() && s.body.isNotBlank()) tv(s.body, 16f, Color.WHITE)
+            else if (s.body.isNotBlank()) tv(s.body.take(400), 15f, 0xFFC4C8D4.toInt())
         }
-        val close = tv("Theek hai", 14f, 0xFF04120A.toInt(), true).apply {
+        val close = tv("Theek hai", 17f, 0xFF04120A.toInt(), true).apply {
             background = GradientDrawable().apply { cornerRadius = dp(18f).toFloat(); setColor(col) }
             setPadding(dp(18f), dp(8f), dp(18f), dp(8f))
             setOnClickListener { getSystemService(NotificationManager::class.java).cancel(77); finish() }
