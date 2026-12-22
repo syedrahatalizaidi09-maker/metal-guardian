@@ -79,9 +79,12 @@ object Notifier {
         // V28: trade signals + trade-monitor alerts also go to the Galaxy Watch app (big popup + vibration)
         val toWatch = tag.startsWith("opp-") || tag == "mytrade"
         if (toWatch) try { WatchLink.signal(ctx, title, body, tag) } catch (_: Throwable) { }
+        // V31: news / big move / session / other important alerts also go to the watch app (it shows them itself)
+        val toWatchNote = !toWatch && (loud || alert)
+        if (toWatchNote) try { WatchLink.note(ctx, title, body, loud) } catch (_: Throwable) { }
         try {
             val b = build(ctx, if (loud || alert) CH_LOUD else CH_SOFT, title, body, loud)
-            if (toWatch && WatchLink.watchApp) b.setLocalOnly(true) // the watch app shows its own popup (no double alert)
+            if ((toWatch || toWatchNote) && WatchLink.watchApp) b.setLocalOnly(true) // the watch app shows its own popup (no double alert)
             if (loud) {
                 val fs = PendingIntent.getActivity(ctx, id, Intent(ctx, AlertActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)

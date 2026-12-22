@@ -31,7 +31,12 @@ object Market {
         val phone: String = "", val phoneAt: Long = 0,
         val signal: Signal? = null,
         val monitorAt: Long = 0, val monitorOk: Boolean = false,
+        val off: Double = Double.NaN, val offAt: Long = 0, // V31: PMEX/phone price minus Binance
     ) {
+        /** V31: the price the phone shows (Binance + the phone's PMEX difference, if known in the last 12 h) */
+        val px: Double get() = if (!off.isNaN() && System.currentTimeMillis() - offAt < 12 * 3600_000L && !price.isNaN()) price + off else price
+        val pmex: Boolean get() = !off.isNaN() && System.currentTimeMillis() - offAt < 12 * 3600_000L
+        val phoneLinked: Boolean get() = phoneAt > 0 && System.currentTimeMillis() - phoneAt < 3 * 60_000L
         /** 0..100 share of buying volume over the last 12 five-minute candles (-1 = unknown) */
         val buyers: Int get() {
             val last = candles.takeLast(12); val v = last.sumOf { it.vol }
@@ -136,7 +141,17 @@ object Market {
 
     fun setMonitor(ctx: Context, ok: Boolean) { load(ctx); snap = snap.copy(monitorAt = System.currentTimeMillis(), monitorOk = ok) }
 
-    fun setPhone(ctx: Context, text: String) { load(ctx); snap = snap.copy(phone = text, phoneAt = System.currentTimeMillis()); save(ctx) }
+    fun setPhone(ctx: Context, text: String) {
+        load(ctx); val now = System.currentTimeMillis()
+        // V31: the phone's line starts with its price ("GOLD 3,681.40 · …") → remember the difference to Binance
+        val ph = Regex("GOLD\\s+([0-9][0-9,]*\\.?[0-9]*)").find(text)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
+        var off = snap.off; var offAt = snap.offAt
+        if (ph != null && !snap.price.isNaN() && now - snap.priceAt < 90_000) {
+            val d = ph - snap.price
+            if (kotlin.math.abs(d) < 80) { off = if (off.isNaN() || now - offAt > 3600_000L) d else off * 0.6 + d * 0.4; offAt = now }
+        }
+        snap = snap.copy(phone = text, phoneAt = now, off = off, offAt = offAt); save(ctx)
+    }
     fun setSignal(ctx: Context, s: Signal) { load(ctx); snap = snap.copy(signal = s); save(ctx) }
 
     fun updateComplications(ctx: Context) {
@@ -159,6 +174,7 @@ object Market {
         .put("events", JSONArray().apply { s.events.forEach { put(JSONObject().put("t", it.t).put("title", it.title).put("impact", it.impact)) } })
         .put("newsAt", s.newsAt).put("robot", s.robot).put("robotAt", s.robotAt).put("phone", s.phone).put("phoneAt", s.phoneAt)
         .put("signal", s.signal?.let { signalToJson(it) })
+        .put("off", if (s.off.isNaN()) null else s.off).put("offAt", s.offAt)
 
     private fun fromJson(o: JSONObject): Snap {
         val c = o.optJSONArray("candles") ?: JSONArray()
@@ -170,6 +186,7 @@ object Market {
             newsAt = o.optLong("newsAt"), robot = o.optString("robot"), robotAt = o.optLong("robotAt"),
             phone = o.optString("phone"), phoneAt = o.optLong("phoneAt"),
             signal = o.optJSONObject("signal")?.let { signalFromJson(it) },
+            off = o.optDouble("off", Double.NaN), offAt = o.optLong("offAt"),
         )
     }
 }

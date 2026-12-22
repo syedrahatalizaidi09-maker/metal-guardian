@@ -27,6 +27,11 @@ class DashActivity : ComponentActivity() {
         override fun onUpdateAmbient() { view.invalidate() }
     }
 
+    override fun onResume() {
+        super.onResume()
+        Panel.alertsOn = androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled() // V31
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Market.load(this)
