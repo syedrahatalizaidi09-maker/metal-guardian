@@ -154,7 +154,7 @@ object Market {
     fun setPhone(ctx: Context, text: String) {
         load(ctx); val now = System.currentTimeMillis()
         // V31: the phone's line starts with its price ("GOLD 3,681.40 · …") → remember the difference to Binance
-        val ph = Regex("GOLD\\s+([0-9][0-9,]*\\.?[0-9]*)").find(text)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
+        val ph = Regex("gold\\s+([0-9][0-9,]*\\.?[0-9]*)", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)?.replace(",", "")?.toDoubleOrNull()
         var off = snap.off; var offAt = snap.offAt
         if (ph != null && !snap.price.isNaN() && now - snap.priceAt < 90_000) {
             val d = ph - snap.price
