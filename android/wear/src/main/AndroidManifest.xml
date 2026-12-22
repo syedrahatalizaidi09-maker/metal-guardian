@@ -45,6 +45,11 @@
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
         <activity
+            android:name="com.metalguardian.app.wear.CandleActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <activity
             android:name="com.metalguardian.app.wear.DetailActivity"
             android:exported="false"
             android:excludeFromRecents="true"

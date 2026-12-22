@@ -38,7 +38,7 @@ class DashActivity : ComponentActivity() {
         view = GridView(this)
         setContentView(view)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCb))
-        view.onTap = { box -> if (box != null) startActivity(DetailActivity.forBox(this, box)) }
+        view.onTap = { box -> when (box) { null -> {}; "candles" -> startActivity(android.content.Intent(this, CandleActivity::class.java)); else -> startActivity(DetailActivity.forBox(this, box)) } }
         WatchMonitor.start(applicationContext)
         askBattery()
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)

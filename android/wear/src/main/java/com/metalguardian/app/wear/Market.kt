@@ -71,6 +71,16 @@ object Market {
         } finally { c.disconnect() }
     }
 
+    /** V32: candles of any timeframe for the candle screen (empty list on error) */
+    suspend fun klines(interval: String, limit: Int): List<Candle> = withContext(Dispatchers.IO) {
+        try {
+            val k = JSONArray(get("https://fapi.binance.com/fapi/v1/klines?symbol=XAUUSDT&interval=$interval&limit=$limit"))
+            (0 until k.length()).map { i -> val a = k.getJSONArray(i)
+                Candle(a.getLong(0), a.getString(1).toDouble(), a.getString(2).toDouble(), a.getString(3).toDouble(),
+                    a.getString(4).toDouble(), a.getString(5).toDouble(), a.getString(9).toDouble()) }
+        } catch (_: Exception) { emptyList() }
+    }
+
     /** Live price + 5-min candles (every minute while the screen is on). */
     suspend fun refreshPrice(ctx: Context): Boolean = withContext(Dispatchers.IO) {
         load(ctx)
