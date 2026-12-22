@@ -56,6 +56,11 @@ object WatchLink {
         send(ctx, "/mg/signal", o.toString())
     }
 
+    /** V31: any other important alert (news, big move, session …) → normal watch notification */
+    fun note(ctx: Context, title: String, body: String, loud: Boolean) {
+        send(ctx, "/mg/note", JSONObject().put("title", title.take(120)).put("body", body.take(600)).put("loud", loud).toString())
+    }
+
     /** The phone's status line (price, market state, open trade) – at most every 30 s. */
     fun status(ctx: Context, text: String) {
         val now = System.currentTimeMillis()

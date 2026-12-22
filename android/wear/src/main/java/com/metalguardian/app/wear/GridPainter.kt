@@ -106,7 +106,7 @@ object GridPainter {
         val col = if (s.chgPct.isNaN()) DIM else if (up) G else R
         rrect(c, 108f, 122f, 342f, 156f, 17f, if (s.chgPct.isNaN()) 0xFF1A1D27.toInt() else if (up) 0xFF13261C.toInt() else 0xFF2A1216.toInt())
         text(c, "GOLD", 124f, 145f, 12f, GOLD, bold, Paint.Align.LEFT)
-        text(c, fmtPrice(s.price), 214f, 146f, 17f, Color.WHITE, bold)
+        text(c, fmtPrice(s.px), 214f, 146f, 17f, Color.WHITE, bold)
         if (!s.chgPct.isNaN()) {
             val path = Path()
             if (up) { path.moveTo(268f, 144f); path.lineTo(274f, 135f); path.lineTo(280f, 144f) } else { path.moveTo(268f, 135f); path.lineTo(274f, 144f); path.lineTo(280f, 135f) }
@@ -184,12 +184,19 @@ object GridPainter {
     private fun drawAmbient(c: Canvas, now: ZonedDateTime, s: Market.Snap) {
         val ms = now.toInstant().toEpochMilli()
         sessionRing(c, now, true)
-        // V30: no clock in the app (the watch face has it) — gold, %, news, session in big dim text
-        text(c, "GOLD", C, 150f, 20f, 0xFF8F7D4A.toInt(), bold)
-        text(c, if (s.price.isNaN()) "—" else String.format(Locale.ENGLISH, "%,.2f", s.price), C, 200f, 48f, 0xFFCCCCCC.toInt(), light)
-        if (!s.chgPct.isNaN()) text(c, (if (s.chgPct >= 0) "▲ " else "▼ ") + fmtPct(s.chgPct), C, 236f, 24f, if (s.chgPct >= 0) 0xFF3FA86B.toInt() else 0xFFB8444F.toInt())
+        // V31 always-on: big price, session (name, close time, timer), next big news (time + timer). Updates once a minute.
+        text(c, if (s.pmex) "PMEX GOLD" else "GOLD", C, 96f, 20f, 0xFF8F7D4A.toInt(), bold)
+        text(c, if (s.px.isNaN()) "—" else String.format(Locale.ENGLISH, "%,.2f", s.px), C, 158f, 62f, 0xFFDDDDDD.toInt(), bold)
+        if (!s.chgPct.isNaN()) text(c, (if (s.chgPct >= 0) "▲ " else "▼ ") + fmtPct(s.chgPct), C, 192f, 26f, if (s.chgPct >= 0) 0xFF3FA86B.toInt() else 0xFFB8444F.toInt(), bold)
+        val sn = Sessions.now(now)
+        if (sn != null) {
+            text(c, if (sn.open) "${sn.name} · band ${Panel.hm12(sn.at)}" else "${sn.name} khulega ${Panel.hm12(sn.at)}", C, 238f, 22f, 0xFF9AA8C8.toInt(), bold, maxW = 340f)
+            text(c, countdown(sn.at - ms, false) + if (sn.open) " baqi" else " mein", C, 274f, 30f, 0xFFCCCCCC.toInt(), bold)
+        } else text(c, "MARKET BAND", C, 256f, 24f, 0xFF888888.toInt(), bold)
         val ev = s.nextEvent(ms)
-        if (ev != null) text(c, if (ms >= ev.t) "LIVE: ${ev.title}" else "${ev.title} · ${countdown(ev.t - ms, false)}", C, 284f, 17f, 0xFF999999.toInt(), maxW = 300f)
-        text(c, Sessions.line(now), C, 312f, 16f, 0xFF888888.toInt(), maxW = 300f)
+        if (ev != null) {
+            text(c, ev.title, C, 318f, 21f, 0xFFC9A26A.toInt(), bold, maxW = 300f)
+            text(c, if (ms >= ev.t) "● LIVE abhi" else "${Panel.hm12(ev.t)} · ${countdown(ev.t - ms, false)}", C, 352f, 26f, 0xFFCCCCCC.toInt(), bold, maxW = 280f)
+        } else text(c, "Koi bari USD news nahi", C, 330f, 18f, 0xFF888888.toInt(), maxW = 280f)
     }
 }

@@ -83,7 +83,7 @@ class WatchMonitor : Service() {
 
     private fun statusText(): String {
         val s = Market.snap
-        val p = if (s.price.isNaN()) "—" else String.format(Locale.ENGLISH, "%,.2f", s.price)
+        val p = if (s.px.isNaN()) "—" else String.format(Locale.ENGLISH, "%,.2f", s.px)
         val pct = if (s.chgPct.isNaN()) "" else String.format(Locale.ENGLISH, " %+.2f%%", s.chgPct)
         return "Gold $p$pct · ${Sessions.status(java.time.ZonedDateTime.now()).filter { it.open }.joinToString("+") { it.s.short }.ifBlank { "market band" }}"
     }

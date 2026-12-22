@@ -84,6 +84,8 @@ object Panel {
         return Triple("${a.s.name}$more", "${Sessions.dur(since)} se · ${Sessions.dur(a.minutes)} baqi", a.s.color)
     }
 
+    @Volatile var alertsOn = true // set by the app (notification permission)
+
     fun draw(c: Canvas, bounds: Rect, now: ZonedDateTime, s: Market.Snap, face: Boolean) {
         c.save()
         val sc = min(bounds.width(), bounds.height()) / 450f
@@ -105,6 +107,8 @@ object Panel {
         val ang = Math.toRadians((pk.hour + pk.minute / 60.0) / 24.0 * 360 - 90)
         p.color = Color.WHITE; c.drawCircle(C + 200f * kotlin.math.cos(ang).toFloat(), C + 200f * kotlin.math.sin(ang).toFloat(), 7f, p)
 
+        if (face) { drawFace(c, now, s, m, ms); c.restore(); return }
+
         // top (app only — the face puts its clock here)
         if (!face) {
             text(c, m.label, C, 92f, 34f, m.color, bold)
@@ -114,8 +118,8 @@ object Panel {
         // gold price + % (green up / red down)
         val up = !(s.chgPct < 0); val pc = if (s.chgPct.isNaN()) DIM else if (up) G else R
         box(c, 70f, 128f, 380f, 172f, if (s.chgPct.isNaN()) 0xFF1A1D27.toInt() else if (up) 0xFF102A1C.toInt() else 0xFF2E1016.toInt(), pc, 22f)
-        text(c, "GOLD", 84f, 157f, 16f, GOLD, bold, Paint.Align.LEFT)
-        text(c, price(s.price), 136f, 160f, 25f, Color.WHITE, bold, Paint.Align.LEFT)
+        text(c, if (s.pmex) "PMEX" else "GOLD", 84f, 157f, 16f, GOLD, bold, Paint.Align.LEFT)
+        text(c, price(s.px), 136f, 160f, 25f, Color.WHITE, bold, Paint.Align.LEFT)
         if (!s.chgPct.isNaN()) text(c, (if (up) "▲" else "▼") + String.format(Locale.ENGLISH, "%+.2f%%", s.chgPct), 368f, 158f, 18f, pc, bold, Paint.Align.RIGHT)
 
         // 5-min candles
@@ -170,9 +174,48 @@ object Panel {
             box(c, 92f, 356f, 358f, 394f, m.dim, m.color, 20f)
             text(c, if (face) m.label else Sessions.line(now), C, 381f, if (face) 19f else 13f, m.color, bold, maxW = 250f)
         }
-        val age = if (s.priceAt > 0) (ms - s.priceAt) / 1000 else -1
-        text(c, if (age < 0) "data aa raha hai…" else if (age > 300) "⚠ price ${age / 60}m purani" else "✓ live", C, 414f, 13f, if (age in 0..300) 0xFF3FA86B.toInt() else ORANGE)
+        val (sl2, sc2) = statusLine(s, ms, alertsOn)
+        text(c, sl2, C, 414f, 13f, sc2)
         c.restore()
+    }
+
+    /** V31 watch face picture: only gold price (big) + candles + who is in control.
+     *  Clock (top), session and news (with live timers) are drawn by the watch face itself. */
+    private fun drawFace(c: Canvas, now: ZonedDateTime, s: Market.Snap, m: Mood, ms: Long) {
+        val up = !(s.chgPct < 0); val pc = if (s.chgPct.isNaN()) DIM else if (up) G else R
+        box(c, 52f, 120f, 398f, 186f, if (s.chgPct.isNaN()) 0xFF1A1D27.toInt() else if (up) 0xFF102A1C.toInt() else 0xFF2E1016.toInt(), pc, 26f)
+        text(c, if (s.pmex) "PMEX GOLD" else "GOLD", 72f, 142f, 14f, GOLD, bold, Paint.Align.LEFT)
+        text(c, price(s.px), 70f, 177f, 40f, Color.WHITE, bold, Paint.Align.LEFT, maxW = 210f)
+        if (!s.chgPct.isNaN()) {
+            text(c, if (up) "▲" else "▼", 384f, 148f, 20f, pc, bold, Paint.Align.RIGHT)
+            text(c, String.format(Locale.ENGLISH, "%+.2f%%", s.chgPct), 384f, 174f, 21f, pc, bold, Paint.Align.RIGHT)
+        }
+        // candles (last 14 × 5m, wider bodies) + mood label
+        val x0 = 50f; val x1 = 400f; val y0 = 192f; val y1 = 262f
+        box(c, x0, y0, x1, y1, 0xFF10131C.toInt(), null, 12f)
+        val cs = s.candles.takeLast(14)
+        if (cs.size >= 2) {
+            val lo = cs.minOf { it.l }; val hi = cs.maxOf { it.h }; val rng = max(hi - lo, 0.5)
+            fun y(v: Double) = (y1 - 6 - (v - lo) / rng * (y1 - y0 - 30)).toFloat()
+            val step = (x1 - x0 - 40) / max(cs.size - 1, 1)
+            cs.forEachIndexed { i, k ->
+                val x = x0 + 20 + i * step; p.color = if (k.c >= k.o) G else R
+                p.strokeWidth = 3f; c.drawLine(x, y(k.h), x, y(k.l), p)
+                val top = min(y(k.o), y(k.c)); c.drawRect(x - 7f, top, x + 7f, top + max(3f, abs(y(k.o) - y(k.c))), p)
+            }
+        }
+        text(c, m.label, C, y0 + 20f, 18f, m.color, bold)
+    }
+
+    /** bottom status line: data age, phone link, alerts on/off */
+    fun statusLine(s: Market.Snap, ms: Long, alertsOn: Boolean): Pair<String, Int> {
+        val age = if (s.priceAt > 0) (ms - s.priceAt) / 1000 else -1
+        return when {
+            !alertsOn -> "⚠ alerts band — tap" to R
+            age < 0 -> "data aa raha hai…" to ORANGE
+            age > 300 -> "⚠ price ${age / 60}m purani" to ORANGE
+            else -> ("✓ live" + if (s.phoneLinked) " · 📱 link" else " · 📱 nahi") to (if (s.phoneLinked) 0xFF3FA86B.toInt() else ORANGE)
+        }
     }
 
     /** which box was tapped (450-space) */
@@ -183,7 +226,8 @@ object Panel {
             py in 124f..176f -> "price"
             py in 176f..262f -> "candles"
             py in 262f..352f -> if (px < 225f) "session" else "news"
-            py in 352f..420f -> "mood"
+            py in 352f..400f -> "mood"
+            py in 400f..440f -> "status"
             else -> null
         }
     }
@@ -196,11 +240,14 @@ object Panel {
                 val cs = s.candles.takeLast(12)
                 val hi = cs.maxOfOrNull { it.h }; val lo = cs.minOfOrNull { it.l }
                 val mv = if (cs.size >= 2) cs.last().c - cs.first().o else Double.NaN
-                "GOLD ${price(s.price)}" to buildString {
+                "GOLD ${price(s.px)}" to buildString {
                     if (!s.chgPct.isNaN()) append("24 ghante: ${String.format(Locale.ENGLISH, "%+.2f%%", s.chgPct)}\n")
                     if (!mv.isNaN()) append("Pichla 1 ghanta: ${String.format(Locale.ENGLISH, "%+.1f", mv)} $\n")
-                    if (hi != null && lo != null) append("1 ghante ka high ${price(hi)}\nlow ${price(lo)}\n")
-                    append("\nCandles: 5-minute, Binance (PMEX se thora farq).")
+                    val sh = if (s.pmex) s.off else 0.0
+                    if (hi != null && lo != null) append("1 ghante ka high ${price(hi + sh)}\nlow ${price(lo + sh)}\n")
+                    append(if (s.pmex) String.format(Locale.ENGLISH, "\nPMEX price: mobile wala farq %+.2f $ laga hai (Binance %s).", s.off, price(s.price))
+                           else "\nYe Binance price hai. Mobile app khuli ho to watch PMEX wala farq khud laga leti hai.")
+                    append("\nCandles: 5-minute.")
                 }
             }
             "session" -> { val (n, l, _) = sessionInfo(now); "SESSION" to "$n\n$l\n\n${Sessions.line(now)}" }
@@ -209,6 +256,11 @@ object Panel {
                 "NEWS (USD)" to if (evs.isEmpty()) "Agle 7 din koi bari USD news nahi." else evs.joinToString("\n\n") {
                     "${it.title}\n${hm12(it.t)} · ${if (it.impact == "High") "BARI" else "darmiyani"}" + if (ms >= it.t) " · LIVE" else " · ${countdown(it.t - ms)} baqi"
                 } + "\n\nNews se 15 min pehle aur 10 min baad nayi trade se bachein."
+            }
+            "status" -> "ALERTS & LINK" to buildString {
+                append(if (alertsOn) "Watch notifications: ON ✓\n" else "Watch notifications: BAND ✗\nNeeche button se ON karein.\n")
+                append(if (s.phoneLinked) "Mobile app: link ✓ (${(ms - s.phoneAt) / 1000}s pehle)\n" else "Mobile app: link nahi.\nMobile par Metal Guardian khulein aur naya APK lagayein.\n")
+                append("\nWatch khud: bari USD news (15 min pehle + LIVE), bara move, London/NY open.\nMobile se: signals, trade, news aur bare alerts.")
             }
             else -> {
                 val m = mood(s, ms); val sig = s.signal

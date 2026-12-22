@@ -54,6 +54,7 @@ object Alerts {
     }
 
     fun check(ctx: Context, s: Market.Snap) {
+        if (s.phoneLinked) return // V31: the phone sends its own news / big move / session alerts → no double alerts
         val now = System.currentTimeMillis()
         // news: 15 min before + when it is released (high impact USD)
         for (e in s.events) {

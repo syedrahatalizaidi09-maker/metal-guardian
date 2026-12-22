@@ -20,6 +20,11 @@ class SignalListener : WearableListenerService() {
         val text = try { String(e.data, Charsets.UTF_8) } catch (_: Exception) { return }
         when (e.path) {
             "/mg/status" -> { Market.setPhone(this, text.take(120)) }
+            "/mg/note" -> { // V31: important phone alert → watch notification (tap = full message)
+                val o = try { JSONObject(text) } catch (_: Exception) { return }
+                val t = o.optString("title"); Market.load(this)
+                Alerts.note(this, 60 + (t.hashCode() and 0xF), t, o.optString("body"), o.optBoolean("loud"))
+            }
             "/mg/signal" -> {
                 val s = try { Market.signalFromJson(JSONObject(text)) } catch (_: Exception) { return }
                 if (s.kind == "trade") { Market.setSignal(this, s); show(this, s) } else Alerts.signal(this, s)
