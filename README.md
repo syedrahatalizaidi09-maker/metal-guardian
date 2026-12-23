@@ -1,11 +1,11 @@
 # Metal Guardian robot — signal log
 
-Updated 2026-12-23T20:15:18.368Z · 118 signals (last 120 days). Prices = COMEX + PMEX offset. Full data: signals.json
+Updated 2026-12-23T20:57:20.724Z · 119 signals (last 120 days). Prices = COMEX + PMEX offset. Full data: signals.json
 
 | Metal | Kind | Signals | Target | SL | Time-out | No entry | Open | Success | Net R |
 |---|---|---|---|---|---|---|---|---|---|
 | XAG | robot-zone-info | 5 | 1 | 4 | 0 | 0 | 0 | 20% | -2.8 |
 | XAU | robot-big | 35 | 29 | 1 | 0 | 5 | 0 | 97% | 28.0 |
-| XAU | robot-quality | 9 | 3 | 5 | 0 | 0 | 1 | 38% | -2.0 |
+| XAU | robot-quality | 9 | 4 | 5 | 0 | 0 | 0 | 44% | -1.0 |
 | XAU | robot-zone | 23 | 12 | 6 | 5 | 0 | 0 | 70% | 10.4 |
-| XAU | robot-zone-info | 46 | 24 | 21 | 1 | 0 | 0 | 52% | 6.0 |
+| XAU | robot-zone-info | 47 | 24 | 21 | 1 | 0 | 1 | 52% | 6.0 |
