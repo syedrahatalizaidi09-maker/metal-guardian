@@ -34,7 +34,7 @@
   }
   function holiBanner() {
     const m = mktState(); if (m.open && !m.soon) return '';
-    if (!m.open) return `<div class="u-ban"><b>⛔ ${esc(m.why)}</b><span>Khulegi ${pktFull(m.reopen)} PKT · ${dur(m.reopen - Date.now())} baad</span></div>`;
+    if (!m.open) return `<div class="u-ban" data-act="wk"><b>⛔ ${esc(m.why)}</b><span>Khulegi ${pktFull(m.reopen)} PKT · ${dur(m.reopen - Date.now())} baad</span><span class="gd b">📰 Weekend Bulletin parhein ›</span></div>`;
     const h = m.soon; return `<div class="u-ban gd"><b>${h.name}</b><span>${esc(h.note)} · band ${pkt(h.close)} PKT (${dur(h.close - Date.now())} baad) · khulegi ${pktFull(h.open)}</span></div>`;
   }
 
@@ -212,6 +212,85 @@
   function flowBook() { const bk = st.data && st.data.book, off = st.offNow ? st.offNow.off : 0; if (!bk || !bk.walls) return null;
     const w = bk.walls.map(x => ({ p: x.price + off, q: x.qty, side: x.side, mult: x.mult })).sort((a, b) => b.p - a.p); return { w, imb: bk.imbalance, bid: bk.bidVol, ask: bk.askVol, t: bk.time }; }
 
+
+  /* ---------- live tile states (blink + one-line label) ---------- */
+  function tileStates() {
+    const now = Date.now(), px = PX(), mk = MK(), a15 = (mk && mk.ms.atr15) || 5, T = {};
+    // News: next big US event timer; blink 15 min before → 5 min after
+    const nb = nextBig(); if (nb) { const dt = nb.t - now, nm = nb.title.replace(/ (m\/m|q\/q|y\/y)$/i, '').slice(0, 16);
+      T.news = { lab: dt > 0 ? `${nm}<br><b>${dur(dt)}</b>` : `${nm}<br><b>● LIVE</b>`, cls: dt <= 15 * 60e3 && dt > -5 * 60e3 ? 'bk-gd' : dt <= 60 * 60e3 && dt > 0 ? 'hot' : '' }; }
+    // Opportunity: newest active one not yet opened → blink green (BUY) / red (SELL)
+    const act = oppList('today').filter(r => oppState(r, now).active), nw = act.find(r => !U.seen.has(r.id)) || null, o = nw || act[0];
+    if (o) T.opp = { lab: `${o.side} ${UFMT(o.entry, 0)}${act.length > 1 ? `<br>+${act.length - 1} aur` : ''}`, cls: nw ? (o.side === 'BUY' ? 'bk-up' : 'bk-dn') : (o.side === 'BUY' ? 'on-up' : 'on-dn') };
+    // Trend (M15): direction + weak/strong; blink for 30 min after it changes, and while strong
+    const R = trendRead('15m'); if (R) { if (U.trDir !== R.dir) { U.trDir = R.dir; U.trT = now; } const strong = Math.abs(R.sc) >= 3, fresh = now - (U.trT || 0) < 30 * 60e3 && U.trT && R.dir;
+      T.trend = R.dir ? { lab: `${R.dir > 0 ? '▲ UP' : '▼ DOWN'}<br><b>${strong ? 'STRONG' : 'weak'}</b>`, cls: (fresh || strong) ? (R.dir > 0 ? 'bk-up' : 'bk-dn') : (R.dir > 0 ? 'on-up' : 'on-dn') } : { lab: '↔ range', cls: '' }; }
+    // Levels: price at a STRONG support/resistance, or a strong level just broke (last closed 15m candle)
+    const L = levelsNow(); if (L && isNum(px)) { const near = L.xs.filter(l => l.strong && Math.abs(l.p - px) <= Math.max(1.5, 0.3 * a15)).sort((a, b) => Math.abs(a.p - px) - Math.abs(b.p - px))[0];
+      const B = bars('15m').filter(b => b.t + 900e3 <= now), c1 = B.length > 1 ? B[B.length - 1].c : null, c0 = B.length > 1 ? B[B.length - 2].c : null;
+      const brk = isNum(c1) && isNum(c0) ? L.xs.find(l => l.strong && (c0 - l.p) * (c1 - l.p) < 0) : null;
+      if (brk) T.levels = { lab: `TOOTA ${c1 > brk.p ? '▲' : '▼'}<br><b>${UFMT(brk.p, 0)}</b>`, cls: c1 > brk.p ? 'bk-up' : 'bk-dn' };
+      else if (near) T.levels = { lab: `${near.res ? 'Strong R' : 'Strong S'}<br><b>${UFMT(near.p, 0)}</b>`, cls: near.res ? 'bk-dn' : 'bk-up' };
+      else { const n2 = L.xs.slice().sort((a, b) => Math.abs(a.p - px) - Math.abs(b.p - px))[0]; if (n2) T.levels = { lab: `${n2.strong ? 'strong' : 'weak'} ${n2.res ? 'R' : 'S'}<br><b>${UFMT(n2.p, 0)}</b>`, cls: '' }; } }
+    // Order flow: blink when a big wall (≥8× normal) sits within $3 of price, or 2h taker buying/selling is lopsided (≥62% / ≤38%), or volume ≥2× normal
+    const fb = flowBook(), f = st.an && st.an.flow; if (isNum(px)) { const w = fb ? fb.w.filter(x => x.mult >= 8 && Math.abs(x.p - px) <= 3).sort((a, b) => b.q - a.q)[0] : null, bp = f && isNum(f.buyPct) ? f.buyPct : null, rv = f && isNum(f.rvol) ? f.rvol : null;
+      if (w) T.flow = { lab: `${w.side === 'ask' ? 'SELL wall' : 'BUY wall'}<br><b>${UFMT(w.p, 0)}</b>`, cls: w.side === 'ask' ? 'bk-dn' : 'bk-up' };
+      else if (bp !== null && (bp >= 62 || bp <= 38)) T.flow = { lab: `${bp >= 62 ? 'Buyers' : 'Sellers'}<br><b>${fx(bp >= 62 ? bp : 100 - bp, 0)}%</b>`, cls: bp >= 62 ? 'bk-up' : 'bk-dn' };
+      else if (rv !== null && rv >= 2) T.flow = { lab: `Volume<br><b>${fx(rv, 1)}×</b>`, cls: 'bk-gd' };
+      else if (bp !== null) T.flow = { lab: `buyers ${fx(bp, 0)}%`, cls: '' }; }
+    if (st.myTrade) { const tr = st.myTrade, d = tr.side === 'BUY' ? 1 : -1, pl = isNum(px) ? (px - tr.entry) * d : null; T.trade = { lab: isNum(pl) ? `<b>${sgnUsd(pl)}</b>` : 'ON', cls: isNum(pl) ? (pl >= 0 ? 'on-up' : 'on-dn') : '' }; }
+    return T;
+  }
+
+
+  /* ---------- 📰 Weekend bulletin: the whole week + next week ---------- */
+  const nyDay = t => new Date(t + (nyParts(t).h < 18 ? 0 : 864e5) - 5 * 3600e3).toISOString().slice(0, 10); // gold trading day (NY 18:00 → 17:00)
+  function weekData() {
+    const now = Date.now(), H = bars('1h').filter(b => b.t + 3600e3 <= now); if (H.length < 60) return null;
+    // current/last trading week = since the latest Sunday 18:00 NY open
+    let start = null; for (let i = H.length - 1; i > 0; i--) { if (H[i].t - H[i - 1].t > 20 * 3600e3) { start = i; break; } } if (start === null) start = Math.max(0, H.length - 120);
+    const W = H.slice(start), prevW = (() => { let s0 = null; for (let i = start - 1; i > 0; i--) if (H[i].t - H[i - 1].t > 20 * 3600e3) { s0 = i; break; } return s0 === null ? null : H.slice(s0, start); })();
+    const o = W[0].o, c = W[W.length - 1].c, h = Math.max(...W.map(b => b.h)), l = Math.min(...W.map(b => b.l));
+    const days = []; const g = {}; for (const b of W) { const k = nyDay(b.t); (g[k] = g[k] || []).push(b); }
+    for (const k of Object.keys(g).sort()) { const x = g[k]; days.push({ k, o: x[0].o, c: x[x.length - 1].c, h: Math.max(...x.map(b => b.h)), l: Math.min(...x.map(b => b.l)), t: x[0].t }); }
+    const wi = weekInfo(), P = (h + l + c) / 3;
+    return { W, o, c, h, l, ch: c - o, pct: (c - o) / o * 100, days, prev: prevW && prevW.length ? { o: prevW[0].o, c: prevW[prevW.length - 1].c, h: Math.max(...prevW.map(b => b.h)), l: Math.min(...prevW.map(b => b.l)) } : null,
+      avg: wi && wi.avg, piv: { P, R1: 2 * P - l, S1: 2 * P - h, R2: P + (h - l), S2: P - (h - l) }, from: W[0].t, to: W[W.length - 1].t + 3600e3 };
+  }
+  function moveAfter(t, mins) { const B = bars('15m'); let i0 = -1; for (let i = B.length - 1; i >= 0; i--) if (B[i].t + 900e3 <= t) { i0 = i; break; } if (i0 < 0) return null; const base = B[i0].c, j = B.findIndex(b => b.t + 900e3 >= t + mins * 60e3); return j > i0 ? B[j].c - base : null; }
+  function wkBulletin() {
+    const w = weekData(), now = Date.now(), m = mktState(), fs = +LS.get('u_fs', 1), fn = +LS.get('u_fn', 1); if (!w) return '<p class="mut">Hafte ka data abhi kam hai.</p>';
+    const I = window.MGI, c4 = bars('4h').map(b => b.c), cD = (() => { const g = {}; for (const b of bars('4h')) g[nyDay(b.t)] = b.c; return Object.values(g); })();
+    const t1 = (MK() && MK().ms.trend) || 0, t4 = c4.length > 60 ? (ema(c4.slice(-120), 20) > ema(c4.slice(-120), 50) ? 1 : -1) : 0, tD = cD.length > 22 ? (ema(cD, 10) > ema(cD, 20) ? 1 : -1) : 0;
+    const N0 = n => `<b class="n">${UFMT(n, 0)}</b>`, N1 = n => `<b class="n">${UFMT(n, 1)}</b>`, S = v => `<b class="n ${v >= 0 ? 'up' : 'dn'}">${sgnUsd(v, 1)}</b>`;
+    const big = w.days.slice().sort((a, b) => Math.abs(b.c - b.o) - Math.abs(a.c - a.o))[0];
+    const dayName = k => new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' }).format(new Date(k + 'T12:00:00Z'));
+    const ev = (() => { const g = new Map(); for (const e of usEvents().filter(e => e.impact === 'High' && e.t >= w.from && e.t <= now)) { const x = g.get(e.t); if (x) x.title += ' + ' + e.title.replace(/^(Core )?/, m => m); else g.set(e.t, { ...e }); } return [...g.values()]; })(), evNext = usEvents().filter(e => e.impact === 'High' && e.t > now && e.t < now + 9 * 864e5);
+    const hs = ((st.news && st.news.headlines) || []).filter(h => h.t > now - 7 * 864e5), bull = hs.filter(h => h.s > 0.15).length, bear = hs.filter(h => h.s < -0.15).length;
+    const dx = (() => { try { const sr = M.state && M.state.series && M.state.series.dxy; if (!sr || sr.length < 20) return null; const a = sr.find(x => x.t >= w.from) || sr[0], b = sr[sr.length - 1]; return { ch: (b.c - a.c) / a.c * 100, last: b.c }; } catch { return null; } })();
+    const lean = t1 + t4 + tD + (dx ? (dx.ch > 0.3 ? -1 : dx.ch < -0.3 ? 1 : 0) : 0) + (bull - bear >= 3 ? 1 : bear - bull >= 3 ? -1 : 0);
+    const avg = w.avg || (w.h - w.l), upT = w.c + 0.6 * avg, dnT = w.c - 0.6 * avg, L = levelsNow();
+    const leanTxt = lean >= 2 ? '<b class="up">UPAR ka jhukao</b>' : lean <= -2 ? '<b class="dn">NEECHE ka jhukao</b>' : '<b class="gd">do-tarfa (koi saaf jhukao nahi)</b>';
+    return `<div class="u-wk" style="--fs:${fs};--fn:${fn}"><div class="sb"><h3 class="u-h" style="margin:0">📰 Weekend Bulletin</h3></div>
+      <div class="u-row" style="margin:8px 0 10px"><span class="t mut">Text</span><button class="u-tg" data-act="fs" data-v="-1">A−</button><button class="u-tg" data-act="fs" data-v="1">A+</button><span class="t mut" style="margin-left:8px">Numbers</span><button class="u-tg" data-act="fn" data-v="-1">1−</button><button class="u-tg" data-act="fn" data-v="1">1+</button></div>
+      <div class="t mut">${pktFull(w.from)} → ${pktFull(w.to)} PKT${!m.open ? ` · market khulegi ${pktFull(m.reopen)}` : ''}</div>
+      <div class="u-card"><div class="lbl">1 · Hafte ka nateeja</div><div class="g4 u-nums"><div><small>OPEN</small>${N1(w.o)}</div><div><small>HIGH</small>${N1(w.h)}</div><div><small>LOW</small>${N1(w.l)}</div><div><small>CLOSE</small>${N1(w.c)}</div></div>
+        <p>Gold is hafte ${S(w.ch)} (${fx(w.pct, 2)}%) ${w.ch >= 0 ? 'upar' : 'neeche'} band hua. Poori harkat ${N0(w.h - w.l)} dollar ki rahi${w.avg ? ` — aam hafte (${N0(w.avg)}) se ${w.h - w.l > w.avg * 1.15 ? 'ZYADA, yaani tez hafta' : w.h - w.l < w.avg * 0.85 ? 'KAM, yaani dheema hafta' : 'taqreeban barabar'}` : ''}. Close hafte ki range ke ${(w.c - w.l) / ((w.h - w.l) || 1) > 0.66 ? 'UPAR wale hisse' : (w.c - w.l) / ((w.h - w.l) || 1) < 0.34 ? 'NEECHE wale hisse' : 'beech'} mein hua — ${(w.c - w.l) / ((w.h - w.l) || 1) > 0.66 ? 'khareedar aakhir tak haavi rahe' : (w.c - w.l) / ((w.h - w.l) || 1) < 0.34 ? 'bechne wale aakhir tak haavi rahe' : 'aakhir mein koi haavi nahi tha'}.${w.prev ? ` Pichle hafte ka close ${N1(w.prev.c)} tha.` : ''}</p></div>
+      <div class="u-card"><div class="lbl">2 · Din ba din</div>${w.days.map(d => `<div class="sb u-sess"><span>${dayName(d.k)}</span><span>${S(d.c - d.o)} · ${N0(d.l)}–${N0(d.h)}</span></div>`).join('')}<p>Sab se bara din ${dayName(big.k)} tha (${S(big.c - big.o)}).</p></div>
+      <div class="u-card"><div class="lbl">3 · Rujhaan (trend)</div><div class="g3 u-nums"><div><small>1 GHANTA</small><b class="${t1 > 0 ? 'up' : 'dn'}">${t1 > 0 ? '▲ UPAR' : '▼ NEECHE'}</b></div><div><small>4 GHANTE</small><b class="${t4 > 0 ? 'up' : 'dn'}">${t4 > 0 ? '▲ UPAR' : t4 < 0 ? '▼ NEECHE' : '—'}</b></div><div><small>ROZANA</small><b class="${tD > 0 ? 'up' : 'dn'}">${tD > 0 ? '▲ UPAR' : tD < 0 ? '▼ NEECHE' : '—'}</b></div></div>
+        <p>${t4 === tD && t4 ? `Bara rujhaan saaf ${t4 > 0 ? 'UPAR' : 'NEECHE'} hai — ${t1 === t4 ? 'chhota trend bhi saath hai.' : 'magar chhota (1h) trend ulta hai, yaani abhi wapsi (pullback) chal rahi hai.'}` : 'Bare aur chhote trend mile-jule hain — market faisla nahi kar payi.'}</p></div>
+      <div class="u-card"><div class="lbl">4 · News aur unka asar</div>${ev.length ? ev.slice(-8).map(e => { const a30 = moveAfter(e.t, 30), a120 = moveAfter(e.t, 120); return `<div class="u-sess"><div class="sb"><span class="b">${esc(e.title)}</span><span class="t mut">${pktFull(e.t)}</span></div><div class="t">${e.actual ? `Actual ${esc(e.actual)} vs forecast ${esc(e.forecast ?? '—')} · ` : ''}30 min ${isNum(a30) ? S(a30) : '—'} · 2 ghante ${isNum(a120) ? S(a120) : '—'}</div></div>`; }).join('') : '<p class="mut">Is hafte koi bari US news ka record nahi mila.</p>'}
+        <p>Khabron ka mizaaj: ${bull} gold ke haq mein, ${bear} khilaf${hs.length ? ` (${hs.length} headlines)` : ''}.${dx ? ` Dollar (DXY) is hafte ${dx.ch >= 0 ? '+' : ''}${fx(dx.ch, 2)}% — ${dx.ch > 0.2 ? 'mazboot dollar ne gold ko dabaya' : dx.ch < -0.2 ? 'kamzor dollar ne gold ko sahara diya' : 'dollar ka asar halka raha'}.` : ''}</p></div>
+      <div class="u-card"><div class="lbl">5 · Levels (agle hafte ke liye)</div><div class="g3 u-nums"><div><small>HAFTE KA HIGH</small><b class="n dn">${UFMT(w.h, 1)}</b><em>strong resistance</em></div><div><small>PIVOT</small><b class="n">${UFMT(w.piv.P, 1)}</b><em>beech ki line</em></div><div><small>HAFTE KA LOW</small><b class="n up">${UFMT(w.l, 1)}</b><em>strong support</em></div></div>
+        <p>Weekly R1 ${N1(w.piv.R1)} · R2 ${N1(w.piv.R2)} · S1 ${N1(w.piv.S1)} · S2 ${N1(w.piv.S2)}. Round numbers: ${N0(Math.round(w.c / 50) * 50 + 50)} aur ${N0(Math.round(w.c / 50) * 50 - 50)}.${L && L.xs.filter(l => l.strong).length ? ` Abhi ke strong levels: ${L.xs.filter(l => l.strong).map(l => N0(l.p) + ' (' + esc(lvName(l)) + ')').join(', ')}.` : ''}</p></div>
+      <div class="u-card ai"><div class="lbl">6 · Agla hafta kaisa ho sakta hai</div>
+        <p>Aam hafte ki range ~${N0(avg)} dollar hai. Is hisaab se agle hafte gold ${N0(dnT)} se ${N0(upT)} ke beech ghoom sakta hai. Jhukao: ${leanTxt} (1h ${t1 > 0 ? '+' : '−'}, 4h ${t4 > 0 ? '+' : t4 < 0 ? '−' : '0'}, rozana ${tD > 0 ? '+' : tD < 0 ? '−' : '0'}${dx ? `, dollar ${dx.ch > 0.3 ? '−' : dx.ch < -0.3 ? '+' : '0'}` : ''}, khabrein ${bull - bear >= 3 ? '+' : bear - bull >= 3 ? '−' : '0'}).</p>
+        <p><b class="up">Agar ${UFMT(w.piv.R1, 0)} ke upar din band ho</b> → ${N0(w.piv.R2)} aur phir ${N0(w.h + 0.5 * avg)} ki taraf.<br><b class="dn">Agar ${UFMT(w.piv.S1, 0)} ke neeche din band ho</b> → ${N0(w.piv.S2)} aur phir ${N0(w.l - 0.5 * avg)} ki taraf.<br>Pivot ${N0(w.piv.P)} ke aas paas rahe to range ka hafta — kinaron par trade.</p>
+        ${evNext.length ? `<p><b>Agle hafte ki bari US news:</b></p><ul class="k">${evNext.slice(0, 10).map(e => `<li>${pktFull(e.t)} — ${esc(e.title)}${evInfo(e.title) ? ` <span class="mut">(${esc(evInfo(e.title)[1])})</span>` : ''}</li>`).join('')}</ul>` : '<p class="mut">Agle hafte ka calendar abhi nahi aaya (aam tor par Sunday ko aata hai).</p>'}
+        ${HOLI.filter(h => h.close > now && h.close < now + 9 * 864e5).map(h => `<p>⚠️ ${h.name}: ${esc(h.note)} — chhutti ke aas paas volume patla, achanak jhatke mumkin.</p>`).join('')}
+        <p class="mut">Ye jhukao aur range andaza hai (trend, dollar, khabrein aur aam range se), pakki peshgoi nahi. Signals ke liye Opportunity window ke tested % dekhein.</p></div></div>`;
+  }
+
   /* =============================== VIEWS =============================== */
   function vHome() {
     const px = PX(), d = h24(), ch = d && isNum(px) ? px - d.o : null, pct = ch !== null ? ch / d.o * 100 : null, sn = sessNow(), nb = nextBig(), dir = direction(), b = ifNow('BUY'), s = ifNow('SELL');
@@ -228,7 +307,7 @@
       <ul class="k">${dir.pts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
     <div class="g2">${box(b, 'buy')}${box(s, 'sell')}</div>${better ? `<div class="t sub" style="margin:2px 4px 12px">👉 ${better}</div>` : ''}
     ${tr ? `<div class="u-card" data-act="go" data-v="trade" style="border-color:var(--gold)">${tradeMini(tr)}</div>` : ''}
-    <div class="g4 u-tiles">${[['plan', '📅', 'Aaj ka Plan'], ['opp', '🎯', 'Opportunity', nNew ? `${nNew} naye` : opps.length ? `${opps.length} active` : ''], ['news', '📰', 'News', nb && nb.t > Date.now() ? dur(nb.t - Date.now()) : ''], ['levels', '🧱', 'Levels'], ['trend', '📈', 'Trend'], ['now', '🔍', 'Abhi ka jaiza'], ['flow', '🌊', 'Order flow'], ['trade', '📌', 'Meri trade', tr ? 'ON' : '']].map(([v, i, t, bd]) => `<button class="u-tile" data-act="go" data-v="${v}"><span class="ic">${i}</span>${t}${bd ? `<em>${esc(bd)}</em>` : ''}</button>`).join('')}</div>
+    ${(() => { const TS = tileStates(); return `<div class="g4 u-tiles">${[['plan', '📅', 'Aaj ka Plan'], ['opp', '🎯', 'Opportunity'], ['news', '📰', 'News'], ['levels', '🧱', 'Levels'], ['trend', '📈', 'Trend'], ['now', '🔍', 'Abhi ka jaiza'], ['flow', '🌊', 'Order flow'], ['trade', '📌', 'Meri trade']].map(([v, i, t]) => { const x = TS[v]; return `<button class="u-tile ${x ? x.cls : ''}" data-act="go" data-v="${v}"><span class="ic">${i}</span>${t}${x ? `<em>${x.lab}</em>` : ''}</button>`; }).join('')}</div>`; })()}
     ${opps.slice(0, 2).map(oppCard).join('')}
     ${batteryWarn()}`;
   }
@@ -381,8 +460,8 @@
   }
 
   function vMore() {
-    const it = [['hist', '📜', 'History (saare signals)'], ['legacy:report', '📊', 'Signal report'], ['legacy:journal', '▤', 'Trade journal'], ['legacy:risk', '⛨', 'Risk calculator'], ['legacy:inbox', '🔔', 'Alerts inbox'], ['aikey', '🔑', 'AI key'], ['legacy:settings', '⚙', 'Data, PMEX aur settings'], ['legacy:overview', '🗂', 'Purana dashboard'], ['logout', '🔒', 'Logout']];
-    return `<div class="u-list">${it.map(([v, i, t]) => `<button class="u-li" data-act="${v.startsWith('legacy:') ? 'legacy' : v === 'aikey' || v === 'logout' ? v : 'go'}" data-v="${v.replace('legacy:', '')}"><span>${i}</span>${t}<em>›</em></button>`).join('')}</div>
+    const it = [['wk', '📰', 'Weekend Bulletin (hafte ka khulasa)'], ['hist', '📜', 'History (saare signals)'], ['legacy:report', '📊', 'Signal report'], ['legacy:journal', '▤', 'Trade journal'], ['legacy:risk', '⛨', 'Risk calculator'], ['legacy:inbox', '🔔', 'Alerts inbox'], ['aikey', '🔑', 'AI key'], ['legacy:settings', '⚙', 'Data, PMEX aur settings'], ['legacy:overview', '🗂', 'Purana dashboard'], ['logout', '🔒', 'Logout']];
+    return `<div class="u-list">${it.map(([v, i, t]) => `<button class="u-li" data-act="${v.startsWith('legacy:') ? 'legacy' : v === 'aikey' || v === 'logout' || v === 'wk' ? v : 'go'}" data-v="${v.replace('legacy:', '')}"><span>${i}</span>${t}<em>›</em></button>`).join('')}</div>
       <div class="u-card"><div class="sb s"><span>Popup alarm</span><button class="u-tg ${st.popOn ? 'on' : ''}" data-act="popon">${st.popOn ? 'ON' : 'OFF'}</button></div><div class="sb s" style="margin-top:8px"><span>Sound</span><button class="u-tg ${st.sound ? 'on' : ''}" data-act="sound">${st.sound ? 'ON' : 'OFF'}</button></div><div class="sb s" style="margin-top:8px"><span>PMEX price</span><button class="u-tg ${st.pmMode ? 'on' : ''}" data-act="pm">${st.pmMode ? 'ON' : 'OFF'}</button></div></div>
       <div class="t mut" style="padding:4px">Metal Guardian V34 · faisla aap ka — app sirf maloomat deti hai, order nahi lagati.</div>`;
   }
@@ -415,7 +494,7 @@
   }
   function openSheet(kind, arg) { U.sheet = { kind, arg }; history.pushState({ u2s: 1 }, ''); $('u2s').classList.add('show'); drawSheet(); $('u2sb').parentElement.scrollTop = 0; }
   function closeSheet(fromPop) { if (!U.sheet) return; U.sheet = null; $('u2s').classList.remove('show'); if (!fromPop) { U.skipPop = true; history.back(); } draw(true); }
-  function drawSheet() { const s = U.sheet; if (!s) return; let h = ''; try { h = s.kind === 'opp' ? oppSheet(s.arg) : s.kind === 'lv' ? lvSheet(s.arg) : s.kind === 'cand' ? candleSheet(s.arg) : s.kind === 'head' ? headSheet(s.arg) : s.kind === 'if' ? ifSheet(s.arg) : ''; } catch (e) { h = `<p class="mut">${esc(e.message)}</p>`; } $('u2sb').innerHTML = h; }
+  function drawSheet() { const s = U.sheet; if (!s) return; let h = ''; try { h = s.kind === 'opp' ? oppSheet(s.arg) : s.kind === 'lv' ? lvSheet(s.arg) : s.kind === 'cand' ? candleSheet(s.arg) : s.kind === 'head' ? headSheet(s.arg) : s.kind === 'if' ? ifSheet(s.arg) : s.kind === 'wk' ? wkBulletin() : ''; } catch (e) { h = `<p class="mut">${esc(e.message)}</p>`; } $('u2sb').innerHTML = h; }
   function ifSheet(side) { const x = ifNow(side); if (!x) return ''; const dir = direction();
     return `<h3 class="u-h">Abhi ${side} karein to</h3><div class="g3 u-nums box"><div><small>ENTRY</small><b>${UFMT(x.px, 1)}</b></div><div><small>STOP</small><b class="dn">${UFMT(x.sl, 1)}</b><em>${usdF(-x.risk)}</em></div><div><small>TARGET</small><b class="up">${UFMT(x.tp, 1)}</b><em>+$${fx(x.rew, 1)}</em></div></div>
       <div class="u-card"><div class="sb s"><span>Risk : Reward</span><b>1 : ${fx(x.rr, 1)}</b></div><div class="sb s"><span>1 oz risk</span><b>PKR ${x.pkr.toLocaleString()}</b></div><div class="sb s"><span>Trend</span><b class="${x.withTrend ? 'up' : 'yl'}">${x.withTrend ? 'saath ✅' : 'khilaf ⚠️'}</b></div></div>
@@ -453,6 +532,8 @@
     else if (act === 'cltr') { try { $('tbClose').click(); } catch { } }
     else if (act === 'edtr') { try { $('tbEdit') ? $('tbEdit').click() : openTake({ sym: st.sym, side: st.myTrade.side, entry: st.myTrade.entry, stop: st.myTrade.stop, t1: st.myTrade.t1, t2: st.myTrade.t2 }); } catch { } }
     else if (act === 'logout') { if (confirm('Logout karein? Dobara kholne par password lagega.')) { try { LS.set('authUid', ''); window.MGCloud.state.fb.auth().signOut(); } catch { } setTimeout(() => location.reload(), 600); } }
+    else if (act === 'fs' || act === 'fn') { const k = 'u_' + act, x = Math.max(0.85, Math.min(1.8, +LS.get(k, 1) + 0.15 * +v)); LS.set(k, x); drawSheet(); }
+    else if (act === 'wk') openSheet('wk');
     else if (act === 'legacy') legacy(v);
     else if (act === 'unlegacy') unLegacy();
     else if (act === 'refresh') { try { load(); pollSpot(); refreshNews(); } catch { } toast('⟳ Data dobara load ho raha hai'); }
@@ -503,7 +584,8 @@
   }
   function startUI() {
     shell(); document.body.classList.add('gatewait'); const runGate = () => { document.body.classList.remove('gatewait'); try { gate(); } catch (e) { console.warn('gate', e); } }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runGate); else setTimeout(runGate, 0); history.replaceState({ u2: 'home' }, ''); draw(true); loadNewsStats(); setInterval(loadNewsStats, 3 * 3600e3);
-    setInterval(() => { try { watchNew(); } catch (e) { console.warn('watchNew', e); } const now = Date.now(); if (now - U.lastDraw >= 2000) { U.lastDraw = now; draw(false); } }, 1000);
+    setInterval(() => { try { const m = mktState(); if (!m.open && m.reopen - Date.now() > 3 * 3600e3 && !document.body.classList.contains('locked') && !U.sheet && LS.get('wkSeen', 0) !== m.reopen && bars('1h').length > 60) { LS.set('wkSeen', m.reopen); openSheet('wk'); } } catch { }
+      try { watchNew(); } catch (e) { console.warn('watchNew', e); } const now = Date.now(); if (now - U.lastDraw >= 2000) { U.lastDraw = now; draw(false); } }, 1000);
     window.__mgVoiceResult = t => { t = String(t || '').trim(); if (t) askAI(t); }; window.__mgVoiceErr = m => toast('🎤 ' + esc(m || 'Voice band ho gayi'));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(true); });
   }
