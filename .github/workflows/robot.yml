@@ -1,7 +1,8 @@
 name: Metal Guardian robot
 on:
-  schedule:
-    - cron: '*/10 * * * *'
+  schedule: # V34: only while gold trades — every 2 h Mon–Fri + Sunday open (saves Actions minutes)
+    - cron: '17 */2 * * 1-5'
+    - cron: '17 23 * * 0'
   push:
     branches: [main]
   workflow_dispatch:
@@ -31,7 +32,6 @@ jobs:
       - name: Analyse market and send alerts
         continue-on-error: true
         env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           PMEX_OFFSET: ${{ secrets.PMEX_OFFSET }}
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: node robot.js

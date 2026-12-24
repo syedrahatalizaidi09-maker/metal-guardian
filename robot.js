@@ -509,7 +509,7 @@
       const n = S.last, k = Math.min(24, n); let d = 0, v = 0; for (let i = n - k + 1; i <= n; i++) { d += S.delta[i]; v += S.v[i]; }
       out.available = true; out.deltaRatio = v ? d / v : 0; out.buyPct = v ? 50 * (1 + d / v) : 50;
       const rv = S.v[n] / S.volSma[n]; out.rvol = isNum(rv) ? rv : null;
-      const pc = S.c[n] - S.c[n - k + 1]; out.cvdDiv = Math.sign(pc) !== Math.sign(d) && Math.abs(pc) > 0.3 * S.atr[n] ? (pc > 0 ? 'bearish' : 'bullish') : null;
+      const pc = S.c[n] - S.c[n - k + 1]; out.cvdDiv = v && Math.abs(d / v) >= 0.06 && Math.sign(pc) !== Math.sign(d) && Math.abs(pc) > 0.3 * S.atr[n] ? /* V34: a tiny net delta is noise, not divergence */ (pc > 0 ? 'bearish' : 'bullish') : null;
     }
     if (ctx.book) { out.bookImb = ctx.book.imbalance; out.bookBid = ctx.book.bidVol; out.bookAsk = ctx.book.askVol; }
     if (ctx.oi && ctx.oi.length > 6) {
@@ -1022,7 +1022,8 @@
 /* ===== Metal Guardian robot — runs on GitHub's servers (Actions) every ~10 minutes =====
    1) Collects COMEX futures (≈ PMEX), Dollar Index, US 10Y, CFTC positioning, calendar and news → data/market.json (read by the app)
    2) Runs the same analysis engine as the app on COMEX gold & silver
-   3) Sends phone alerts through ntfy (topic kept in the GitHub secret NTFY_TOPIC)
+   3) Sends phone alerts through ntfy (topic kept in the GitHub secret NTFY_TOPIC — V34: no longer passed, the app and watch alert themselves)
+   4) V34: records what gold did after each US news release → data/news_stats.json
    Alert memory is kept in data/state.json on the website so the same alert is not sent twice. */
 const fs = require('fs');
 const I = globalThis.MGI, E = globalThis.MGE;
@@ -1203,6 +1204,38 @@ async function ntfy(title, message, priority = 3, tags = []) {
   out.robot.alerts = alerts.map(a => a.title); out.robot.results = Object.fromEntries(Object.entries(results).map(([k, v]) => [k, { price: v.price, state: v.state, composite: v.composite }]));
   fs.mkdirSync('data', { recursive: true });
   fs.writeFileSync('data/market.json', JSON.stringify(out)); fs.writeFileSync('data/state.json', JSON.stringify(state));
+  try { // V34: what gold did after every US news release → data/news_stats.json (the app's News % and "pichli N dafa" use this)
+    const HF = 'logbr/news_hist.json'; let NH = { events: [], shock: [], backfill: 0 }; try { NH = { ...NH, ...JSON.parse(fs.readFileSync(HF, 'utf8')) }; } catch { }
+    const g5 = await yahooBars('GC%3DF', '5m', '60d');
+    const at = t => { let lo = 0, hi = g5.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (g5[m].t <= t) { k = m; lo = m + 1; } else hi = m - 1; } return k; };
+    const move = t => { const i0 = at(t - 1); if (i0 < 0 || t - g5[i0].t > 15 * 60e3) return null; const base = g5[i0].c;
+      const px = m => { const j = at(t + m * 60e3 - 1); return j >= 0 && g5[j].t >= t && g5[j].t + 300e3 <= now ? g5[j].c : null; };
+      const m5 = px(5), m30 = px(30), m120 = px(120); if (m5 == null || m30 == null) return null; return { m5: +(m5 - base).toFixed(2), m30: +(m30 - base).toFixed(2), m120: m120 == null ? null : +(m120 - base).toFixed(2) }; };
+    const nyT = (y, mo, d, hh, mm) => { for (const off of [4, 5]) { const t = Date.UTC(y, mo, d, hh + off, mm); const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hour12: false }).format(new Date(t)); if (p === `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` || p === `${hh}:${String(mm).padStart(2, '0')}`) return t; } return null; };
+    const key = e => e.title + '|' + e.t, have = new Map(NH.events.map(e => [key(e), e]));
+    for (const e of news.events.filter(e => e.country === 'US' && /High|Medium/.test(e.impact) && e.t < now - 35 * 60e3 && e.t > now - 55 * 864e5)) {
+      const old = have.get(key(e)); if (old && old.m120 != null) continue; const mv = move(e.t); if (!mv) continue;
+      if (old) Object.assign(old, mv, { actual: e.actual || old.actual || null }); else { const r = { title: e.title, t: e.t, impact: e.impact, forecast: e.forecast ?? null, previous: e.previous ?? null, actual: e.actual || null, ...mv }; NH.events.push(r); have.set(key(r), r); } }
+    if (NH.backfill !== 1 && g5.length > 500) { // one-time backfill from the last ~60 days: weekly jobless claims (every Thursday 8:30 NY), the two FOMC decisions, and every 8:30 NY "shock" bar
+      const t0 = g5[0].t + 864e5, days = []; for (let t = t0; t < now - 864e5; t += 864e5) days.push(new Date(t));
+      for (const d of days) { const y = d.getUTCFullYear(), mo = d.getUTCMonth(), dd = d.getUTCDate(), wd = d.getUTCDay(); if (wd === 0 || wd === 6) continue; const t = nyT(y, mo, dd, 8, 30); if (!t) continue;
+        const i = at(t); if (i < 12 || g5[i].t !== t) continue; const rng = g5[i].h - g5[i].l, med = g5.slice(i - 12, i).map(b => b.h - b.l).sort((a, b) => a - b)[6];
+        if (wd === 4 && !have.has('Unemployment Claims|' + t)) { const mv = move(t); if (mv) { const r = { title: 'Unemployment Claims', t, impact: 'Medium', backfill: true, ...mv }; NH.events.push(r); have.set(key(r), r); } }
+        if (med > 0 && rng >= 2.5 * med) { const mv = move(t); if (mv && !NH.shock.some(x => x.t === t)) NH.shock.push({ t, ...mv }); } }
+      for (const [y, mo, dd] of [[2026, 9, 28], [2026, 11, 9]]) { const t = nyT(y, mo, dd, 14, 0); if (t && !have.has('Federal Funds Rate|' + t)) { const mv = move(t); if (mv) { const r = { title: 'Federal Funds Rate', t, impact: 'High', backfill: true, ...mv }; NH.events.push(r); have.set(key(r), r); } } }
+      NH.backfill = 1; }
+    NH.events = NH.events.filter(e => now - e.t < 400 * 864e5).slice(-600); NH.shock = (NH.shock || []).slice(-200);
+    const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null, r1 = v => v == null ? null : +v.toFixed(1);
+    const agg = xs => { const d = xs.filter(x => x.m30 < 0), u = xs.filter(x => x.m30 >= 0), ab = k => mean(xs.map(x => Math.abs(x[k])).filter(Number.isFinite)), big = xs.filter(x => Math.abs(x.m5) >= 3);
+      return { n: xs.length, down: d.length, avgDn: r1(mean(d.map(x => x.m30))), avgUp: r1(mean(u.map(x => x.m30))), maxDn: d.length ? r1(Math.min(...d.map(x => x.m30))) : null, maxUp: u.length ? r1(Math.max(...u.map(x => x.m30))) : null,
+        m5: r1(ab('m5')), m30: r1(ab('m30')), m120: r1(ab('m120')), revert: big.length ? +mean(big.map(x => Math.sign(x.m30) !== Math.sign(x.m5) || Math.abs(x.m30) < 0.5 * Math.abs(x.m5) ? 1 : 0)).toFixed(2) : null,
+        last: xs.slice(-4).map(x => ({ t: x.t, a: x.actual || null, f: x.forecast || null, m30: x.m30 })) }; };
+    const by = {}; for (const e of NH.events) (by[e.title] = by[e.title] || []).push(e);
+    fs.writeFileSync('data/news_stats.json', JSON.stringify({ updated: now, src: 'COMEX gold futures (Yahoo 5-min): price 5/30/120 min after the release vs. just before', events: Object.fromEntries(Object.entries(by).map(([k, v]) => [k, agg(v.sort((a, b) => a.t - b.t))])), generic: NH.shock.length >= 5 ? agg(NH.shock) : null }));
+    if (fs.existsSync('logbr')) fs.writeFileSync(HF, JSON.stringify(NH));
+    console.log('news stats:', NH.events.length, 'events,', NH.shock.length, 'shocks');
+  } catch (e) { out.errors.push('news stats: ' + e.message); console.log('news stats failed', e.message); }
+
   try { // V13 signal log + a short readable summary for review
     if (fs.existsSync('logbr')) {
       SLOG.signals = SLOG.signals.filter(x => now - x.t < 120 * 864e5).slice(-3000); SLOG.updated = now;

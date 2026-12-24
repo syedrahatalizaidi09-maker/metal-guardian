@@ -9,8 +9,8 @@
   const CFG = window.MG_FIREBASE, $ = id => document.getElementById(id), P = 'mg5_';
   const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
   const NOSYNC = /^(aiKey|tdKey|fhKey|aiModel|prov|c_.*|calLast|wake|sound|voice|autoRefresh|adv|__.*)$/;
-  const FAST = /^(mytrade|mytrades|journal|aiHist|pmex|pmMode|oz_XAU|oz_XAG|closedP|accPkr|riskPct|usdPkr|maxTrades|maxLoss)$/;
-  const RELOAD = /^(mytrade|mytrades|journal|aiHist|pmex|pmMode|oz_XAU|oz_XAG|accPkr|riskPct|usdPkr)$/;
+  const FAST = /^(mytrade|closedTr|mytrades|journal|aiHist|pmex|pmMode|oz_XAU|oz_XAG|closedP|accPkr|riskPct|usdPkr|maxTrades|maxLoss)$/;
+  const RELOAD = /^(mytrade|closedTr|mytrades|journal|aiHist|pmex|pmMode|oz_XAU|oz_XAG|accPkr|riskPct|usdPkr)$/;
   const raw = { get: Storage.prototype.getItem, set: Storage.prototype.setItem, del: Storage.prototype.removeItem };
   const ls = { get: k => raw.get.call(localStorage, k), set: (k, v) => raw.set.call(localStorage, k, v) };
   const meta = () => { try { return JSON.parse(ls.get(P + '__ts') || '{}'); } catch { return {}; } };

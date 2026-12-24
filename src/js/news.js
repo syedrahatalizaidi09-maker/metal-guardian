@@ -28,7 +28,7 @@
     [/dollar (falls?|slips?|weakens?|slides?|drops?|tumbles?)|weaker dollar|dollar weakness/i, 0.8], [/dollar (rises?|gains?|strengthens?|rallies|jumps?|climbs?)|stronger dollar|dollar strength/i, -0.8],
     [/yields? (fall|drop|slip|ease|decline|tumble)/i, 0.7], [/yields? (rise|climb|jump|surge|spike)/i, -0.7],
     [/safe[- ]haven|flight to safety|risk[- ]off/i, 0.8], [/risk[- ]on|risk appetite/i, -0.4],
-    [/war|missile|airstrike|invasion|attack|escalat|military strike|conflict/i, 0.7], [/ceasefire|peace (deal|talks|agreement)|de-?escalat/i, -0.6],
+    [/\bwars?\b|missile|airstrike|invasion|attack|escalat|military strike|conflict/i, 0.7], [/ceasefire|peace (deal|talks|agreement)|de-?escalat/i, -0.6],
     [/sanctions?|tariffs?|trade war/i, 0.4], [/recession|slowdown|contraction|layoffs|jobless claims (rise|jump)/i, 0.5],
     [/bank (failure|collapse|run)|financial crisis|default|debt ceiling/i, 0.8], [/central banks? (buy|buying|purchases?|add)|gold reserves/i, 0.7],
     [/(cpi|inflation|pce).{0,30}(hotter|higher than|beats?|accelerat|jumps?)|(hotter|higher)[- ]than[- ]expected (cpi|inflation|pce)/i, -0.5], [/(cpi|inflation|pce).{0,30}(cool|lower than|slows?|eases?|misses?)/i, 0.6],
@@ -39,8 +39,8 @@
     [/raises? (interest )?rates?|rate (rise|increase)s?|(signals?|sees|plans?|projects?|eyes)\b.{0,25}\bhikes?\b|more hikes|further hikes/i, -0.9], [/lowers? (interest )?rates?|(signals?|sees|plans?|projects?)\b.{0,25}\bcuts?\b|more cuts|further cuts/i, 0.9],
     [/(gold|silver|bullion|metals?).{0,30}(extends? losses|extend(s|ed)? (its )?(decline|slide|fall)|under pressure|weighed)/i, -0.5], [/(gold|silver|bullion|metals?).{0,30}(extends? gains|extend(s|ed)? (its )?(rally|rise)|supported)/i, 0.5]
   ];
-  const RELEVANT = /gold|silver|bullion|precious metal|xau|xag|federal reserve|\bfed\b|fomc|powell|inflation|cpi|pce|payroll|nfp|treasur|yield|dollar|dxy|interest rate|central bank|geopolit|war|missile|ceasefire|safe[- ]haven|sanction|tariff|recession|ecb|boj|pboc/i;
-  const BREAKING = /\bfed\b|fomc|powell|cpi|payroll|nfp|pce|rate (cut|hike)|emergency|war|invasion|missile|nuclear|attack|sanction|tariff|default|bank (failure|collapse)/i;
+  const RELEVANT = /gold|silver|bullion|precious metal|xau|xag|federal reserve|\bfed\b|fomc|powell|inflation|cpi|pce|payroll|nfp|treasur|yield|dollar|dxy|interest rate|central bank|geopolit|\bwars?\b|missile|ceasefire|safe[- ]haven|sanction|tariff|recession|ecb|boj|pboc/i;
+  const BREAKING = /\bfed\b|fomc|powell|cpi|payroll|nfp|pce|rate (cut|hike)|emergency|\bwars?\b|invasion|missile|nuclear|attack|sanction|tariff|default|bank (failure|collapse)/i;
 
   function scoreHeadline(title) {
     let s = 0, hits = []; for (const [re, w] of LEX) if (re.test(title)) { s += w; hits.push(re.source.split('|')[0].replace(/[\\()?^$]/g, '').slice(0, 22)); }

@@ -228,7 +228,7 @@
       const n = S.last, k = Math.min(24, n); let d = 0, v = 0; for (let i = n - k + 1; i <= n; i++) { d += S.delta[i]; v += S.v[i]; }
       out.available = true; out.deltaRatio = v ? d / v : 0; out.buyPct = v ? 50 * (1 + d / v) : 50;
       const rv = S.v[n] / S.volSma[n]; out.rvol = isNum(rv) ? rv : null;
-      const pc = S.c[n] - S.c[n - k + 1]; out.cvdDiv = Math.sign(pc) !== Math.sign(d) && Math.abs(pc) > 0.3 * S.atr[n] ? (pc > 0 ? 'bearish' : 'bullish') : null;
+      const pc = S.c[n] - S.c[n - k + 1]; out.cvdDiv = v && Math.abs(d / v) >= 0.06 && Math.sign(pc) !== Math.sign(d) && Math.abs(pc) > 0.3 * S.atr[n] ? /* V34: a tiny net delta is noise, not divergence */ (pc > 0 ? 'bearish' : 'bullish') : null;
     }
     if (ctx.book) { out.bookImb = ctx.book.imbalance; out.bookBid = ctx.book.bidVol; out.bookAsk = ctx.book.askVol; }
     if (ctx.oi && ctx.oi.length > 6) {

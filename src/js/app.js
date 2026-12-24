@@ -159,7 +159,7 @@
     const n = st.news, out = [], now = Date.now(); if (!n) return out;
     for (const h of n.breaking.slice(0, 5)) out.push({ h, key: 'NEWS:' + h.title.slice(0, 80), type: 'NEWS', dir: Math.sign(h.s), sev: Math.abs(h.s) >= 0.6 ? 3 : 2, tf: 'NEWS', t: h.t, text: `BREAKING: ${h.title} (${h.source}) → ${h.s > 0.15 ? 'bullish' : h.s < -0.15 ? 'bearish' : 'unclear'} for metals` });
     for (const sp of (n.surprises || [])) out.push({ key: `SURP:${sp.title}:${sp.t}`, type: 'DATA_SURPRISE', dir: sp.sp.dir, sev: 3, tf: 'NEWS', t: now, text: `${sp.title}: ${sp.sp.text}` });
-    for (const e of n.upcoming.filter(e => e.impact === 'High')) {
+    for (const e of n.upcoming.filter(e => e.impact === 'High' && /^(US|USD)$/.test(e.country || 'USD'))) { // V34: only US events move gold enough
       const dt = e.t - now;
       if (dt > 0 && dt <= 30 * 60e3) out.push({ key: `EV30:${e.title}:${e.t}`, type: 'EVENT_SOON', dir: 0, sev: 2, tf: 'NEWS', t: now, text: `${e.title} (${e.country || 'US'}) in ${Math.ceil(dt / 60e3)} min — volatility & spread risk` });
       if (dt <= 0 && dt > -20 * 60e3 && st.data && st.data.bars['1m']) { // reaction measurement
@@ -736,6 +736,7 @@
     return { code: 'HOLD', lv: '', t: `HOLD — plan intact. Stop ${fx(tr.effStop ?? tr.stop, dp)}${F.be ? ' (moved to entry)' : ''} (${fx(Math.abs(px - (tr.effStop ?? tr.stop)), dp)} away)${tr.t1 ? ` · TP1 ${fx(tr.t1, dp)} (${fx(Math.abs(tr.t1 - px), dp)} away)` : ''}${tr.holdH ? ` · ${fx(Math.max(0, tr.holdH - hrs), 1)} h left` : ''}.` };
   }
   function monitorTrade() {
+    { const tr0 = st.myTrade; if (tr0 && tr0.id && LS.get('closedTr', []).includes(tr0.id)) { st.myTrade = null; LS.set('mytrade', null); try { renderTradeBar(); } catch { } return; } } // V34: closed on another device
     const tr = st.myTrade; if (!tr) return; const cp = curPrice(tr.sym); if (!cp || !isNum(cp.price) || Math.abs(cp.price / tr.entry - 1) > 0.15) { renderTradeBar(); return; } // >15% away = wrong metal / data glitch → ignore
     const dir = tr.side === 'BUY' ? 1 : -1, risk = Math.abs(tr.entry - (tr.origStop || tr.stop)) || Math.abs(tr.entry - tr.stop), px = cp.price, r = (px - tr.entry) * dir / risk, dp = dpOf(tr.sym), F = tr.fired, once = k => F[k] ? false : (F[k] = Date.now(), true);
     tr.lastR = r; tr.lastPx = px; tr.peakR = Math.max(tr.peakR || 0, r); tr.worstR = Math.min(tr.worstR || 0, r);
@@ -799,6 +800,7 @@
     const hist = LS.get('mytrades', []); hist.push(tr); LS.set('mytrades', hist.slice(-300));
     if (ex > 0) { const j = jGet(); j.push({ symbol: tr.sym === 'XAU' ? 'GO1OZ' : 'SILVER', side: tr.side, setup: tr.kind === 'zone' ? '⚡ Zone scalp (monitored)' : tr.kind === 'quality' ? '★ Quality signal (monitored)' : tr.kind === 'scalp' ? 'Scalp (monitored)' : 'Own trade (monitored)', entry: tr.entry, exit: ex, pnl: tr.pnl, notes: `SL ${tr.stop}${tr.t1 ? ' · TP1 ' + tr.t1 : ''}${tr.t2 ? ' · TP2 ' + tr.t2 : ''} · result ${tr.resultR >= 0 ? '+' : ''}${fx(tr.resultR, 2)}R · ${Math.round((tr.closed - tr.t) / 60e3)} min`, date: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), engine: tr.signal ? { state: 'signal ' + tr.signal.side, comp: 0, agree: true } : null }); localStorage.setItem('mg5_journal', JSON.stringify(j.slice(-1000))); renderJournal(); }
     dayEvent('CLOSED', tr.sym, tr.side, `Closed ${tr.side} ${nmOf(tr.sym)}${isNum(tr.resultR) ? ` at ${tr.resultR >= 0 ? '+' : ''}${fx(tr.resultR, 2)}R` : ''}`);
+    if (tr && tr.id) LS.set('closedTr', [...LS.get('closedTr', []).filter(x => x !== tr.id), tr.id].slice(-60)); // V34: tombstone → every device drops this trade
     st.myTrade = null; LS.set('mytrade', null); st.tbWhy = null; $('tclose').classList.remove('show'); renderTradeBar(); renderPlan();
     const ds = dayStats(); toast(`Trade closed. Today: ${ds.trades} trades, ${ds.losses} losses. Monitoring OFF — signals continue.`);
   });
@@ -2223,7 +2225,12 @@ RULES (strict):
     const cool = HDB.cache.filter(r => r.src === 'opp' && r.final === 'STOP LOSS HIT' && now - (r.endT || 0) < 60 * 60e3).map(r => r.type + r.side);
     for (let k = out.length - 1; k >= 0; k--) if (!out[k].key.startsWith('SIG:') && cool.includes(out[k].label + out[k].side)) { out[k].cool = true; out.splice(k, 1); }
     const dupOpp = o => HDB.cache.some(r => r.src === 'opp' && r.side === o.side && (r.type === o.label || r.type.split(' ·')[0] === o.label.split(' ·')[0]) && now - r.t < 90 * 60e3 && (!r.final || Math.abs(r.entry - o.entry) <= 6)); // V27: one move = one record
-    for (const o of out) { const id = 'O:' + o.key; if (o.key.startsWith('SIG:') || seen.has(id) || dupOpp(o)) continue; fresh++; hPut({ id, src: 'opp', kind: 'opp', type: o.label, side: o.side, t: now, entry: o.entry, zoneLo: o.zoneLo ?? null, zoneHi: o.zoneHi ?? null, sl: o.sl, t1: o.t1, t2: o.t2, t3: null, tf: o.tf, limit: false, validUntil: o.validUntil, holdUntil: o.validUntil + ({ M5: 2, M15: 4, H1: 12 }[o.tf] || 4) * 3600e3, acc: o.test.acc, weak: !!o.counter, reason: o.counter ? [o.test && o.test.acc != null && o.test.acc < 0.55 ? '⚠️ Test mein kamzor — dashboard par nahi dikhaya' : '⚠️ H1/H4 trend ke KHILAF — dashboard par nahi dikhaya', ...o.reason] : o.reason, session: sess, cond: o.cond + ' · ' + o.mtf, confirm: o.confirm, status: 'ACTIVE', hit: {}, pnl: 0 }); }
+    const dupAny = o => HDB.cache.some(r => r.side === o.side && now - r.t < 30 * 60e3 && Math.abs(r.entry - o.entry) <= 3); // V34: same move from another scanner = one record
+    const flipOf = o => HDB.cache.find(r => r.side !== o.side && !r.final && now - r.t < 15 * 60e3); // V34: no BUY↔SELL ping-pong within 15 min
+    for (const o of out) { const id = 'O:' + o.key; if (o.key.startsWith('SIG:') || seen.has(id) || dupOpp(o) || dupAny(o)) continue;
+      if (!o.validUntil || o.validUntil <= now + 60e3) continue; // V34: never record an opportunity that is already stale (app woke up late)
+      const fl = flipOf(o); if (fl) { o.flip = true; o.reason = [`⚠️ Ulta ${fl.side} ${pkt(fl.t)} par aaya tha — 15 min ke andar ulta signal: alert nahi diya`, ...o.reason]; }
+      fresh++; hPut({ flip: !!o.flip, id, src: 'opp', kind: 'opp', type: o.label, side: o.side, t: now, entry: o.entry, zoneLo: o.zoneLo ?? null, zoneHi: o.zoneHi ?? null, sl: o.sl, t1: o.t1, t2: o.t2, t3: null, tf: o.tf, limit: false, validUntil: o.validUntil, holdUntil: o.validUntil + ({ M5: 2, M15: 4, H1: 12 }[o.tf] || 4) * 3600e3, acc: o.test.acc, weak: !!o.counter, reason: o.counter ? [o.test && o.test.acc != null && o.test.acc < 0.55 ? '⚠️ Test mein kamzor' : '⚠️ H1/H4 trend ke KHILAF (test mein aksar ghaata)', ...o.reason] : o.reason, session: sess, cond: o.cond + ' · ' + o.mtf, confirm: o.confirm, status: 'ACTIVE', hit: {}, pnl: 0 }); }
     if (fresh) st.oppNewT = now;
     st.oppHidden = out.length - shown.length; st.opps = shown.sort((a, b) => (b.confirm === 'CONFIRMED') - (a.confirm === 'CONFIRMED') || (b.test.acc || 0.4) - (a.test.acc || 0.4)); st.oppMtf = dirTxt;
   }
@@ -2348,4 +2355,6 @@ RULES (strict):
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
   }
   start();
+  /*@UI2@*/
+  try { startUI(); } catch (e) { console.error('V34 UI failed', e); document.body.classList.remove('v2'); }
 })();
