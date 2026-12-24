@@ -112,3 +112,17 @@ body.gatewait #u2{visibility:hidden}
 .u-wk p,.u-wk li{font-size:calc(13px * var(--fs,1));line-height:1.6;color:#E4E1DC;margin:8px 0 0}.u-wk .u-sess,.u-wk .u-sess span{font-size:calc(12.5px * var(--fs,1))}.u-wk .t{font-size:calc(11.5px * var(--fs,1))}
 .u-wk b.n,.u-wk .u-nums b{font-size:calc(14.5px * var(--fn,1))}.u-wk .u-nums small{font-size:calc(10px * var(--fs,1))}
 .u-ban[data-act]{cursor:pointer}
+/* V36: importance badges, news categories, bulletin angles */
+.imp{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.04em;padding:2px 7px;border-radius:6px;margin-right:5px;vertical-align:middle;line-height:1.5}
+.imp-h{background:rgba(239,68,68,.18);color:#ff7b7b;border:1px solid rgba(239,68,68,.55)}
+.imp-m{background:rgba(245,158,11,.15);color:#fbbf55;border:1px solid rgba(245,158,11,.5)}
+.imp-l{background:rgba(148,163,184,.12);color:#aab4c3;border:1px solid rgba(148,163,184,.35)}
+.imp.cn{position:absolute;top:10px;right:10px;margin:0}
+.u-card.ib3,.u-card.ib2,.u-card.ib1{position:relative;border-left-width:4px}
+.u-card.ib3{border-left-color:#ef4444}.u-card.ib2{border-left-color:#f59e0b}.u-card.ib1{border-left-color:#64748b}
+.u-card.ib3 .u-row,.u-card.ib2 .u-row,.u-card.ib1 .u-row{padding-right:78px}
+.u-legend{margin:0 4px 10px;line-height:2;color:var(--mut,#9aa3b2)}
+.u-hl{padding:8px 0;border-top:1px solid rgba(255,255,255,.06);font-size:calc(13.5px * var(--fs,1));line-height:1.5;cursor:pointer}
+.u-hl:first-of-type{border-top:0}
+.u-card.ang p{margin:6px 0}
+.u-votes .sb{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}

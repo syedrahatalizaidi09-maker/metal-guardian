@@ -215,6 +215,29 @@ async function ntfy(title, message, priority = 3, tags = []) {
     console.log('news stats:', NH.events.length, 'events,', NH.shock.length, 'shocks');
   } catch (e) { out.errors.push('news stats: ' + e.message); console.log('news stats failed', e.message); }
 
+  try { // V36: world news by angle (Fed, US data, dollar, tariffs, China, war, politics, central banks/ETF, gold) → data/news_week.json for the Weekend Bulletin
+    const tag = (s, t) => { const m = s.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return m ? m[1].replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim() : ''; };
+    const WF = 'logbr/news_week.json'; let NW = { items: [] }; try { NW = { ...NW, ...JSON.parse(fs.readFileSync(WF, 'utf8')) }; } catch { }
+    const span = NW.items.length > 40 ? '2d' : '7d', SC = (globalThis.MGN && globalThis.MGN.scoreHeadline) || (() => ({ s: 0 }));
+    const AN = [['fed', '("Federal Reserve" OR FOMC OR Powell OR "Fed officials" OR "rate cut" OR "rate hike")'], ['usdata', '("US inflation" OR "consumer prices" OR CPI OR PCE OR payrolls OR "jobs report" OR "US GDP" OR "retail sales" OR "jobless claims" OR "US economy")'],
+      ['dollar', '("US dollar" OR "dollar index" OR "Treasury yields" OR "bond yields" OR "real yields")'], ['tariff', '(tariff OR tariffs OR "trade war" OR "trade deal" OR "trade talks")'],
+      ['china', '(China OR Chinese OR PBOC OR yuan) (economy OR gold OR stimulus OR exports OR property OR "central bank")'], ['war', '(war OR missile OR airstrike OR invasion OR ceasefire OR Iran OR Israel OR Ukraine OR Gaza OR Taiwan OR "Middle East") (markets OR gold OR oil OR stocks)'],
+      ['politics', '(election OR "government shutdown" OR "government collapse" OR impeachment OR coup OR "debt ceiling" OR resigns OR "no-confidence") (markets OR dollar OR gold OR stocks)'],
+      ['cb', '("central bank gold" OR "gold reserves" OR "gold ETF" OR "gold demand" OR "World Gold Council" OR "gold buying" OR "gold imports")'], ['gold', '("gold price" OR "gold prices" OR bullion OR "XAU/USD" OR "gold outlook")']];
+    const key = t => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').slice(0, 90), seen = new Set(NW.items.map(x => key(x.title))); let added = 0;
+    for (const [a, q] of AN) {
+      try { const x = await get(`https://news.google.com/rss/search?q=${encodeURIComponent(q + ' when:' + span)}&hl=en-US&gl=US&ceid=US:en`, 'text', 2);
+        for (const it of x.split('<item>').slice(1, 41)) { let title = tag(it, 'title'); const src = tag(it, 'source'); if (src && title.endsWith(' - ' + src)) title = title.slice(0, -(src.length + 3)); const t = Date.parse(tag(it, 'pubDate')), k = key(title);
+          if (!title || !Number.isFinite(t) || seen.has(k)) continue; seen.add(k); const sc = SC(title); NW.items.push({ t, a, title, source: src, url: tag(it, 'link'), s: +(+sc.s || 0).toFixed(2) }); added++; }
+      } catch (e) { out.errors.push(`news ${a}: ${e.message}`); }
+      await sleep(400);
+    }
+    NW.items = NW.items.filter(x => now - x.t < 21 * 864e5).sort((p, q) => q.t - p.t).slice(0, 1500); NW.updated = now;
+    if (fs.existsSync('logbr')) fs.writeFileSync(WF, JSON.stringify(NW));
+    fs.writeFileSync('data/news_week.json', JSON.stringify({ updated: now, src: 'Google News (robot, every ~2 h)', items: NW.items.filter(x => now - x.t < 15 * 864e5) }));
+    console.log('news week:', NW.items.length, 'items, +' + added);
+  } catch (e) { out.errors.push('news week: ' + e.message); console.log('news week failed', e.message); }
+
   try { // V13 signal log + a short readable summary for review
     if (fs.existsSync('logbr')) {
       SLOG.signals = SLOG.signals.filter(x => now - x.t < 120 * 864e5).slice(-3000); SLOG.updated = now;
