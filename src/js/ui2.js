@@ -588,7 +588,7 @@
   function go(v, arg, push = true) { if (!VIEWS[v]) v = 'home'; if (v !== U.view && push) { U.stackPrev = ['home', 'opp', 'trend', 'ai', 'more'].includes(v) ? null : U.view; history.pushState({ u2: v }, ''); } U.view = v; U.arg = arg; window.scrollTo(0, 0); draw(true); }
   function draw(force) {
     if (document.hidden || document.body.classList.contains('legacy')) return; const V = VIEWS[U.view]; if (!V) return; if (!force && !V[2]) { if (U.sheet) drawSheet(); return; }
-    const el = $('u2v'); if (!el) return; let html; try { html = V[1](U.arg); } catch (e) { console.warn('ui2', U.view, e); html = `<div class="u-card"><div class="s mut">Ye hissa abhi ban raha hai (${esc(e.message)}).</div></div>`; }
+    const el = $('u2v'); if (!el) return; el.className = ['home', 'news', 'opp', 'plan', 'now', 'levels', 'flow', 'hist', 'more'].includes(U.view) ? 'cols' : ''; let html; try { html = V[1](U.arg); } catch (e) { console.warn('ui2', U.view, e); html = `<div class="u-card"><div class="s mut">Ye hissa abhi ban raha hai (${esc(e.message)}).</div></div>`; }
     if (U.view !== 'ai' || force) el.innerHTML = `<div class="u-pg">${html}</div>`;
     $('u2t').innerHTML = U.view === 'home' ? 'Metal <b>Guardian</b>' : V[0]; document.querySelector('.u-back').style.visibility = U.view === 'home' ? 'hidden' : 'visible';
     for (const k of ['home', 'opp', 'trend', 'ai', 'more']) { const b = $('u2n-' + k); if (b) b.classList.toggle('on', (NAVV[U.view] || (['news', 'newsd', 'levels', 'plan', 'now', 'flow', 'trade'].includes(U.view) ? 'home' : U.view)) === k); }

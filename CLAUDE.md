@@ -177,3 +177,4 @@ Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) 
 - News page: legend + coloured importance badges (left border red/orange/grey, corner IMP·HIGH), "Ye kya hai" line, headlines sorted by importance with angle chip → detail sheet; event detail Background + See more includes angle background and up/down triggers.
 - Order flow: summary card (who dominates, nearest walls, what to watch, honest: order-flow methods tested ~0 in V21) and moved from the home tiles to More; tile replaced by 🗞️ Bulletin.
 - V37: Home order = price+candles → 8 tiles → active opportunities → my trade → "Market kahan ja rahi hai" → Abhi BUY/SELL boxes.
+- V38: tablets — v2.css media queries: ≥700px CSS width → body zoom 1.2, full width (no 560px column), sheets up to 820px; ≥1150px → views in `cols` list (home, news, opp, plan, now, levels, flow, hist, more) flow in 2 CSS columns (`#u2v.cols>.u-pg`), banner spans both. Phones (<700px) unchanged.

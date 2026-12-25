@@ -126,3 +126,16 @@ body.gatewait #u2{visibility:hidden}
 .u-hl:first-of-type{border-top:0}
 .u-card.ang p{margin:6px 0}
 .u-votes .sb{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+/* V38: tablets / big screens — fill the screen instead of a 560px phone column */
+@media (min-width:700px){
+  body.v2{zoom:1.2}
+  body.v2 #u2{max-width:none;padding-left:14px;padding-right:14px}
+  .u-sheet{max-width:820px}
+  .u-nav button{min-width:90px}
+}
+@media (min-width:1150px){
+  body.v2 #u2v.cols>.u-pg{column-count:2;column-gap:16px}
+  body.v2 #u2v.cols>.u-pg>*{break-inside:avoid;-webkit-column-break-inside:avoid}
+  body.v2 #u2v.cols>.u-pg>.u-ban{column-span:all}
+  .u-sheet{max-width:980px}
+}
