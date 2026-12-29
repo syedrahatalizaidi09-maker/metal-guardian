@@ -187,3 +187,9 @@ Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) 
 - Home market card: mini speedometer (`gaugeSVG`), tap → sheet `where` (`whereHTML`: gauge, direction points, 15m/1h/4h ranges with pUp, next test + ETA, up/down levels with 1h %, 15-min momentum) — model estimates, labelled.
 - Old dashboard removed: no `legacy`/Wapas. Pages settings/report/journal/risk/inbox are hosted inside the new UI (`HOSTS`, `hostNow`/`unhost` move the original `#v-*` node into `#u2host`; settings also hosts the `.pmpanel` PMEX calibration; "advanced (old) screens" checkbox hidden). More also opens 🟣 Scalp window and MT5 chart overlays (`U.overlay` guards popstate).
 - news.js `NOISE` filter (movies/“Secret Wars”, local “gold rate today” pages) → score 0, not relevant/breaking. Export version 39.0. Debug hooks `__u2go`, `__u2put`.
+
+## V40 (29 Dec 2026) — watch: simple face, own signal checks
+- He confirmed (photos 29 Dec) the watch now shows the PMEX price, link ✓ and phone signals.
+- Trader Grid canvas face: screen-on and Always-On both use the always-on layout (`drawAmbient(bright)`: PMEX price + %, session + timer, next USD news + timer) with a small digital clock at the bottom; screen-on = brighter, active signal replaces the "PMEX GOLD" label. Candles/gauge picture removed from the face (still in the watch app). Tap anywhere → `DashActivity`.
+- `WatchEngine` (called from `WatchMonitor` loop, once per closed 15m candle, Binance 15m × 400): 🟣 scalp rule identical to `E.scalp15` (EMA80/320 trend, EMA9/21, EMA21 touch, ADX14 > 25 NY / > 30 other) → `Alerts.signal` popup (entry/SL $10/TP $15/TP2 $30, PMEX offset added); M15 trend (EMA20/50, 2 closed candles agree, ADX ≥ 20) change → note when the phone link is down; `trDir/trAdx` shown on the panel bottom bar and in its detail.
+- Alerts: big move also when a 5m candle range ≥ $12. Sessions: close/open times rounded up to the minute (was "band 9:59 PM").
