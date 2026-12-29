@@ -77,18 +77,23 @@ class MainActivity : AppCompatActivity() {
 
     /** Screen-off alerts need the app excluded from battery optimisation (Doze would cut the internet). */
     @SuppressLint("BatteryLife")
+    private var battAskAt = 0L
+    /** V41c: keeps asking (every open, max once per 20 min) until the app is Unrestricted — Android lets only the user press Allow. */
     private fun askBattery() {
         val pm = getSystemService(POWER_SERVICE) as PowerManager
-        if (pm.isIgnoringBatteryOptimizations(packageName) || Prefs.askedBattery(this)) return
-        Prefs.setAskedBattery(this)
+        val restricted = Build.VERSION.SDK_INT >= 28 && try { (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).isBackgroundRestricted } catch (_: Exception) { false }
+        val ok = pm.isIgnoringBatteryOptimizations(packageName)
+        if (ok && !restricted) return
+        val now = System.currentTimeMillis(); if (now - battAskAt < 20 * 60_000L) return; battAskAt = now
         AlertDialog.Builder(this)
-            .setTitle("Screen band hone par bhi alerts")
-            .setMessage("Agle page par \"Allow\" dabayein, taake phone battery bachane ke liye Metal Guardian ka internet band na kare. Motorola par: Settings → Apps → Metal Guardian → Battery → Unrestricted bhi kar dein.")
-            .setPositiveButton("OK") { _, _ ->
-                try { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
-                catch (_: Exception) { try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) { } }
+            .setTitle("⚠ Battery: Unrestricted zaroori hai")
+            .setMessage(if (!ok) "Agle screen par sirf \"Allow\" dabayein. Is se Metal Guardian screen band hone par bhi bina ruke chalegi (Unrestricted)."
+                else "Phone ne app ko background mein rok rakha hai. Agle screen par Battery → \"Unrestricted\" chunein.")
+            .setPositiveButton("Theek hai") { _, _ ->
+                if (!ok) try { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))); return@setPositiveButton } catch (_: Exception) { }
+                try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (_: Exception) { }
             }
-            .setNegativeButton("Later", null).show()
+            .setNegativeButton("Baad mein", null).show()
     }
 
     fun openChooser(cb: ValueCallback<Array<Uri>>, p: WebChromeClient.FileChooserParams): Boolean {
@@ -101,6 +106,7 @@ class MainActivity : AppCompatActivity() {
         Notifier.silenceAll(this) // opening the app stops every ringing alert
         WebHolder.web?.let { it.onResume(); it.resumeTimers(); it.evaluateJavascript("window.__mgSilence&&window.__mgSilence()", null) }
         askFullScreen()
+        askBattery()
     }
 
     /** Android 14+: lock-screen alerts need "full screen notifications" permission (asked once). */

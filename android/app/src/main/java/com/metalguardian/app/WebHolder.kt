@@ -43,6 +43,8 @@ object WebHolder {
             displayZoomControls = false
         }
         w.addJavascriptInterface(Bridge(app), "MGAndroid")
+        // V41: keep the page's renderer at high priority even when the screen is off / app not visible
+        if (android.os.Build.VERSION.SDK_INT >= 26) try { w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false) } catch (_: Exception) { }
         w.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                 val u = req.url
@@ -54,6 +56,7 @@ object WebHolder {
                 if (req.isForMainFrame) main.postDelayed({ view.loadUrl(URL) }, 15_000) // offline → keep retrying
             }
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                Health.log(app, "web", if (detail.didCrash()) "Page crash hua — naya khola" else "Phone ne page band kiya (memory) — naya khola")
                 (view.parent as? ViewGroup)?.removeView(view)
                 view.destroy(); web = null
                 main.post { val nw = get(app); activity?.attach(nw) }

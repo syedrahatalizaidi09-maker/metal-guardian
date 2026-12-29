@@ -147,3 +147,7 @@ body.gatewait #u2{visibility:hidden}
 .u-host .page{display:block!important;animation:none}.u-host .page>h1:first-child,.u-host .page>.ph:first-child{display:none}
 .u-host .panel,.u-host .card{background:var(--u-card,#17181C)}
 .u-host label:has(#advOn){display:none!important}.u-host .pmpanel{margin-bottom:12px}
+
+/* V41 data stopped strip + health log */
+.u-ban.rd{background:#2A0D10;border-color:#7A2228;animation:u2bl 1.2s infinite}.u-ban.rd b{color:#FF6B6B}
+.u-hl2 .u-row{justify-content:space-between}

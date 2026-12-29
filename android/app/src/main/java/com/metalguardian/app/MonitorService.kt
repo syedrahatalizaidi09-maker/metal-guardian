@@ -31,19 +31,32 @@ class MonitorService : Service() {
             Prefs.setEnabled(ctx, true)
             try { ContextCompat.startForegroundService(ctx, Intent(ctx, MonitorService::class.java)) } catch (_: Exception) { }
         }
-        fun updateStatus(text: String) { status = text; lastBeat = System.currentTimeMillis(); instance?.let { s -> s.main.post { s.refresh() } } }
+        fun updateStatus(text: String) {
+            val now = System.currentTimeMillis(); val gap = now - lastBeat
+            instance?.let { s -> if (gap > 120_000) Health.log(s, "web", "Page ${gap / 60_000} min chup tha, ab wapas chal raha") }
+            status = text; lastBeat = now; NativeEngine.fromStatus(text); instance?.let { s -> s.main.post { s.refresh() } } }
+        /** V41: every ~10 min an alarm checks that the service still runs (restarts it if Android killed it) */
+        fun scheduleKeepAlive(ctx: Context) { try {
+            val am = ctx.getSystemService(android.app.AlarmManager::class.java)
+            val pi = PendingIntent.getBroadcast(ctx, 7, Intent(ctx, KeepAlive::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + 10 * 60_000L, pi) } catch (_: Exception) { } }
     }
 
     private val main = Handler(Looper.getMainLooper())
     private var wake: PowerManager.WakeLock? = null
     private var wifi: WifiManager.WifiLock? = null
+    private var lastPulse = 0L
     private val pulse = object : Runnable {
         override fun run() {
             try {
+                val t0 = System.currentTimeMillis()
+                if (lastPulse > 0 && t0 - lastPulse > 30_000) Health.log(this@MonitorService, "app", "Poori app ${(t0 - lastPulse) / 1000} sec ruki thi (phone ne roka)")
+                lastPulse = t0
+                NativeEngine.tick(this@MonitorService)
                 WebHolder.get(this@MonitorService); WebHolder.pulse()
                 // V18 watchdog: page silent for 2.5 min (JS frozen / renderer dead / page stuck) → reload it, at most once per 2 min
                 val now = System.currentTimeMillis()
-                if (now - lastBeat > 150_000 && now - lastReload > 120_000) { lastReload = now; lastBeat = now; WebHolder.reload() }
+                if (now - lastBeat > 150_000 && now - lastReload > 120_000) { Health.log(this@MonitorService, "web", "Page ${(now - lastBeat) / 60_000} min chup — reload kiya"); lastReload = now; lastBeat = now; WebHolder.reload() }
             } catch (_: Exception) { }
             main.postDelayed(this, 5_000)
         }
@@ -54,6 +67,8 @@ class MonitorService : Service() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        Health.log(this, "app", "Monitoring shuru")
+        scheduleKeepAlive(this)
         val pm = getSystemService(POWER_SERVICE) as PowerManager
         wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MetalGuardian:monitor").apply { setReferenceCounted(false); acquire() }
         val wm = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
@@ -70,6 +85,7 @@ class MonitorService : Service() {
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         ServiceCompat.startForeground(this, NID, notif(), type)
         main.removeCallbacks(pulse); main.post(pulse)
+        scheduleKeepAlive(this)
         return START_STICKY
     }
 
@@ -109,4 +125,13 @@ object Prefs {
     fun setAskedBattery(c: Context) = p(c).edit().putBoolean("askedBattery", true).apply()
     fun askedFsi(c: Context) = p(c).getBoolean("askedFsi", false)
     fun setAskedFsi(c: Context) = p(c).edit().putBoolean("askedFsi", true).apply()
+}
+
+/** V41 keep-alive alarm: restart the monitor if Android stopped it, then schedule the next check. */
+class KeepAlive : android.content.BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val c = ctx.applicationContext
+        if (Prefs.enabled(c)) { if (!MonitorService.running) { Health.log(c, "app", "Service band thi — alarm ne dobara chalaya"); MonitorService.start(c) } }
+        MonitorService.scheduleKeepAlive(c)
+    }
 }
