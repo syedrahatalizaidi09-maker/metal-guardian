@@ -49,11 +49,12 @@ object WatchEngine {
         val d = if (trd > 0 && e9[i] > e21[i] && b.l <= e21[i] && b.c > e9[i]) 1 else if (trd < 0 && e9[i] < e21[i] && b.h >= e21[i] && b.c < e9[i]) -1 else 0
         val need = if (nyOpen(b.t)) 25.0 else 30.0
         val dir0 = sign(e20[i] - e50[i]).toInt(); trDir = dir0; trAdx = ax[i]; trAt = now
-        if (fresh && d != 0 && ax[i] > need) {
+        val slopeOk = d != 0 && sign(e80[i] - e80[i - 4]).toInt() == d // V42 slope filter (tier 1 only on the watch)
+        if (fresh && slopeOk && ax[i] > need) {
             val e = b.c + off; val buy = d > 0
             Alerts.signal(ctx, Market.Signal(if (buy) "BUY" else "SELL", "🟣 SCALP ${if (buy) "BUY" else "SELL"} (watch)",
                 "M15 pullback trend ke saath · ADX ${ax[i].toInt()} · entry abhi, \$2 se zyada door ho to na lein · max 3 ghante",
-                f(e), f(e - d * 10), f(e + d * 15), f(e + d * 30), "50", "sc15", now))
+                f(e), f(e - d * 10), f(e + d * 15), f(e + d * 30), "52", "sc15", now))
         }
         // M15 trend change
         val dir = sign(e20[i] - e50[i]).toInt(); val prevDir = sign(e20[i - 1] - e50[i - 1]).toInt()

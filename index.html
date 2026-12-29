@@ -1984,7 +1984,14 @@ body.gatewait #u2{visibility:hidden}
      (thirds +0.09/+0.27/+0.36); outside NY ADX>30 143 tr 50% +0.16R (+0.13/+0.23/+0.08); ADX<20 ≈ 0. Edge rises steadily with ADX (15→20→25→28),
      so it is not one lucky threshold. Rule: NY ADX>25, other sessions ADX>30. Slow market (low ADX) = NO scalp. Other framework engines tested the same way
      (M15 BOS, CHoCH, break-and-retest after BOS/CHoCH/range break, PDH/PDL sweep + M5 MSS, H4 alignment) were ≤ +0.05R or negative → info only. */
-  const SC_STATS = { n: 232, win: 0.50, avgR: 0.17, sl: 10, tp: 15, tp2: 30, tp2Win: 0.36, holdMin: 180, hold2Min: 360, ny: { n: 87, win: 0.53, avgR: 0.25 }, other: { n: 143, win: 0.50, avgR: 0.16 }, period: 'Binance 10 mahine (Feb–Dec 2026), 1-minute se check, ADX filter' };
+  /* V42 re-test (Binance 1m, 22 Feb – 28 Dec 2026, entry next 1m open, stop-first, $0.60): old rule 147 tr 48% +0.12R.
+     NEW slope filter — the 1h trend line (EMA80 on 15m) must still be moving the trade's way (now vs 4 candles ago): removes the
+     trades taken while the trend was rolling over. Robust for slope windows 2/4/8/16 and for both halves (train Feb–Jul / test Aug–Dec).
+     Tier 1 (ADX > 25 NY / > 30 other) + slope: 131 tr 52% +0.21R (this JS engine, 500-bar window: 133 tr 52% +0.20R) (thirds +0.12/+0.14/+0.37; train +0.13, test +0.33), median 38 min.
+     Tier 2 'halka' (ADX 20–25 NY / 25–30 other) + slope: 114 tr 49% +0.11R (JS engine 116 tr 47% +0.09R; thirds −0.28/+0.20/+0.34) → soft alert only, labelled.
+     Same rule on 10/20/30-min candles failed out of sample → not used. */
+  const SC_STATS = { n: 133, win: 0.52, avgR: 0.20, sl: 10, tp: 15, tp2: 30, tp2Win: 0.36, holdMin: 180, hold2Min: 360, ny: { n: 87, win: 0.53, avgR: 0.25 }, other: { n: 143, win: 0.50, avgR: 0.16 }, t2: { n: 116, win: 0.47, avgR: 0.09 }, period: 'Binance 10 mahine (Feb–Dec 2026), 1-minute se check, ADX + trend-slope filter' };
+  const SC_STATS_OLD = { n: 232, win: 0.50, avgR: 0.17, sl: 10, tp: 15, tp2: 30, tp2Win: 0.36, holdMin: 180, hold2Min: 360, ny: { n: 87, win: 0.53, avgR: 0.25 }, other: { n: 143, win: 0.50, avgR: 0.16 }, period: 'Binance 10 mahine (Feb–Dec 2026), 1-minute se check, ADX filter' };
   let etFmt = null;
   function etParts(t) { try { etFmt = etFmt || new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23', weekday: 'short' }); const p = etFmt.formatToParts(new Date(t)); return { h: +p.find(x => x.type === 'hour').value, wd: p.find(x => x.type === 'weekday').value }; } catch { const d = new Date(t - 5 * 3600e3); return { h: d.getUTCHours(), wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] }; } }
   function scNyOpen(t) { const p = etParts(t); return p.h >= 8 && p.h < 16 && p.wd !== 'Sat' && p.wd !== 'Sun'; }
@@ -1999,9 +2006,11 @@ body.gatewait #u2{visibility:hidden}
     const i = B.length - 1, b = B[i]; if (now - (b.t + 900e3) > 4 * 60e3) return null;
     const c = B.map(x => x.c), e80 = emaArr(c, 80), e320 = emaArr(c, 320), e9 = emaArr(c, 9), e21 = emaArr(c, 21), trd = Math.sign(e80[i] - e320[i]);
     const d = trd > 0 && e9[i] > e21[i] && b.l <= e21[i] && b.c > e9[i] ? 1 : trd < 0 && e9[i] < e21[i] && b.h >= e21[i] && b.c < e9[i] ? -1 : 0;
-    const ny = scNyOpen(b.t), S = SC_STATS, adx = adxArr(B, 14)[i], adxMin = ny ? 25 : 30, strong = adx > adxMin;
+    const ny = scNyOpen(b.t), S = SC_STATS, adx = adxArr(B, 14)[i], adxMin = ny ? 25 : 30, strong = adx > adxMin, adxLo = adxMin - 5;
+    const slope = e80[i] - e80[i - 4], slopeOk = d !== 0 && Math.sign(slope) === d; // V42: trend line still moving our way
+    const tier = !d || !slopeOk ? 0 : strong ? 1 : adx > adxLo ? 2 : 0;
     return { key: `${sym}:SC:${b.t}`, sym, dir: d, side: d > 0 ? 'BUY' : d < 0 ? 'SELL' : null, ny, trend: trd, e9: e9[i], e21: e21[i], barT: b.t, entry: b.c, stop: b.c - d * S.sl, tp: b.c + d * S.tp,
-      validUntil: b.t + 900e3 + 5 * 60e3, validMove: 2, holdMin: S.holdMin, stats: S, adx, adxMin, strong, signal: !!d && strong };
+      validUntil: b.t + 900e3 + 5 * 60e3, validMove: 2, holdMin: S.holdMin, stats: S, adx, adxMin, adxLo, strong, slope, slopeOk, tier, signal: tier > 0 };
   }
   root.MGE = { scalp15, SC_STATS, scNyOpen, adxArr, bigMove, bigCancel, BIG_STATS, levelMap, marketState, scenarios, zoneScalp, Z_STATS, qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -2180,8 +2189,19 @@ body.gatewait #u2{visibility:hidden}
 
   // V39: entertainment / local retail-price noise that matched 'war', 'attack' etc. ("Avengers: Secret Wars", "Gold rate today in <city>")
   const NOISE = /box office|movie|film|avengers|marvel|star wars|secret wars|netflix|season \d|episode|trailer|video ?game|gaming|cricket|football|\bnba\b|\bnfl\b|celebrity|recipe|gold rate today|gold price today in|24k|22k|jewell?ery (sale|design)|horoscope|lottery/i;
+  // V42: questions, predictions, features and reviews are not news that moves gold now ("Which wars could break out in 2027?", "Nostradamus predicts…")
+  const SPEC = /\?\s*$|^\s*(could|will|which|what|how|why|is|are|can|should)\b|predicts?|prophec|nostradamus|what (it|they|this) means?|explained|explainer|analysis:|opinion|column|in review|year in|look back|history of|lessons|from .{0,30} to .{0,30}:|have failed|has failed/i;
+  // war / tariff words only count as BREAKING with an action verb (an attack, new tariffs) — not "war drives up costs"
+  const ACT_WAR = /\b(attacks?|strikes?|struck|missiles?|airstrikes?|invad|invasion|troops|launch(es|ed)?|declares?|escalat|shell(ing|ed)|bomb(ing|ed|s)?|drone strike)/i;
+  const ACT_TARIFF = /\b(impos|announc|slaps?|raises?|hikes?|new|threatens?|retaliat|doubles?|triples?)\w*\b.{0,25}\b(tariffs?|sanctions?)|\b(tariffs?|sanctions?)\b.{0,25}\b(imposed|announced|take effect|kick in|raised|hiked|on (china|russia|iran|eu|europe|india|mexico|canada))/i;
+  const CORE_BRK = /\bfed\b|fomc|powell|cpi|payroll|nfp|pce|rate (cut|hike)|emergency|nuclear|default|bank (failure|collapse)/i;
   function scoreHeadline(title) {
     if (NOISE.test(title || '')) return { s: 0, hits: [], relevant: false, breaking: false, noise: true };
+    const r0 = scoreHeadline0(title), spec = SPEC.test(title || '');
+    let brk = r0.breaking && !spec && (CORE_BRK.test(title) || ACT_WAR.test(title) || ACT_TARIFF.test(title));
+    return { ...r0, s: spec ? r0.s * 0.3 : r0.s, breaking: brk, spec };
+  }
+  function scoreHeadline0(title) {
     let s = 0, hits = []; for (const [re, w] of LEX) if (re.test(title)) { s += w; hits.push(re.source.split('|')[0].replace(/[\\()?^$]/g, '').slice(0, 22)); }
     if (/\b(not|no|denies|unlikely|rules out)\b/i.test(title) && Math.abs(s) > 0) s *= -0.5; // crude negation
     return { s: Math.max(-1, Math.min(1, s)), hits, relevant: RELEVANT.test(title), breaking: BREAKING.test(title) };
@@ -2452,7 +2472,7 @@ body.gatewait #u2{visibility:hidden}
       const buy = r.side === 'BUY', dir = buy ? 1 : -1, was = r.status + '|' + r.best + '|' + r.worst;
       for (const b of after) {
         if (r.status === 'pending') {
-          const hit = r.immediate || (buy ? b.h >= r.entry : b.l <= r.entry);
+          const hit = r.immediate || (r.entry > r.price ? b.h >= r.entry : b.l <= r.entry); // V42: price must travel TO the entry (old code had the sides swapped → instant fake fills)
           if (hit) { r.status = 'triggered'; r.trigT = Math.max(b.t, r.t);
             if (!r.immediate) { // V27 (V22 rule): LIMIT filled in this candle → only the stop can count here, never the target
               if (buy ? b.l <= r.stop : b.h >= r.stop) { r.status = 'loss'; r.endT = b.t; r.R = -1; break; }
@@ -3474,8 +3494,16 @@ body.gatewait #u2{visibility:hidden}
       trigger: s.stage === 'PATTERN' ? `Confirmation at ${pkt(s.confirmAt)} PKT — the popup updates then` : `Valid until ${pkt(s.validUntil)} PKT`, title: `★ ${s.side === 'BUY' ? '▲ BUY' : '▼ SELL'} ${nm} — ${s.name}`, sub: `Verified ${verified}/4 · enter within ±${fx(s.validMove, dp)} of ${fx(s.entry, dp)} · hold max ${s.holdH} h` };
     const okQ = sigAdd({ key: 'Q:' + s.key, sigKey: s.key, sym, kind: 'quality', kindTxt: `⭐ LONG · ${sg.short}`, side: s.side, entry, stop: sl, t1, t2, validUntil: s.validUntil, validMove: s.validMove || 0.5 * s.atr, holdH: s.holdH, pWin: stt.win, plan: { ...plan } });
     if (!okQ || !st.qOn || sigOff('Q:' + s.key)) return;
+    // V42 ONE MOVE = ONE ALERT: a later stage of the same pin bar, or another ⭐ the same way within 90 min, only updates the list
+    const qp = LS.get('qpop', {}), lp = popRecent(s.side, 90);
+    if (qp[s.key] || lp) { const why = qp[s.key] ? `pehle wale ${s.side} signal ka agla stage` : `${s.side} ka alert ${Math.round((Date.now() - lp.t) / 60e3)} min pehle aa chuka (${lp.what})`;
+      inboxAdd('soft', sym, `⭐ Update: ${s.side} ${nm} — ${sg.short}`, `Naya popup nahi (${why}). Entry ${fx(entry, dp)} · SL ${fx(sl, dp)} · TP1 ${fx(t1, dp)} · ${rate(stt)}`); qp[s.key] = Date.now(); LS.set('qpop', qp); return; }
+    qp[s.key] = Date.now(); const qk = Object.keys(qp); if (qk.length > 60) delete qp[qk[0]]; LS.set('qpop', qp); popMark(s.side, '⭐ LONG');
     showOpp({ dp, price: priceNow, plan, composite: null, confidence: null }, sym, false, 'quality');
   }
+  /* V42: shared memory of the last loud alert per side — any engine checks it before ringing again */
+  function popRecent(side, mins) { const m = LS.get('lastPop', {}), x = m[side]; return x && Date.now() - x.t < mins * 60e3 ? x : null; }
+  function popMark(side, what) { const m = LS.get('lastPop', {}); m[side] = { t: Date.now(), what }; LS.set('lastPop', m); }
   function renderQuality() {
     const el = $('qOld'); if (!el) return; const row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`; let h = '';
     const map = LS.get('qsig', {}), s0 = dayStartT(), today = Object.entries(map).filter(([k, v]) => v.t >= s0).sort((a, b) => b[1].t - a[1].t);
@@ -4225,7 +4253,7 @@ RULES (strict):
     const title = `🚀 BIG MOVE ${side === 'BUY' ? '▲ BUY' : '▼ SELL'} GOLD — pullback par entry`;
     const okB = sigAdd({ key: 'B:' + z.key, sigKey: 'B:' + z.key, sym, kind: 'big', pWin: SS.win, limit: true, kindTxt: '🚀 BIG MOVE', side, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp, validUntil: z.validUntil, timeStop: S.holdH * 60, plan: { title, side, entry: z.entry, stop: z.stop, t1: z.tp, t2: null, reasons, pWin: SS.win, rr: 1, ev: SS.avgR, sigKey: 'B:' + z.key, limit: true, zone: { lo: z.zoneLo, hi: z.zoneHi }, badge: `✅ TESTED: ${fx(SS.win * 100, 0)}% (${SS.n} trades, ${wT ? 'trend ke saath' : 'trend ke khilaf'})`, good: true, trigger: 'Bara move → 50% pullback', sub: `LIMIT ${fx(z.entry, dp)} · valid till ${pkt(z.validUntil)}` } });
     if (!okB) { st.big.status = 'done'; st.big.endWhy = 'rad — ulta signal zyada strong'; LS.set('big', st.big); return; }
-    showOpp({ dp, price, plan: { validUntil: z.validUntil, title, side, entry: z.entry, stop: z.stop, t1: z.tp, t2: null, reasons, pWin: SS.win, rr: 1, ev: SS.avgR, sigKey: 'B:' + z.key, timeStop: S.holdH * 60, limit: true, zone: { lo: z.zoneLo, hi: z.zoneHi }, badge: `✅ TESTED: ${fx(SS.win * 100, 0)}% target pehle (${SS.n} trades, ${wT ? 'trend ke saath' : 'trend ke khilaf'})`, good: true, trigger: `Bara move ${z.move >= 0 ? '+' : '−'}$${fx(Math.abs(z.move), 0)} / 15 min`, sub: `LIMIT ${fx(z.entry, dp)} · SL ${fx(z.stop, dp)} · TP ${fx(z.tp, dp)} · valid till ${pkt(z.validUntil)}` } }, sym, false, 'big');
+    popMark(side, '🚀 Big move'); showOpp({ dp, price, plan: { validUntil: z.validUntil, title, side, entry: z.entry, stop: z.stop, t1: z.tp, t2: null, reasons, pWin: SS.win, rr: 1, ev: SS.avgR, sigKey: 'B:' + z.key, timeStop: S.holdH * 60, limit: true, zone: { lo: z.zoneLo, hi: z.zoneHi }, badge: `✅ TESTED: ${fx(SS.win * 100, 0)}% target pehle (${SS.n} trades, ${wT ? 'trend ke saath' : 'trend ke khilaf'})`, good: true, trigger: `Bara move ${z.move >= 0 ? '+' : '−'}$${fx(Math.abs(z.move), 0)} / 15 min`, sub: `LIMIT ${fx(z.entry, dp)} · SL ${fx(z.stop, dp)} · TP ${fx(z.tp, dp)} · valid till ${pkt(z.validUntil)}` } }, sym, false, 'big');
   }
   function bigFollow(B, price, now, b5) { // pending → entry reached (LOUD) / new extreme = cancel / expired; active → TP / SL / 4 h
     const d = B.dir, dp = 2; let end = null;
@@ -4734,8 +4762,8 @@ RULES (strict):
       if (!r.hit.fill) { const inZone = r.zoneLo != null ? (l <= r.zoneHi && h >= r.zoneLo) : r.limit ? (adv - r.entry) * d <= 0.3 : true; if (inZone) { r.hit.fill = t; ch = true; } else if (t > r.validUntil) { r.final = 'EXPIRED'; r.status = 'EXPIRED'; r.endT = t; r.pnl = 0; return true; } else continue; }
       if ((adv - sl) * d <= 0) { r.hit.sl = t; r.final = r.hit.t1 ? (r.hit.t2 ? 'TP2 + BE' : 'TP1 + BE') : 'STOP LOSS HIT'; r.status = r.final; r.pnl = r.hit.t2 ? (r.t2 - r.entry) * d : r.hit.t1 ? (r.t1 - r.entry) * d * 0.5 : (r.sl - r.entry) * d; r.endT = t; return true; }
       const fillBar = r.limit && t < Math.floor(r.hit.fill / 60e3) * 60e3 + 60e3; // V22 rule: LIMIT → TP not in the fill minute
-      if (!fillBar && !r.hit.t1 && (fav - r.t1) * d >= 0) { r.hit.t1 = t; sl = r.entry; r.status = 'TARGET 1 HIT'; ch = true; }
-      if (r.hit.t1 && !r.hit.t2 && (fav - r.t2) * d >= 0) { r.hit.t2 = t; r.status = 'TARGET 2 HIT'; ch = true; }
+      if (!fillBar && !r.hit.t1 && (fav - r.t1) * d >= 0) { r.hit.t1 = t; sl = r.entry; r.status = 'TARGET 1 HIT'; r.pnl = (r.t1 - r.entry) * d * 0.5; ch = true; }
+      if (r.hit.t1 && !r.hit.t2 && (fav - r.t2) * d >= 0) { r.hit.t2 = t; r.status = 'TARGET 2 HIT'; r.pnl = (r.t2 - r.entry) * d; ch = true; } // V42: locked P/L shown while the runner continues
       if (r.hit.t2 && !isNum(r.t3)) { r.final = 'TARGET 2 HIT'; r.status = r.final; r.pnl = (r.t2 - r.entry) * d; r.endT = t; return true; }
       if (r.hit.t2 && !r.hit.t3 && (fav - r.t3) * d >= 0) { r.hit.t3 = t; r.status = 'TARGET 3 HIT'; r.final = 'TARGET 3 HIT'; r.pnl = (r.t3 - r.entry) * d; r.endT = t; return true; }
       if (!r.hit.t1 && !r.hit.val && (fav - r.entry) * d >= 0.5 * Math.abs(r.entry - r.sl)) { r.hit.val = t; r.status = 'VALIDATED'; ch = true; }
@@ -4872,15 +4900,17 @@ RULES (strict):
     if ((price - z.entry) * z.dir > z.validMove + 1) { mkLog(sym, 'ZONE_INFO', z.dir, 1, `🟣 Scalp ${z.side} chhoda: price entry ${fx(z.entry, dp)} se aage nikal chuki`); return; }
     z.tp2 = z.entry + z.dir * S.tp2; st.scl = { ...z, status: 'active', at: now }; LS.set('scl', st.scl);
     try { T.add({ id: 'SC:' + z.key, kind: 'sc15', setup: 'SCALP15', sym, side: z.side, t: now, price, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp, rr: S.tp / S.sl, pWin: S.win, immediate: true, source: 'live', ctx: sigCtx(sym) }); } catch (e) { console.warn(e); }
-    const reasons = [`📍 ENTRY ABHI ${fx(z.entry, dp)} (15-min candle band hui). Price $${z.validMove} se zyada aage nikal jaye to entry na lein. Valid ${pkt(z.validUntil)} tak.`,
+    const t2 = z.tier === 2, SW_ = t2 ? { ...S, ...S.t2 } : S; // V42 tier 2 = 'halka' (lower ADX) — soft alert only
+    const reasons = [...(t2 ? [`🟡 HALKA SCALP — market ki taqat kam (ADX ${fx(z.adx, 0)}). Test: ${S.t2.n} trades ${fx(S.t2.win * 100, 0)}% (+${fx(S.t2.avgR, 2)}R) — mazboot wale se kamzor. Chhota size ya sirf dekhein.`] : []), `📍 ENTRY ABHI ${fx(z.entry, dp)} (15-min candle band hui). Price $${z.validMove} se zyada aage nikal jaye to entry na lein. Valid ${pkt(z.validUntil)} tak.`,
       `🛑 SL ${fx(z.stop, dp)} (−$${S.sl}) · 🎯 TP1 ${fx(z.tp, dp)} (+$${S.tp}, max 3 ghante, ~${fx(S.win * 100, 0)}%) · 🏃 TP2 ${fx(z.tp2, dp)} (+$${S.tp2}, max 6 ghante, ~${fx(S.tp2Win * 100, 0)}%).`, `💡 Do tareeqe, dono test mein barabar faide wale: poori trade TP1 par band karein (zyada baar jeet), YA aadhi TP1 par band karke baaqi ka SL entry par le aayein aur TP2 tak chalne dein (lambi trade).`,
       `Kya hua: 1 ghante ka trend ${z.trend > 0 ? 'UPAR' : 'NEECHE'}, EMA9 ${z.trend > 0 ? 'upar' : 'neeche'} EMA21 se, aur 15-min candle EMA21 (${fx(z.e21, dp)}) ko chhoo kar ${z.dir > 0 ? 'upar' : 'neeche'} band hui — trend ke saath pullback.`,
-      `📶 Market ki taqat ADX ${fx(z.adx, 0)} (had ${z.adxMin}) — trend chal raha hai. Dheeme market mein yeh scalp nahi aata.`, `🟣 Test: ${S.period}: ${S.n} trades, ~${fx(S.win * 100, 0)}% TP pehle, +${fx(S.avgR, 2)}R (1 oz par avg ~$${fx(S.avgR * S.sl, 1)} har trade). Chhota size, SL zaroor.`];
+      `📶 Market ki taqat ADX ${fx(z.adx, 0)} (had ${t2 ? z.adxLo : z.adxMin}) · 1h trend line abhi bhi ${z.dir > 0 ? 'upar' : 'neeche'} ja rahi (V42 filter).`, `🟣 Test: ${S.period}: ${SW_.n} trades, ~${fx(SW_.win * 100, 0)}% TP pehle, +${fx(SW_.avgR, 2)}R (1 oz par avg ~$${fx(SW_.avgR * S.sl, 1)} har trade). Chhota size, SL zaroor.`];
     const nb = newsBlock(now, 20); if (nb) reasons.unshift(`⚠️ NEWS: ${nb} — scalp skip karein ya size kam.`);
-    const title = `🟣 SCALP ${z.side === 'BUY' ? '▲ BUY' : '▼ SELL'} GOLD — 15 min`, plan = { title, side: z.side, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp2, reasons, pWin: S.win, rr: S.tp / S.sl, ev: S.avgR, sigKey: 'SC:' + z.key, timeStop: S.holdMin, validUntil: z.validUntil, badge: `🟣 SCALP · ADX ${fx(z.adx, 0)} · ~${fx(S.win * 100, 0)}% (10 mahine, ${S.n} trades)`, good: true, trigger: '15-min EMA pullback + ADX', sub: `Entry ${fx(z.entry, dp)} · SL ${fx(z.stop, dp)} · TP ${fx(z.tp, dp)}` };
-    sigAdd({ key: 'SC:' + z.key, sigKey: 'SC:' + z.key, sym, kind: 'sc15', scalp: true, pWin: S.win, kindTxt: '🟣 SCALP', side: z.side, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp2, validUntil: z.validUntil, validMove: z.validMove, timeStop: S.holdMin, plan });
+    const title = `🟣 ${t2 ? 'HALKA ' : ''}SCALP ${z.side === 'BUY' ? '▲ BUY' : '▼ SELL'} GOLD — 15 min`, plan = { title, side: z.side, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp2, reasons, pWin: SW_.win, rr: S.tp / S.sl, ev: SW_.avgR, sigKey: 'SC:' + z.key, timeStop: S.holdMin, validUntil: z.validUntil, badge: `🟣 ${t2 ? 'HALKA ' : ''}SCALP · ADX ${fx(z.adx, 0)} · ~${fx(SW_.win * 100, 0)}% (10 mahine, ${SW_.n} trades)`, good: true, trigger: '15-min EMA pullback + ADX', sub: `Entry ${fx(z.entry, dp)} · SL ${fx(z.stop, dp)} · TP ${fx(z.tp, dp)}` };
+    sigAdd({ key: 'SC:' + z.key, sigKey: 'SC:' + z.key, sym, kind: 'sc15', scalp: true, pWin: SW_.win, kindTxt: t2 ? '🟣 HALKA SCALP' : '🟣 SCALP', side: z.side, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp2, validUntil: z.validUntil, validMove: z.validMove, timeStop: S.holdMin, plan });
     dayEvent('SIGNAL', sym, z.side, `🟣 Scalp ${z.side} @ ${fx(z.entry, dp)} SL ${fx(z.stop, dp)} TP ${fx(z.tp, dp)}`, 'SC:' + z.key);
-    showOpp({ dp, price, plan }, sym, false, 'sc15'); renderScalpWin();
+    if (t2) { marketSoft(sym, title, `Entry ${fx(z.entry, dp)} · SL ${fx(z.stop, dp)} · TP ${fx(z.tp, dp)} · test ${fx(SW_.win * 100, 0)}% — kamzor qisam, chhota size`, 'sc-' + z.key, 'alert'); renderScalpWin(); return; }
+    popMark(z.side, '🟣 Scalp'); showOpp({ dp, price, plan }, sym, false, 'sc15'); renderScalpWin();
   }
   /* ---- 🟣 Scalp window: live candles + EMA9/21, move meter, setup checklist, scalp signals + live record ---- */
   const SW = { tf: LS.get('swTf', '5m'), timer: null };
@@ -4894,7 +4924,7 @@ RULES (strict):
     const ok = (b, t) => `<li class="${b ? 'good' : 'muted'}">${b ? '✅' : '⬜'} ${t}</li>`;
     const tfDirOf = tf => { const b = (st.data && st.data.bars && st.data.bars[tf]) || []; if (b.length < 60) return 0; const c = b.slice(-200).map(x => x.c); let a = c[0], q = c[0]; c.forEach(v => { a += (v - a) * (2 / 21); q += (v - q) * (2 / 51); }); return Math.sign(a - q); };
     const mtf = ['4h', '1h', '15m', '5m'].map(tf => { const d = tfDirOf(tf); return `<span class="mtf ${d > 0 ? 'good' : d < 0 ? 'bad' : ''}">${tf.toUpperCase()} ${d > 0 ? '▲' : d < 0 ? '▼' : '–'}</span>`; }).join('');
-    const chk = z ? `<div class="mtfrow">${mtf}</div><ul class="swchk">${ok(z.strong, `Market ki taqat (ADX 15m): <b>${fx(z.adx, 0)}</b> — chahiye ${z.adxMin}+ ${ny ? '(NY session)' : '(NY ke ilawa)'} → ${z.strong ? '<b>TREND hai, scalp ho sakta hai</b>' : '<b>market dheema — abhi scalp NAHI</b>'}`)}${ok(!!z.trend, `1 ghante ka trend: <b>${z.trend > 0 ? 'UPAR → sirf BUY' : z.trend < 0 ? 'NEECHE → sirf SELL' : '—'}</b>`)}${ok(z.trend > 0 ? z.e9 > z.e21 : z.e9 < z.e21, `EMA9 ${fx(z.e9, dp)} / EMA21 ${fx(z.e21, dp)} trend ki taraf`)}${ok(isNum(px) && Math.abs(px - z.e21) <= 4, `Price EMA21 se $${isNum(px) ? fx(Math.abs(px - z.e21), 1) : '—'} door (pullback zone ≤ $4)`)}</ul>` : '<p class="muted">15-min data load ho raha hai…</p>';
+    const chk = z ? `<div class="mtfrow">${mtf}</div><ul class="swchk">${ok(z.strong, `Market ki taqat (ADX 15m): <b>${fx(z.adx, 0)}</b> — chahiye ${z.adxMin}+ ${ny ? '(NY session)' : '(NY ke ilawa)'} → ${z.strong ? '<b>TREND hai, scalp ho sakta hai</b>' : '<b>market dheema — abhi scalp NAHI</b>'}`)}${ok(!!z.trend, `1 ghante ka trend: <b>${z.trend > 0 ? 'UPAR → sirf BUY' : z.trend < 0 ? 'NEECHE → sirf SELL' : '—'}</b>`)}${ok(isNum(z.slope) && Math.sign(z.slope) === z.trend, `Trend line abhi bhi chal rahi (1 ghante mein ${isNum(z.slope) ? (z.slope >= 0 ? '+' : '') + fx(z.slope, 2) : '—'}) — V42 filter`)}${ok(z.trend > 0 ? z.e9 > z.e21 : z.e9 < z.e21, `EMA9 ${fx(z.e9, dp)} / EMA21 ${fx(z.e21, dp)} trend ki taraf`)}${ok(isNum(px) && Math.abs(px - z.e21) <= 4, `Price EMA21 se $${isNum(px) ? fx(Math.abs(px - z.e21), 1) : '—'} door (pullback zone ≤ $4)`)}</ul>` : '<p class="muted">15-min data load ho raha hai…</p>';
     const xs = st.sigs.filter(x => x.kind === 'sc15' && now - x.t < 24 * 3600e3), tr = T.stats('sc15');
     box.innerHTML = `<div class="swtop"><div class="swmv ${mv ? mv.cls : ''}"><b>${mv ? mv.txt : '…'}</b><small>5 min ${mv ? (mv.m5 >= 0 ? '+' : '') + fx(mv.m5, 1) : '—'} · 15 min ${mv ? (mv.m15 >= 0 ? '+' : '') + fx(mv.m15, 1) : '—'}</small></div><div class="swclk"><small>Agli 15-min candle</small><b>${mm}:${String(ss).padStart(2, '0')}</b></div></div>
       ${chk}<div id="swSig">${xs.length ? sigRows(xs) : `<p class="hint">Abhi koi 🟣 scalp signal nahi. Upar ke chaaron ✅ hon (ADX sab se zaroori) aur 15-min candle EMA21 se ${z && z.trend > 0 ? 'upar' : 'neeche'} band ho → popup + sound.</p>`}</div>
@@ -5559,6 +5589,12 @@ RULES (strict):
       const late = justWoke(); if (late && !r.late) { r.late = true; try { hPut(r); } catch { } }
       const strong = r.acc && r.acc >= 0.5 && !r.weak, title = `${late ? '⏰ ' : ''}${CAT[oppCat(r)][0]} · ${r.side} Gold ${UFMT(r.entry, 1)}`;
       const body = `${late ? '⏰ Der se mila — app so rahi thi, pehle price dekh lein.\n' : ''}${r.type} · SL ${UFMT(r.sl, 1)} · TP1 ${UFMT(r.t1, 1)} · valid ${pkt(r.validUntil)} tak\n${r.acc ? 'Test ' + fx(r.acc * 100, 0) + '%' : 'Abhi test nahi hua'}${r.weak ? ' · ⚠️ trend ke khilaf / kamzor' : ''}`;
+      // V42: weak / against-trend ideas, a same-side alert in the last 60 min, or a late find that price already left → list only, no ring
+      const px = (curPrice('XAU') || {}).price, gone = isNum(px) && Math.abs(px - r.entry) > 3, prev = popRecent(r.side, 60);
+      if (r.weak || (r.acc && r.acc < 0.5)) { r.quiet = 'kamzor / trend ke khilaf — sirf list'; try { hPut(r); } catch { } continue; }
+      if (prev) { r.quiet = `${r.side} alert ${Math.round((Date.now() - prev.t) / 60e3)} min pehle aa chuka (${prev.what})`; try { hPut(r); } catch { } continue; }
+      if (late && gone) { r.quiet = '⏰ der se mila aur price $3 se aage nikal gayi — entry na lein'; try { hPut(r); } catch { } inboxAdd('soft', 'XAU', '⏰ ' + title, r.quiet); continue; }
+      popMark(r.side, r.type);
       phoneAlert(!st.popOn ? 'soft' : strong ? 'loud' : 'alert', title, body, 'opp-' + r.id, r.side === 'BUY' ? 1 : -1); }
     U.known = ids; }
 

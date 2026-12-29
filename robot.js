@@ -998,7 +998,14 @@
      (thirds +0.09/+0.27/+0.36); outside NY ADX>30 143 tr 50% +0.16R (+0.13/+0.23/+0.08); ADX<20 ≈ 0. Edge rises steadily with ADX (15→20→25→28),
      so it is not one lucky threshold. Rule: NY ADX>25, other sessions ADX>30. Slow market (low ADX) = NO scalp. Other framework engines tested the same way
      (M15 BOS, CHoCH, break-and-retest after BOS/CHoCH/range break, PDH/PDL sweep + M5 MSS, H4 alignment) were ≤ +0.05R or negative → info only. */
-  const SC_STATS = { n: 232, win: 0.50, avgR: 0.17, sl: 10, tp: 15, tp2: 30, tp2Win: 0.36, holdMin: 180, hold2Min: 360, ny: { n: 87, win: 0.53, avgR: 0.25 }, other: { n: 143, win: 0.50, avgR: 0.16 }, period: 'Binance 10 mahine (Feb–Dec 2026), 1-minute se check, ADX filter' };
+  /* V42 re-test (Binance 1m, 22 Feb – 28 Dec 2026, entry next 1m open, stop-first, $0.60): old rule 147 tr 48% +0.12R.
+     NEW slope filter — the 1h trend line (EMA80 on 15m) must still be moving the trade's way (now vs 4 candles ago): removes the
+     trades taken while the trend was rolling over. Robust for slope windows 2/4/8/16 and for both halves (train Feb–Jul / test Aug–Dec).
+     Tier 1 (ADX > 25 NY / > 30 other) + slope: 131 tr 52% +0.21R (this JS engine, 500-bar window: 133 tr 52% +0.20R) (thirds +0.12/+0.14/+0.37; train +0.13, test +0.33), median 38 min.
+     Tier 2 'halka' (ADX 20–25 NY / 25–30 other) + slope: 114 tr 49% +0.11R (JS engine 116 tr 47% +0.09R; thirds −0.28/+0.20/+0.34) → soft alert only, labelled.
+     Same rule on 10/20/30-min candles failed out of sample → not used. */
+  const SC_STATS = { n: 133, win: 0.52, avgR: 0.20, sl: 10, tp: 15, tp2: 30, tp2Win: 0.36, holdMin: 180, hold2Min: 360, ny: { n: 87, win: 0.53, avgR: 0.25 }, other: { n: 143, win: 0.50, avgR: 0.16 }, t2: { n: 116, win: 0.47, avgR: 0.09 }, period: 'Binance 10 mahine (Feb–Dec 2026), 1-minute se check, ADX + trend-slope filter' };
+  const SC_STATS_OLD = { n: 232, win: 0.50, avgR: 0.17, sl: 10, tp: 15, tp2: 30, tp2Win: 0.36, holdMin: 180, hold2Min: 360, ny: { n: 87, win: 0.53, avgR: 0.25 }, other: { n: 143, win: 0.50, avgR: 0.16 }, period: 'Binance 10 mahine (Feb–Dec 2026), 1-minute se check, ADX filter' };
   let etFmt = null;
   function etParts(t) { try { etFmt = etFmt || new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23', weekday: 'short' }); const p = etFmt.formatToParts(new Date(t)); return { h: +p.find(x => x.type === 'hour').value, wd: p.find(x => x.type === 'weekday').value }; } catch { const d = new Date(t - 5 * 3600e3); return { h: d.getUTCHours(), wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] }; } }
   function scNyOpen(t) { const p = etParts(t); return p.h >= 8 && p.h < 16 && p.wd !== 'Sat' && p.wd !== 'Sun'; }
@@ -1013,9 +1020,11 @@
     const i = B.length - 1, b = B[i]; if (now - (b.t + 900e3) > 4 * 60e3) return null;
     const c = B.map(x => x.c), e80 = emaArr(c, 80), e320 = emaArr(c, 320), e9 = emaArr(c, 9), e21 = emaArr(c, 21), trd = Math.sign(e80[i] - e320[i]);
     const d = trd > 0 && e9[i] > e21[i] && b.l <= e21[i] && b.c > e9[i] ? 1 : trd < 0 && e9[i] < e21[i] && b.h >= e21[i] && b.c < e9[i] ? -1 : 0;
-    const ny = scNyOpen(b.t), S = SC_STATS, adx = adxArr(B, 14)[i], adxMin = ny ? 25 : 30, strong = adx > adxMin;
+    const ny = scNyOpen(b.t), S = SC_STATS, adx = adxArr(B, 14)[i], adxMin = ny ? 25 : 30, strong = adx > adxMin, adxLo = adxMin - 5;
+    const slope = e80[i] - e80[i - 4], slopeOk = d !== 0 && Math.sign(slope) === d; // V42: trend line still moving our way
+    const tier = !d || !slopeOk ? 0 : strong ? 1 : adx > adxLo ? 2 : 0;
     return { key: `${sym}:SC:${b.t}`, sym, dir: d, side: d > 0 ? 'BUY' : d < 0 ? 'SELL' : null, ny, trend: trd, e9: e9[i], e21: e21[i], barT: b.t, entry: b.c, stop: b.c - d * S.sl, tp: b.c + d * S.tp,
-      validUntil: b.t + 900e3 + 5 * 60e3, validMove: 2, holdMin: S.holdMin, stats: S, adx, adxMin, strong, signal: !!d && strong };
+      validUntil: b.t + 900e3 + 5 * 60e3, validMove: 2, holdMin: S.holdMin, stats: S, adx, adxMin, adxLo, strong, slope, slopeOk, tier, signal: tier > 0 };
   }
   root.MGE = { scalp15, SC_STATS, scNyOpen, adxArr, bigMove, bigCancel, BIG_STATS, levelMap, marketState, scenarios, zoneScalp, Z_STATS, qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -1063,7 +1072,21 @@
   const RELEVANT = /gold|silver|bullion|precious metal|xau|xag|federal reserve|\bfed\b|fomc|powell|inflation|cpi|pce|payroll|nfp|treasur|yield|dollar|dxy|interest rate|central bank|geopolit|\bwars?\b|missile|ceasefire|safe[- ]haven|sanction|tariff|recession|ecb|boj|pboc/i;
   const BREAKING = /\bfed\b|fomc|powell|cpi|payroll|nfp|pce|rate (cut|hike)|emergency|\bwars?\b|invasion|missile|nuclear|attack|sanction|tariff|default|bank (failure|collapse)/i;
 
+  // V39: entertainment / local retail-price noise that matched 'war', 'attack' etc. ("Avengers: Secret Wars", "Gold rate today in <city>")
+  const NOISE = /box office|movie|film|avengers|marvel|star wars|secret wars|netflix|season \d|episode|trailer|video ?game|gaming|cricket|football|\bnba\b|\bnfl\b|celebrity|recipe|gold rate today|gold price today in|24k|22k|jewell?ery (sale|design)|horoscope|lottery/i;
+  // V42: questions, predictions, features and reviews are not news that moves gold now ("Which wars could break out in 2027?", "Nostradamus predicts…")
+  const SPEC = /\?\s*$|^\s*(could|will|which|what|how|why|is|are|can|should)\b|predicts?|prophec|nostradamus|what (it|they|this) means?|explained|explainer|analysis:|opinion|column|in review|year in|look back|history of|lessons|from .{0,30} to .{0,30}:|have failed|has failed/i;
+  // war / tariff words only count as BREAKING with an action verb (an attack, new tariffs) — not "war drives up costs"
+  const ACT_WAR = /\b(attacks?|strikes?|struck|missiles?|airstrikes?|invad|invasion|troops|launch(es|ed)?|declares?|escalat|shell(ing|ed)|bomb(ing|ed|s)?|drone strike)/i;
+  const ACT_TARIFF = /\b(impos|announc|slaps?|raises?|hikes?|new|threatens?|retaliat|doubles?|triples?)\w*\b.{0,25}\b(tariffs?|sanctions?)|\b(tariffs?|sanctions?)\b.{0,25}\b(imposed|announced|take effect|kick in|raised|hiked|on (china|russia|iran|eu|europe|india|mexico|canada))/i;
+  const CORE_BRK = /\bfed\b|fomc|powell|cpi|payroll|nfp|pce|rate (cut|hike)|emergency|nuclear|default|bank (failure|collapse)/i;
   function scoreHeadline(title) {
+    if (NOISE.test(title || '')) return { s: 0, hits: [], relevant: false, breaking: false, noise: true };
+    const r0 = scoreHeadline0(title), spec = SPEC.test(title || '');
+    let brk = r0.breaking && !spec && (CORE_BRK.test(title) || ACT_WAR.test(title) || ACT_TARIFF.test(title));
+    return { ...r0, s: spec ? r0.s * 0.3 : r0.s, breaking: brk, spec };
+  }
+  function scoreHeadline0(title) {
     let s = 0, hits = []; for (const [re, w] of LEX) if (re.test(title)) { s += w; hits.push(re.source.split('|')[0].replace(/[\\()?^$]/g, '').slice(0, 22)); }
     if (/\b(not|no|denies|unlikely|rules out)\b/i.test(title) && Math.abs(s) > 0) s *= -0.5; // crude negation
     return { s: Math.max(-1, Math.min(1, s)), hits, relevant: RELEVANT.test(title), breaking: BREAKING.test(title) };
