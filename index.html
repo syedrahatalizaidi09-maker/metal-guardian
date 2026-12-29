@@ -2888,7 +2888,17 @@ body.gatewait #u2{visibility:hidden}
     const an = st.an; if (!an || !an.odds || !an.odds.buy) return toast('Wait for data to load, then try again');
     const b = an.odds.buy; showOpp({ dp: an.dp, price: an.price, plan: { side: 'BUY', entry: b.entry, stop: b.stop, t1: b.target, t2: b.target + (b.target - b.entry), pWin: b.pWin, ev: b.ev, rr: b.rr, trigger: 'TEST ALERT — this is NOT a trade signal', reasons: ['Testing popup, sound, vibration and notification on this device.'] } }, st.sym, true);
   }
+  /* V43: every signal says WHAT kind it is (SCALP / INTRADAY / LONG), its tested chance and WHY it belongs to that kind */
+  const SCI = {
+    sc15: { k: '🟣 SCALP', hold: 'aam tor par ~40 min, max 3 ghante', why: ['Timeframe: 15-min candle. Target $15 aur stop $10 — gold ki 1 ghante ki aam range (~$12–15) ke andar, is liye ye SCALP hai: jaldi andar, jaldi bahar.', 'Science: 1 ghante ka trend (EMA80 > EMA320) bara rukh batata hai. Jab price us rukh mein chalte hue apni average (EMA21) tak wapas aa kar phir rukh ki taraf band hoti hai, to bare khareedar/bechne wale wahan dobara aate hain (pullback).', 'Filters: ADX = trend ki taqat (dheeme market mein test ≈ 0); trend line ka jhukao (slope) = trend abhi mura nahi. In dono ke bina ye rule ghaate mein tha.', 'Bheed (positioning): Binance par aam traders (sab accounts) aur bare traders ka long/short dekha jata hai. Jab aam bheed ulti taraf aur bare traders hamari taraf jhuke hon → 🏅 A+ (test 69 trades, 58%). Bheed ki tasdeeq na ho → sirf halka alert (~46%).'] },
+    quality: { k: '⭐ LONG', hold: 'TP1 aam tor par 3–4 ghante, max 12–24 ghante', why: ['Timeframe: 1-ghante ki candle. Stop 1.5× ghante ki range (~$16–20) — itna bara stop scalp mein nahi lagta, is liye ye LONG (kai ghante) trade hai.', 'Science: 24 ghante ke high/low par stop-loss orders jama hote hain; lambi wick (pin bar) batati hai ke wahan ke orders le kar price wapas aa gayi (rejection).', 'Imandari: 10 mahine 1-minute test mein ~51% (thoda ghaata) — is liye sirf maloomat, chhota size.'] },
+    big: { k: '🚀 INTRADAY (limit)', hold: '30 min – 4 ghante', why: ['Timeframe: 5-min. 15 min mein $15+ ka jhatka aaya; 50% wapsi par LIMIT entry — usi din ke andar khatam, is liye INTRADAY.', 'Science: tez jhatke ke baad aksar aadhi wapsi hoti hai (profit booking), phir rukh dobara.', 'Imandari: 1-minute re-test ~55%, faida lagbhag 0.'] },
+    zone: { k: '⚡ SCALP (zone)', hold: '15–60 min', why: ['5-min rejection kal ke volume levels par.'] }
+  };
+  function sciHead(kind, p) { const s = SCI[kind]; if (!s) return ''; return `🎯 TP1 chance ~${fx((p.pWin || 0) * 100, 0)}% (test) · ${s.k} · ⏱ ${s.hold}`; }
+  window.__mgSci = (kind, p) => ({ head: sciHead(kind, p), why: (SCI[kind] || {}).why || [] });
   function showOpp(an, sym, isTest, kind) { if (!st.leader && !isTest) return;
+    if (SCI[kind] && an.plan && !an.plan._sci) { const s = SCI[kind]; an.plan = { ...an.plan, _sci: 1, reasons: [sciHead(kind, an.plan), ...s.why.map(x => '🔬 ' + x), ...(an.plan.reasons || [])] }; }
     const p = an.plan, dp = an.dp, nm = sym === 'XAU' ? 'Gold' : 'Silver', o = st.pmMode ? null : st.pmex[sym], pm = v => o ? `<span class="pm">PMEX ≈ ${fx(v + o.off, dp)}</span>` : '';
     $('opp').querySelector('.mbox').className = 'mbox ' + (p.side === 'BUY' ? 'buy' : 'sell') + (kind === 'sc15' ? ' scalp15' : ''); $('opp').className = 'modal m-' + sym + ($('opp').classList.contains('show') ? ' show' : '');
     $('oppMetal').textContent = sym === 'XAU' ? 'GOLD' : 'SILVER'; $('oppMetal').className = 'mtag m-' + sym; $('oppSide').textContent = p.side === 'BUY' ? '▲ BUY' : '▼ SELL'; $('oppSide').className = 'oppside ' + (p.side === 'BUY' ? 'buy' : 'sell');
@@ -2905,7 +2915,7 @@ body.gatewait #u2{visibility:hidden}
     if (!isTest) { st.log.unshift(item); LS.set('log', st.log.slice(0, 300)); renderFeed(); inboxAdd('loud', sym, p.title || `${p.side} ${nm}`, `${p.side} ${nm} · Entry ${fx(p.entry, dp)} · SL ${fx(p.stop, dp)} · TP1 ${fx(p.t1, dp)} · TP2 ${fx(p.t2, dp)}\n• ${(p.reasons || []).slice(0, 4).join('\n• ')}`); }
     if (!isTest && st.popOn) alarmStart(item.dir);
     if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([300, 120, 300, 120, 300]);
-    if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(/^(quality|zone|big|sc15)$/.test(kind) ? p.title : `${kind === 'scalp' ? '⚡ SCALP ' : '🚨 '}${p.side} ${nm} — model ${fx(p.pWin * 100, 0)}% (unproven)`, { body: item.text, icon: 'icon-192.png', tag: 'opp-' + sym + (kind || ''), requireInteraction: true, renotify: true, vibrate: [300, 120, 300, 120, 300] }); } catch { } }
+    if (st.notify && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(/^(quality|zone|big|sc15)$/.test(kind) ? p.title : `${kind === 'scalp' ? '⚡ SCALP ' : '🚨 '}${p.side} ${nm} — model ${fx(p.pWin * 100, 0)}% (unproven)`, { body: (SCI[kind] ? sciHead(kind, p) + '\n' : '') + item.text, icon: 'icon-192.png', tag: 'opp-' + sym + (kind || ''), requireInteraction: true, renotify: true, vibrate: [300, 120, 300, 120, 300] }); } catch { } }
     if (st.voice && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(`${nm} ${p.side}. Entry ${fx(p.entry, 1)}. ${fx(p.pWin * 100, 0)} percent tested.`));
   }
   function checkScalpOpp(sc) {
@@ -4886,6 +4896,22 @@ RULES (strict):
   setTimeout(() => { try { scanOpps(); renderOpp(); } catch { } }, 9000);
   /* ===== V23 🟣 SCALP (own colour, own window). Engine: E.scalp15 — NY 15m EMA pullback with the 1h trend, SL $10 / TP $15, tested ~48% (+0.09R), thin edge, test mode. ===== */
   st.scl = LS.get('scl', null); st.scNow = null;
+  /* V43 CROWD POSITIONING (Binance XAUUSDT perps): top traders' long/short (positions) vs all accounts (the crowd), each as a
+     z-score against its last 7 days (30-min samples). dv = topZ − crowdZ, signed by the trade: > 1 = smart money leans our way
+     AND the crowd leans the other way. Test (Feb–Dec 2026, 1-minute resolved, same live calculation, 5-min delay):
+     🟣 tier-1 scalp with dv > 1 → 69 tr 58% +0.37R (thirds +0.41/+0.18/+0.53, train +0.30 / test +0.43); tier-1 with dv ≤ 1 →
+     64 tr ~46% ≈ 0R. Windows 3/7/14 days and thresholds 0.5–1.5 all helped. Untested as a standalone signal (it lost alone). */
+  const POS_STATS = { aplus: { n: 69, win: 0.58, avgR: 0.37 }, rest: { n: 64, win: 0.46, avgR: 0.01 } };
+  async function loadPos() { try {
+    const u = (ep, per, lim) => `https://fapi.binance.com/futures/data/${ep}?symbol=XAUUSDT&period=${per}&limit=${lim}`;
+    const [th, ch, tn, cn] = await Promise.all([u('topLongShortPositionRatio', '30m', 337), u('globalLongShortAccountRatio', '30m', 337), u('topLongShortPositionRatio', '5m', 2), u('globalLongShortAccountRatio', '5m', 2)].map(x => fetch(x).then(r => r.json())));
+    const z = (hist, now) => { const xs = hist.slice(0, -1).map(x => +x.longShortRatio), mu = xs.reduce((a, b) => a + b, 0) / xs.length, sd = Math.sqrt(xs.reduce((a, b) => a + (b - mu) ** 2, 0) / (xs.length - 1)); return (+now.longShortRatio - mu) / (sd || 1); };
+    const tL = tn[tn.length - 1], cL = cn[cn.length - 1]; if (!tL || !cL || th.length < 100) return;
+    st.pos = { t: Date.now(), topZ: z(th, tL), crowdZ: z(ch, cL), crowdLong: +cL.longAccount, topLong: +tL.longAccount }; st.pos.dv = st.pos.topZ - st.pos.crowdZ; LS.set('pos', st.pos);
+  } catch (e) { console.warn('pos', e); } }
+  st.pos = LS.get('pos', null);
+  function posGrade(dir) { const P = st.pos; if (!P || Date.now() - P.t > 20 * 60e3 || !isNum(P.dv)) return null; const v = P.dv * dir; return { v, aplus: v > 1, txt: `Bheed (sab accounts) ${fx(P.crowdLong * 100, 0)}% long · bare traders ${fx(P.topLong * 100, 0)}% long → farq ${v >= 0 ? '+' : ''}${fx(v, 1)}σ ${v > 1 ? 'HAMARE haq mein ✅' : v > 0 ? 'thora haq mein' : 'hamare KHILAF ⚠️'}` }; }
+  window.__mgPos = () => st.pos;
   function scalpWatch(sym, sb, price) {
     if (sym !== 'XAU' || !isNum(price)) return; const now = Date.now(), S = E.SC_STATS, dp = 2;
     let z = null; try { z = E.scalp15({ sym, bars15: sb['15m'], now }); } catch (e) { console.warn('sc15', e); }
@@ -4900,14 +4926,15 @@ RULES (strict):
     if ((price - z.entry) * z.dir > z.validMove + 1) { mkLog(sym, 'ZONE_INFO', z.dir, 1, `🟣 Scalp ${z.side} chhoda: price entry ${fx(z.entry, dp)} se aage nikal chuki`); return; }
     z.tp2 = z.entry + z.dir * S.tp2; st.scl = { ...z, status: 'active', at: now }; LS.set('scl', st.scl);
     try { T.add({ id: 'SC:' + z.key, kind: 'sc15', setup: 'SCALP15', sym, side: z.side, t: now, price, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp, rr: S.tp / S.sl, pWin: S.win, immediate: true, source: 'live', ctx: sigCtx(sym) }); } catch (e) { console.warn(e); }
-    const t2 = z.tier === 2, SW_ = t2 ? { ...S, ...S.t2 } : S; // V42 tier 2 = 'halka' (lower ADX) — soft alert only
-    const reasons = [...(t2 ? [`🟡 HALKA SCALP — market ki taqat kam (ADX ${fx(z.adx, 0)}). Test: ${S.t2.n} trades ${fx(S.t2.win * 100, 0)}% (+${fx(S.t2.avgR, 2)}R) — mazboot wale se kamzor. Chhota size ya sirf dekhein.`] : []), `📍 ENTRY ABHI ${fx(z.entry, dp)} (15-min candle band hui). Price $${z.validMove} se zyada aage nikal jaye to entry na lein. Valid ${pkt(z.validUntil)} tak.`,
+    const pg = posGrade(z.dir), aplus = z.tier === 1 && pg && pg.aplus; if (!st.pos || Date.now() - st.pos.t > 20 * 60e3) loadPos();
+    const t2 = z.tier === 2 || (z.tier === 1 && pg && !pg.aplus), SW_ = z.tier === 2 ? { ...S, ...S.t2 } : aplus ? { ...S, ...POS_STATS.aplus } : pg ? { ...S, ...POS_STATS.rest } : S; // V43: tier 1 + crowd confirm = A+ (loud); without = soft
+    const reasons = [...(aplus ? [`🏅 A+ — bheed hamare KHILAF aur bare traders hamare SAATH. Is qisam ki ${POS_STATS.aplus.n} test trades: ${fx(POS_STATS.aplus.win * 100, 0)}% TP pehle (+${fx(POS_STATS.aplus.avgR, 2)}R).`] : []), ...(pg ? [`👥 ${pg.txt}`] : ['👥 Positioning data nahi mila — grade nahi diya']), ...(z.tier === 2 ? [`🟡 HALKA SCALP — market ki taqat kam (ADX ${fx(z.adx, 0)}). Test: ${S.t2.n} trades ${fx(S.t2.win * 100, 0)}% (+${fx(S.t2.avgR, 2)}R) — mazboot wale se kamzor. Chhota size ya sirf dekhein.`] : t2 ? [`🟡 Scalp rule poora, lekin bheed ki taraf se tasdeeq nahi — test ${POS_STATS.rest.n} trades ~${fx(POS_STATS.rest.win * 100, 0)}% (≈ barabar). Chhota size ya sirf dekhein.`] : []), `📍 ENTRY ABHI ${fx(z.entry, dp)} (15-min candle band hui). Price $${z.validMove} se zyada aage nikal jaye to entry na lein. Valid ${pkt(z.validUntil)} tak.`,
       `🛑 SL ${fx(z.stop, dp)} (−$${S.sl}) · 🎯 TP1 ${fx(z.tp, dp)} (+$${S.tp}, max 3 ghante, ~${fx(S.win * 100, 0)}%) · 🏃 TP2 ${fx(z.tp2, dp)} (+$${S.tp2}, max 6 ghante, ~${fx(S.tp2Win * 100, 0)}%).`, `💡 Do tareeqe, dono test mein barabar faide wale: poori trade TP1 par band karein (zyada baar jeet), YA aadhi TP1 par band karke baaqi ka SL entry par le aayein aur TP2 tak chalne dein (lambi trade).`,
       `Kya hua: 1 ghante ka trend ${z.trend > 0 ? 'UPAR' : 'NEECHE'}, EMA9 ${z.trend > 0 ? 'upar' : 'neeche'} EMA21 se, aur 15-min candle EMA21 (${fx(z.e21, dp)}) ko chhoo kar ${z.dir > 0 ? 'upar' : 'neeche'} band hui — trend ke saath pullback.`,
       `📶 Market ki taqat ADX ${fx(z.adx, 0)} (had ${t2 ? z.adxLo : z.adxMin}) · 1h trend line abhi bhi ${z.dir > 0 ? 'upar' : 'neeche'} ja rahi (V42 filter).`, `🟣 Test: ${S.period}: ${SW_.n} trades, ~${fx(SW_.win * 100, 0)}% TP pehle, +${fx(SW_.avgR, 2)}R (1 oz par avg ~$${fx(SW_.avgR * S.sl, 1)} har trade). Chhota size, SL zaroor.`];
     const nb = newsBlock(now, 20); if (nb) reasons.unshift(`⚠️ NEWS: ${nb} — scalp skip karein ya size kam.`);
-    const title = `🟣 ${t2 ? 'HALKA ' : ''}SCALP ${z.side === 'BUY' ? '▲ BUY' : '▼ SELL'} GOLD — 15 min`, plan = { title, side: z.side, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp2, reasons, pWin: SW_.win, rr: S.tp / S.sl, ev: SW_.avgR, sigKey: 'SC:' + z.key, timeStop: S.holdMin, validUntil: z.validUntil, badge: `🟣 ${t2 ? 'HALKA ' : ''}SCALP · ADX ${fx(z.adx, 0)} · ~${fx(SW_.win * 100, 0)}% (10 mahine, ${SW_.n} trades)`, good: true, trigger: '15-min EMA pullback + ADX', sub: `Entry ${fx(z.entry, dp)} · SL ${fx(z.stop, dp)} · TP ${fx(z.tp, dp)}` };
-    sigAdd({ key: 'SC:' + z.key, sigKey: 'SC:' + z.key, sym, kind: 'sc15', scalp: true, pWin: SW_.win, kindTxt: t2 ? '🟣 HALKA SCALP' : '🟣 SCALP', side: z.side, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp2, validUntil: z.validUntil, validMove: z.validMove, timeStop: S.holdMin, plan });
+    const title = `🟣 ${aplus ? 'A+ ' : t2 ? 'HALKA ' : ''}SCALP ${z.side === 'BUY' ? '▲ BUY' : '▼ SELL'} GOLD — 15 min`, plan = { title, side: z.side, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp2, reasons, pWin: SW_.win, rr: S.tp / S.sl, ev: SW_.avgR, sigKey: 'SC:' + z.key, timeStop: S.holdMin, validUntil: z.validUntil, badge: `🟣 ${aplus ? 'A+ ' : t2 ? 'HALKA ' : ''}SCALP · ADX ${fx(z.adx, 0)} · ~${fx(SW_.win * 100, 0)}% (10 mahine, ${SW_.n} trades)`, good: true, trigger: '15-min EMA pullback + ADX', sub: `Entry ${fx(z.entry, dp)} · SL ${fx(z.stop, dp)} · TP ${fx(z.tp, dp)}` };
+    sigAdd({ key: 'SC:' + z.key, sigKey: 'SC:' + z.key, sym, kind: 'sc15', scalp: true, pWin: SW_.win, kindTxt: aplus ? '🟣 A+ SCALP' : t2 ? '🟣 HALKA SCALP' : '🟣 SCALP', side: z.side, entry: z.entry, stop: z.stop, t1: z.tp, t2: z.tp2, validUntil: z.validUntil, validMove: z.validMove, timeStop: S.holdMin, plan });
     dayEvent('SIGNAL', sym, z.side, `🟣 Scalp ${z.side} @ ${fx(z.entry, dp)} SL ${fx(z.stop, dp)} TP ${fx(z.tp, dp)}`, 'SC:' + z.key);
     if (t2) { marketSoft(sym, title, `Entry ${fx(z.entry, dp)} · SL ${fx(z.stop, dp)} · TP ${fx(z.tp, dp)} · test ${fx(SW_.win * 100, 0)}% — kamzor qisam, chhota size`, 'sc-' + z.key, 'alert'); renderScalpWin(); return; }
     popMark(z.side, '🟣 Scalp'); showOpp({ dp, price, plan }, sym, false, 'sc15'); renderScalpWin();
@@ -4924,7 +4951,7 @@ RULES (strict):
     const ok = (b, t) => `<li class="${b ? 'good' : 'muted'}">${b ? '✅' : '⬜'} ${t}</li>`;
     const tfDirOf = tf => { const b = (st.data && st.data.bars && st.data.bars[tf]) || []; if (b.length < 60) return 0; const c = b.slice(-200).map(x => x.c); let a = c[0], q = c[0]; c.forEach(v => { a += (v - a) * (2 / 21); q += (v - q) * (2 / 51); }); return Math.sign(a - q); };
     const mtf = ['4h', '1h', '15m', '5m'].map(tf => { const d = tfDirOf(tf); return `<span class="mtf ${d > 0 ? 'good' : d < 0 ? 'bad' : ''}">${tf.toUpperCase()} ${d > 0 ? '▲' : d < 0 ? '▼' : '–'}</span>`; }).join('');
-    const chk = z ? `<div class="mtfrow">${mtf}</div><ul class="swchk">${ok(z.strong, `Market ki taqat (ADX 15m): <b>${fx(z.adx, 0)}</b> — chahiye ${z.adxMin}+ ${ny ? '(NY session)' : '(NY ke ilawa)'} → ${z.strong ? '<b>TREND hai, scalp ho sakta hai</b>' : '<b>market dheema — abhi scalp NAHI</b>'}`)}${ok(!!z.trend, `1 ghante ka trend: <b>${z.trend > 0 ? 'UPAR → sirf BUY' : z.trend < 0 ? 'NEECHE → sirf SELL' : '—'}</b>`)}${ok(isNum(z.slope) && Math.sign(z.slope) === z.trend, `Trend line abhi bhi chal rahi (1 ghante mein ${isNum(z.slope) ? (z.slope >= 0 ? '+' : '') + fx(z.slope, 2) : '—'}) — V42 filter`)}${ok(z.trend > 0 ? z.e9 > z.e21 : z.e9 < z.e21, `EMA9 ${fx(z.e9, dp)} / EMA21 ${fx(z.e21, dp)} trend ki taraf`)}${ok(isNum(px) && Math.abs(px - z.e21) <= 4, `Price EMA21 se $${isNum(px) ? fx(Math.abs(px - z.e21), 1) : '—'} door (pullback zone ≤ $4)`)}</ul>` : '<p class="muted">15-min data load ho raha hai…</p>';
+    const chk = z ? `<div class="mtfrow">${mtf}</div><ul class="swchk">${ok(z.strong, `Market ki taqat (ADX 15m): <b>${fx(z.adx, 0)}</b> — chahiye ${z.adxMin}+ ${ny ? '(NY session)' : '(NY ke ilawa)'} → ${z.strong ? '<b>TREND hai, scalp ho sakta hai</b>' : '<b>market dheema — abhi scalp NAHI</b>'}`)}${ok(!!z.trend, `1 ghante ka trend: <b>${z.trend > 0 ? 'UPAR → sirf BUY' : z.trend < 0 ? 'NEECHE → sirf SELL' : '—'}</b>`)}${(() => { const pg = z.trend ? posGrade(z.trend) : null; return ok(!!(pg && pg.aplus), pg ? `👥 ${pg.txt}` : '👥 Positioning data load ho raha hai'); })()}${ok(isNum(z.slope) && Math.sign(z.slope) === z.trend, `Trend line abhi bhi chal rahi (1 ghante mein ${isNum(z.slope) ? (z.slope >= 0 ? '+' : '') + fx(z.slope, 2) : '—'}) — V42 filter`)}${ok(z.trend > 0 ? z.e9 > z.e21 : z.e9 < z.e21, `EMA9 ${fx(z.e9, dp)} / EMA21 ${fx(z.e21, dp)} trend ki taraf`)}${ok(isNum(px) && Math.abs(px - z.e21) <= 4, `Price EMA21 se $${isNum(px) ? fx(Math.abs(px - z.e21), 1) : '—'} door (pullback zone ≤ $4)`)}</ul>` : '<p class="muted">15-min data load ho raha hai…</p>';
     const xs = st.sigs.filter(x => x.kind === 'sc15' && now - x.t < 24 * 3600e3), tr = T.stats('sc15');
     box.innerHTML = `<div class="swtop"><div class="swmv ${mv ? mv.cls : ''}"><b>${mv ? mv.txt : '…'}</b><small>5 min ${mv ? (mv.m5 >= 0 ? '+' : '') + fx(mv.m5, 1) : '—'} · 15 min ${mv ? (mv.m15 >= 0 ? '+' : '') + fx(mv.m15, 1) : '—'}</small></div><div class="swclk"><small>Agli 15-min candle</small><b>${mm}:${String(ss).padStart(2, '0')}</b></div></div>
       ${chk}<div id="swSig">${xs.length ? sigRows(xs) : `<p class="hint">Abhi koi 🟣 scalp signal nahi. Upar ke chaaron ✅ hon (ADX sab se zaroori) aur 15-min candle EMA21 se ${z && z.trend > 0 ? 'upar' : 'neeche'} band ho → popup + sound.</p>`}</div>
@@ -4961,7 +4988,7 @@ RULES (strict):
       ['newsfeed', 5 * 60e3, refreshNews], ['other', 60e3, scanOther], ['macro', 4 * 60e3, refreshMacro],
       ['newsev', 30000, () => { st.news = N.summarize(); handleEvents(newsEvents(), false); }],
       ['stale', 20000, () => { if (st.data && st.data.provider === 'binance' && Date.now() - (st.lastAnalysis || 0) > 30e3) load(); }],
-      ['nstatus', 10000, nativeStatus], ['otherpx', 5000, otherPx], ['calib', 60000, calibWatch], ['lag', 1000, lagCheck], ['health', 60000, healthCheck]];
+      ['nstatus', 10000, nativeStatus], ['otherpx', 5000, otherPx], ['calib', 60000, calibWatch], ['lag', 1000, lagCheck], ['health', 60000, healthCheck], ['pos', 300000, loadPos]];
     const due = { other: Date.now() - 35e3, macro: Date.now() - 4 * 60e3 + 3000, newsfeed: Date.now(), spot: Date.now(), full: Date.now() };
     /* V17: if JS was frozen (app closed / phone asleep) or the live price stopped, reconnect at once — no manual ⟳ needed */
     function fresh(now) { const gap = now - (st.lastTickRun || now); st.lastTickRun = now;
@@ -5059,6 +5086,12 @@ RULES (strict):
   /* ---------- opportunities (all records: signals + scanner), nothing hidden ---------- */
   function oppCat(r) { if (r.kind === 'big') return 'big'; if (r.kind === 'quality') return 'long'; if (r.kind === 'sc15' || r.tf === 'M5' || (r.validUntil - r.t) <= 16 * 60e3) return 'scalp'; return 'intra'; }
   const CAT = { scalp: ['⚡ SCALP', 'p-pur'], big: ['🚀 BIG MOVE', 'p-gd'], long: ['⭐ LONG', 'p-up'], intra: ['🎯 INTRADAY', 'p-bl'] };
+  /* V43: live record of a scanner type on THIS phone (wins = any target hit, losses = stop before target) */
+  function liveRec(type) { let w = 0, n = 0; for (const x of HDB.cache) { if (x.src !== 'opp' || x.type !== type || !x.final || x.final === 'EXPIRED' || x.final === 'CANCELLED') continue; n++; if (/TARGET|TP/.test(x.final)) w++; } return { w, n, p: n ? w / n : 0 }; }
+  function oppHorizon(r) { const c = oppCat(r), tf = r.tf || 'M15', hrs = Math.round((r.holdUntil - r.t) / 36e5);
+    if (c === 'scalp') return { k: '⚡ SCALP', hold: '15–60 min', why: `${tf} candle par bana, stop sirf $${fx(Math.abs(r.entry - r.sl), 1)} aur target paas — chhoti chaal pakadne wala, is liye SCALP. Entry ka waqt ${Math.round((r.validUntil - r.t) / 60e3)} min.` };
+    if (c === 'long') return { k: '⭐ LONG', hold: `${hrs} ghante tak`, why: '1-ghante / 4-ghante ka setup, bara stop — kai ghante chalne wali trade.' };
+    return { k: '🎯 INTRADAY', hold: `${hrs} ghante tak (usi din)`, why: `${tf} ${/H1|H4/.test(tf) ? 'aur bare timeframe' : ''} ka setup (${r.type}); stop $${fx(Math.abs(r.entry - r.sl), 1)} — scalp se bara, lekin raat bhar rakhne wala nahi, is liye INTRADAY.` }; }
   function oppState(r, now = Date.now()) {
     if (r.final) { const w = /TARGET|TP\d \+ BE/.test(r.final), l = r.final === 'STOP LOSS HIT'; return { k: w ? 'win' : l ? 'loss' : 'exp', txt: w ? '✅ ' + r.final : l ? '❌ STOP LOSS' : r.final === 'CANCELLED' ? '⚫ CANCEL' : '⚫ EXPIRED', active: false }; }
     if (r.hit && r.hit.fill) return { k: 'run', txt: r.hit.t1 ? '✅ TP1 · chal rahi' : '▶ CHAL RAHI', active: true };
@@ -5091,6 +5124,7 @@ RULES (strict):
       ${r.hit && r.hit.fill ? `<div class="u-card"><div class="lbl">Kya hua</div><div class="s" style="line-height:1.6">Fill ${pkt(r.hit.fill)}${r.hit.t1 ? ` · TP1 ✅ ${pkt(r.hit.t1)}` : ''}${r.hit.t2 ? ` · TP2 ✅ ${pkt(r.hit.t2)}` : ''}${r.hit.t3 ? ` · TP3 ✅ ${pkt(r.hit.t3)}` : ''}${r.hit.sl ? ` · ${r.hit.t1 ? 'SL entry par' : '❌ SL'} ${pkt(r.hit.sl)}` : ''}${isNum(livePL(r)) ? ` · abhi <b class="${livePL(r) >= 0 ? 'up' : 'dn'}">${sgnUsd(livePL(r))}</b>` : ''}</div></div>` : ''}
       <div class="u-card ai"><div class="lbl">Kyun</div><ul class="k">${(r.reason || []).slice(0, 6).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${r.cond ? `<div class="t mut" style="margin-top:6px">${esc(r.cond)}</div>` : ''}</div>
       <div class="u-card"><div class="sb s"><span>Test</span><b>${r.acc ? `${fx(r.acc * 100, 0)}%${r.acc < 0.5 ? ' ⚠️' : ''}` : 'UNTESTED'}</b></div><div class="sb s"><span>Live record (${esc(r.type)})</span><b>${ts.n ? `${ts.w} jeet / ${ts.l} haar` : 'abhi nahi'}</b></div><div class="sb s"><span>1 oz risk</span><b>$${fx(risk, 1)} ≈ PKR ${Math.round(risk * usdPkr()).toLocaleString()}</b></div></div>
+      ${(() => { const hz = oppHorizon(r), sc = r.src === 'signal' && window.__mgSci ? window.__mgSci(r.kind, { pWin: r.acc }) : null; return `<div class="u-card"><div class="lbl">🔬 ${sc && sc.why.length ? '' : esc(hz.k) + ' '}kyun? · ⏱ ${esc(hz.hold)}</div>${sc && sc.why.length ? `<ul class="k">${sc.why.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<div class="t">${esc(hz.why)}</div>`}</div>`; })()}
       ${s.active ? `<div class="t mut" style="margin:6px 2px 10px">Entry se $${fx(Math.max(2, 0.3 * risk), 0)} zyada door nikal jaye to entry na lein · TP1 par aadha band, SL entry par.</div>
       <div class="g2"><button class="u-btn" data-act="take" data-oid="${esc(r.id)}">✅ Maine trade li</button><button class="u-btn gh" data-act="close">Band karein</button></div>` : `<button class="u-btn gh" data-act="close">Band karein</button>`}`;
   }
@@ -5588,7 +5622,8 @@ RULES (strict):
     for (const r of HDB.cache) { if (U.known.has(r.id)) continue; U.known.add(r.id); if (r.src !== 'opp' || r.flip || !oppState(r).active) continue;
       const late = justWoke(); if (late && !r.late) { r.late = true; try { hPut(r); } catch { } }
       const strong = r.acc && r.acc >= 0.5 && !r.weak, title = `${late ? '⏰ ' : ''}${CAT[oppCat(r)][0]} · ${r.side} Gold ${UFMT(r.entry, 1)}`;
-      const body = `${late ? '⏰ Der se mila — app so rahi thi, pehle price dekh lein.\n' : ''}${r.type} · SL ${UFMT(r.sl, 1)} · TP1 ${UFMT(r.t1, 1)} · valid ${pkt(r.validUntil)} tak\n${r.acc ? 'Test ' + fx(r.acc * 100, 0) + '%' : 'Abhi test nahi hua'}${r.weak ? ' · ⚠️ trend ke khilaf / kamzor' : ''}`;
+      const lr = liveRec(r.type), hz = oppHorizon(r);
+      const body = `${late ? '⏰ Der se mila — app so rahi thi, pehle price dekh lein.\n' : ''}🎯 TP1 chance: ${r.acc ? '~' + fx(r.acc * 100, 0) + '% (test)' : lr.n >= 5 ? `~${fx(lr.p * 100, 0)}% (aap ke phone ka live record ${lr.w}/${lr.n}, test nahi hua)` : 'abhi maloom nahi (test nahi hua, live record kam)'} · ${hz.k} · ⏱ ${hz.hold}\n${r.type} · SL ${UFMT(r.sl, 1)} · TP1 ${UFMT(r.t1, 1)} · valid ${pkt(r.validUntil)} tak\n🔬 ${hz.why}`;
       // V42: weak / against-trend ideas, a same-side alert in the last 60 min, or a late find that price already left → list only, no ring
       const px = (curPrice('XAU') || {}).price, gone = isNum(px) && Math.abs(px - r.entry) > 3, prev = popRecent(r.side, 60);
       if (r.weak || (r.acc && r.acc < 0.5)) { r.quiet = 'kamzor / trend ke khilaf — sirf list'; try { hPut(r); } catch { } continue; }
@@ -5769,26 +5804,34 @@ RULES (strict):
     const g = document.createElement('div'); g.id = 'u2gate'; g.innerHTML = `<div class="u-gbox"><div class="u-glogo">Metal <b>Guardian</b></div><div class="t mut" style="margin-bottom:14px">Sirf aap ke liye — login karein</div>
       <input id="u2ge" type="email" autocomplete="username" inputmode="email" placeholder="Email" value="${esc(LS.get('lastEmail', ''))}"><input id="u2gp" type="password" autocomplete="current-password" placeholder="Password">
       <button class="u-btn" id="u2gi">Login</button><button class="u-link" id="u2gf">Password bhool gaye?</button><div class="t" id="u2gm" style="min-height:18px;margin-top:6px"></div></div>`;
-    document.body.appendChild(g); document.body.classList.add('locked');
-    const msg = (t, c) => { const m = $('u2gm'); m.textContent = t; m.className = 't ' + (c || 'mut'); };
+    // V43: a device that logged in before opens straight away; the gate appears only if Firebase says 'signed out'
+    const trusted = !!LS.get('authUid', ''); let shown = false; const show = () => { if (shown) return; shown = true; document.body.appendChild(g); document.body.classList.add('locked'); };
+    if (!trusted) show();
+    const msg = (t, c) => { const m = g.querySelector('#u2gm'); m.textContent = t; m.className = 't ' + (c || 'mut'); };
     const ERRS = { 'auth/invalid-credential': 'Email ya password ghalat hai', 'auth/wrong-password': 'Password ghalat hai', 'auth/user-not-found': 'Ye email registered nahi', 'auth/too-many-requests': 'Bohat koshishen — thori der baad', 'auth/network-request-failed': 'Internet nahi mila' };
-    $('u2gi').onclick = async () => { const e = $('u2ge').value.trim(), p = $('u2gp').value; if (!e || !p) return msg('Email aur password dono likhein', 'yl'); if (!C.fb) return msg('Login system load ho raha hai…', 'yl');
+    const q = id => g.querySelector('#' + id);
+    q('u2gi').onclick = async () => { const e = q('u2ge').value.trim(), p = q('u2gp').value; if (!e || !p) return msg('Email aur password dono likhein', 'yl'); if (!C.fb) return msg('Login system load ho raha hai…', 'yl');
       try { msg('…'); await C.fb.auth().signInWithEmailAndPassword(e, p); LS.set('lastEmail', e); } catch (x) { msg('❌ ' + (ERRS[x.code] || x.message), 'dn'); } };
-    $('u2gp').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('u2gi').click(); });
-    $('u2gf').onclick = async () => { const e = $('u2ge').value.trim(); if (!e || !C.fb) return; try { await C.fb.auth().sendPasswordResetEmail(e); msg('📧 Reset email bhej di — inbox/spam dekhein', 'up'); } catch (x) { msg('❌ ' + (ERRS[x.code] || x.message), 'dn'); } };
+    q('u2gp').addEventListener('keydown', ev => { if (ev.key === 'Enter') q('u2gi').click(); });
+    q('u2gf').onclick = async () => { const e = q('u2ge').value.trim(); if (!e || !C.fb) return; try { await C.fb.auth().sendPasswordResetEmail(e); msg('📧 Reset email bhej di — inbox/spam dekhein', 'up'); } catch (x) { msg('❌ ' + (ERRS[x.code] || x.message), 'dn'); } };
     const t0 = Date.now(), tick = setInterval(() => {
       if (C.user) { LS.set('authUid', C.user.uid); open(); return; }
       // offline: this device logged in before and Firebase can't be reached → let the owner in
       if ((C.err || Date.now() - t0 > 12e3) && !C.ready && LS.get('authUid', '')) { open(); return; }
-      if (C.ready && !C.user && LS.get('authUid', '')) LS.set('authUid', ''); // signed out
+      if (C.ready && !C.user) { if (Date.now() - t0 < 4e3) return; LS.set('authUid', ''); show(); } // really signed out (4 s grace for session restore)
     }, 500);
-    function open() { clearInterval(tick); g.remove(); document.body.classList.remove('locked'); draw(true); }
+    function open() { clearInterval(tick); if (shown) g.remove(); document.body.classList.remove('locked'); draw(true); }
   }
   function startUI() {
     shell(); document.body.classList.add('gatewait'); const runGate = () => { document.body.classList.remove('gatewait'); try { gate(); } catch (e) { console.warn('gate', e); } }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runGate); else setTimeout(runGate, 0); history.replaceState({ u2: 'home' }, ''); draw(true); loadNewsStats(); setInterval(loadNewsStats, 3 * 3600e3); setInterval(loadNewsWeek, 30 * 60e3);
     setInterval(() => { try { const m = mktState(); if (!m.open && m.reopen - Date.now() > 3 * 3600e3 && !document.body.classList.contains('locked') && !U.sheet && LS.get('wkSeen', 0) !== m.reopen && bars('1h').length > 60) { LS.set('wkSeen', m.reopen); openSheet('wk'); } } catch { }
-      try { beat(); watchNew(); } catch (e) { console.warn('watchNew', e); } const now = Date.now(); if (now - U.lastDraw >= 2000) { U.lastDraw = now; draw(false); } }, 1000);
-    setInterval(() => { try { trendWatch(); } catch (e) { console.warn('trendWatch', e); } }, 30e3);
+      uTick(); }, 1000);
+    // V43: Android throttles hidden-page timers (Health log showed 6–60 min gaps while the native pulse kept running) → the
+    // alert work (watchNew, trendWatch, sleep check) also runs from window.__mgPulse, which the service calls every 5 s
+    function uTick() { const now = Date.now(); if (now - (U.lastU || 0) < 900) return; U.lastU = now;
+      try { beat(); watchNew(); } catch (e) { console.warn('watchNew', e); } if (now - U.lastDraw >= 2000) { U.lastDraw = now; draw(false); }
+      if (now - (U.lastTW || 0) >= 30e3) { U.lastTW = now; try { trendWatch(); } catch (e) { console.warn('trendWatch', e); } } }
+    { const prev = window.__mgPulse; window.__mgPulse = () => { try { prev && prev(); } catch (e) { } try { uTick(); } catch (e) { } }; }
     window.__mgVoiceResult = t => { t = String(t || '').trim(); if (t) askAI(t); }; window.__mgVoiceErr = m => toast('🎤 ' + esc(m || 'Voice band ho gayi'));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(true); });
   }
