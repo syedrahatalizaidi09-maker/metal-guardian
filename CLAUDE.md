@@ -190,6 +190,6 @@ Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) 
 
 ## V40 (29 Dec 2026) — watch: simple face, own signal checks
 - He confirmed (photos 29 Dec) the watch now shows the PMEX price, link ✓ and phone signals.
-- Trader Grid canvas face (`GridPainter.drawSimple`): screen-on = clock + date, PMEX price + %, session (close time + timer), next USD news (time + timer), signal pill or "tap → Metal Guardian"; candles/gauge picture removed (it stays in the watch app). Always-On unchanged (`drawAmbient`). Tap anywhere → `DashActivity` (unchanged).
+- Trader Grid canvas face: screen-on and Always-On both use the always-on layout (`drawAmbient(bright)`: PMEX price + %, session + timer, next USD news + timer) with a small digital clock at the bottom; screen-on = brighter, active signal replaces the "PMEX GOLD" label. Candles/gauge picture removed from the face (still in the watch app). Tap anywhere → `DashActivity`.
 - `WatchEngine` (called from `WatchMonitor` loop, once per closed 15m candle, Binance 15m × 400): 🟣 scalp rule identical to `E.scalp15` (EMA80/320 trend, EMA9/21, EMA21 touch, ADX14 > 25 NY / > 30 other) → `Alerts.signal` popup (entry/SL $10/TP $15/TP2 $30, PMEX offset added); M15 trend (EMA20/50, 2 closed candles agree, ADX ≥ 20) change → note when the phone link is down; `trDir/trAdx` shown on the panel bottom bar and in its detail.
 - Alerts: big move also when a 5m candle range ≥ $12. Sessions: close/open times rounded up to the minute (was "band 9:59 PM").

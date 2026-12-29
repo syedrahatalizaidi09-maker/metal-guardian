@@ -82,7 +82,7 @@ object GridPainter {
         c.translate(bounds.left + (bounds.width() - 450f * sc) / 2, bounds.top + (bounds.height() - 450f * sc) / 2)
         c.scale(sc, sc)
         c.drawColor(Color.BLACK)
-        if (ambient) drawAmbient(c, now, s) else drawSimple(c, now, s) // V40: no busy picture — numbers only; tap opens the app
+        drawAmbient(c, now, s, !ambient) // V40: screen-on = the always-on layout (brighter) + small clock; tap opens the app
         c.restore()
     }
 
@@ -181,41 +181,21 @@ object GridPainter {
             C, 398f, 9f, if (mon && s.monitorOk) 0xFF3FA86B.toInt() else ORANGE, normal)
     }
 
-    /** V40 screen-on face: clock + the always-on numbers in bright colours, signal pill, tap hint. */
-    private fun drawSimple(c: Canvas, now: ZonedDateTime, s: Market.Snap) {
-        val ms = now.toInstant().toEpochMilli()
-        sessionRing(c, now, false)
-        val (tm, dt) = timeStr(now)
-        text(c, tm, C, 92f, 54f, Color.WHITE, bold)
-        text(c, dt, C, 116f, 15f, DIM, bold, spacing = 0.06f)
-        text(c, if (s.pmex) "PMEX GOLD" else "GOLD", C, 148f, 17f, GOLD, bold, spacing = 0.08f)
-        text(c, fmtPrice(s.px), C, 196f, 50f, Color.WHITE, bold)
-        if (!s.chgPct.isNaN()) text(c, (if (s.chgPct >= 0) "▲ " else "▼ ") + fmtPct(s.chgPct), C, 224f, 22f, if (s.chgPct >= 0) G else R, bold)
-        val sn = Sessions.now(now)
-        if (sn != null) {
-            text(c, if (sn.open) "${sn.name} · band ${Panel.hm12(sn.at)}" else "${sn.name} khulega ${Panel.hm12(sn.at)}", C, 258f, 19f, 0xFF8FB4FF.toInt(), bold, maxW = 330f)
-            text(c, countdown(sn.at - ms, false) + if (sn.open) " baqi" else " mein", C, 286f, 25f, Color.WHITE, bold)
-        } else text(c, "MARKET BAND", C, 272f, 22f, DIM, bold)
-        val ev = s.nextEvent(ms)
-        if (ev != null) {
-            text(c, ev.title, C, 318f, 18f, ORANGE, bold, maxW = 290f)
-            text(c, if (ms >= ev.t) "● LIVE abhi" else "${Panel.hm12(ev.t)} · ${countdown(ev.t - ms, false)}", C, 344f, 22f, Color.WHITE, bold, maxW = 280f)
-        } else text(c, "Koi bari USD news nahi", C, 330f, 16f, DIM, maxW = 280f)
-        val sig = s.signal
-        if (sig != null && ms - sig.t < 20 * 60_000) {
-            val buy = sig.side == "BUY"
-            rrect(c, 110f, 362f, 340f, 394f, 16f, if (buy) G else R)
-            text(c, "${if (buy) "▲ BUY" else "▼ SELL"}${if (sig.entry.isNotBlank()) " " + sig.entry else ""} · ${(ms - sig.t) / 60_000}m", C, 384f, 17f, 0xFF0B0D14.toInt(), bold, maxW = 220f)
-        } else text(c, "tap → Metal Guardian", C, 386f, 14f, DIM, bold)
-    }
-
-    private fun drawAmbient(c: Canvas, now: ZonedDateTime, s: Market.Snap) {
+    private fun drawAmbient(c: Canvas, now: ZonedDateTime, s: Market.Snap, bright: Boolean = false) {
         val ms = now.toInstant().toEpochMilli()
         sessionRing(c, now, true)
+        // V40: small digital clock at the bottom (always-on and screen-on)
+        val (tm, _) = timeStr(now); val pk = now.withZoneSameInstant(Sessions.PKT)
+        text(c, "$tm ${if (pk.hour < 12) "AM" else "PM"}", C, 396f, 20f, if (bright) 0xFFFFFFFF.toInt() else 0xFF9A9A9A.toInt(), bold)
+        val sig = s.signal
+        if (bright && sig != null && ms - sig.t < 20 * 60_000) { // active signal replaces the small label above the price
+            val buy = sig.side == "BUY"
+            text(c, "${if (buy) "▲ BUY" else "▼ SELL"}${if (sig.entry.isNotBlank()) " " + sig.entry else ""} · ${(ms - sig.t) / 60_000}m", C, 96f, 20f, if (buy) G else R, bold, maxW = 300f)
+        }
         // V31 always-on: big price, session (name, close time, timer), next big news (time + timer). Updates once a minute.
-        text(c, if (s.pmex) "PMEX GOLD" else "GOLD", C, 96f, 20f, 0xFF8F7D4A.toInt(), bold)
-        text(c, if (s.px.isNaN()) "—" else String.format(Locale.ENGLISH, "%,.2f", s.px), C, 158f, 62f, 0xFFDDDDDD.toInt(), bold)
-        if (!s.chgPct.isNaN()) text(c, (if (s.chgPct >= 0) "▲ " else "▼ ") + fmtPct(s.chgPct), C, 192f, 26f, if (s.chgPct >= 0) 0xFF3FA86B.toInt() else 0xFFB8444F.toInt(), bold)
+        if (!(bright && sig != null && ms - sig.t < 20 * 60_000)) text(c, if (s.pmex) "PMEX GOLD" else "GOLD", C, 96f, 20f, if (bright) GOLD else 0xFF8F7D4A.toInt(), bold)
+        text(c, if (s.px.isNaN()) "—" else String.format(Locale.ENGLISH, "%,.2f", s.px), C, 158f, 62f, if (bright) Color.WHITE else 0xFFDDDDDD.toInt(), bold)
+        if (!s.chgPct.isNaN()) text(c, (if (s.chgPct >= 0) "▲ " else "▼ ") + fmtPct(s.chgPct), C, 192f, 26f, if (s.chgPct >= 0) (if (bright) G else 0xFF3FA86B.toInt()) else (if (bright) R else 0xFFB8444F.toInt()), bold)
         val sn = Sessions.now(now)
         if (sn != null) {
             text(c, if (sn.open) "${sn.name} · band ${Panel.hm12(sn.at)}" else "${sn.name} khulega ${Panel.hm12(sn.at)}", C, 238f, 22f, 0xFF9AA8C8.toInt(), bold, maxW = 340f)
