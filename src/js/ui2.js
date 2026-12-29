@@ -447,6 +447,11 @@
     ${sec('🎯 Chance % aur "kyun"', 'Har popup ki pehli line: TP1 chance (test), qisam (SCALP/LONG/INTRADAY) aur kitni der. Untested scanner signal par aap ke phone ka live record.', 'Jis signal par % kam ho (≤ 50%) use maloomat samjhein, trade nahi.')}
     ${sec('🔕 Ek move = ek alert', 'Ek hi SELL move par pehle 4–5 popup aate the. Ab usi taraf 60–90 min mein dusra alert sirf inbox mein. Kamzor / trend ke khilaf scanner signal khamosh (test: trend ke khilaf Range 8 mein se 7 SL).', 'Ek alert = ek faisla. Inbox mein "Update" sirf maloomat.')}
     ${sec('📱 Background (screen band)', 'Service har 5 sec page ko jagati hai; page ruk jaye to Android ka apna engine 🟣/bara move/news check karta hai. Battery Unrestricted zaroori.', 'More → 🩺 App ki sehat mein dekhein app kab ruki.')}`; }
+  /* V46: whole-app size (CSS zoom) — default a bit bigger on phones */
+  const SIZES = [[1.0, 'Normal'], [1.12, 'Bara'], [1.22, 'Aur bara'], [1.32, 'Bohat bara']];
+  const uiZ = () => { const z = +LS.get('uiZoom', 1.12); return SIZES.some(x => x[0] === z) ? z : 1.12; };
+  function applyZ() { try { document.body.style.setProperty('--uz', uiZ()); } catch { } }
+  applyZ();
   function vHome() {
     const px = PX(), d = h24(), ch = d && isNum(px) ? px - d.o : null, pct = ch !== null ? ch / d.o * 100 : null, sn = sessNow(), nb = nextBig(), dir = direction(), b = ifNow('BUY'), s = ifNow('SELL');
     const live = st.data && Date.now() - (st.data.priceTime || 0) < 60e3, opps = oppList('today').filter(r => oppState(r).active), nNew = opps.filter(r => !U.seen.has(r.id)).length, tr = st.myTrade;
@@ -620,8 +625,8 @@
   }
 
   function vMore() {
-    const it = [['wk', '🗞️', 'Weekend Bulletin (hafte ka khulasa)'], ['flow', '🌊', 'Order flow (bare orders)'], ['hist', '📜', 'History (saare signals)'], ['scalpwin', '🟣', 'Scalp window (M1/M5/M15)'], ['chartwin', '📈', 'MT5 jaisa chart'], ['report', '📊', 'Signal report'], ['journal', '▤', 'Trade journal'], ['risk', '⛨', 'Risk calculator'], ['inbox', '🔔', 'Alerts inbox'], ['aikey', '🔑', 'AI key'], ['sci', '🔬', 'Science & Actions (har feature kyun)'], ['health', '🩺', 'App ki sehat (background)'], ['settings', '⚙', 'Data, PMEX aur settings'], ['logout', '🔒', 'Logout']];
-    return `<div class="u-list">${it.map(([v, i, t]) => `<button class="u-li" data-act="${['aikey', 'logout', 'wk', 'scalpwin', 'chartwin'].includes(v) ? v : 'go'}" data-v="${v}"><span>${i}</span>${t}<em>›</em></button>`).join('')}</div>
+    const it = [['wk', '🗞️', 'Weekend Bulletin (hafte ka khulasa)'], ['flow', '🌊', 'Order flow (bare orders)'], ['hist', '📜', 'History (saare signals)'], ['scalpwin', '🟣', 'Scalp window (M1/M5/M15)'], ['chartwin', '📈', 'MT5 jaisa chart'], ['report', '📊', 'Signal report'], ['journal', '▤', 'Trade journal'], ['risk', '⛨', 'Risk calculator'], ['inbox', '🔔', 'Alerts inbox'], ['aikey', '🔑', 'AI key'], ['size', '🔠', `Size: ${(SIZES.find(x => x[0] === uiZ()) || SIZES[1])[1]} (tap = badlein)`], ['sci', '🔬', 'Science & Actions (har feature kyun)'], ['health', '🩺', 'App ki sehat (background)'], ['settings', '⚙', 'Data, PMEX aur settings'], ['logout', '🔒', 'Logout']];
+    return `<div class="u-list">${it.map(([v, i, t]) => `<button class="u-li" data-act="${['aikey', 'logout', 'wk', 'scalpwin', 'chartwin', 'size'].includes(v) ? v : 'go'}" data-v="${v}"><span>${i}</span>${t}<em>›</em></button>`).join('')}</div>
       <div class="u-card"><div class="sb s"><span>Popup alarm</span><button class="u-tg ${st.popOn ? 'on' : ''}" data-act="popon">${st.popOn ? 'ON' : 'OFF'}</button></div><div class="sb s" style="margin-top:8px"><span>Sound</span><button class="u-tg ${st.sound ? 'on' : ''}" data-act="sound">${st.sound ? 'ON' : 'OFF'}</button></div><div class="sb s" style="margin-top:8px"><span>PMEX price</span><button class="u-tg ${st.pmMode ? 'on' : ''}" data-act="pm">${st.pmMode ? 'ON' : 'OFF'}</button></div></div>
       <div class="t mut" style="padding:4px">Metal Guardian V41 · faisla aap ka — app sirf maloomat deti hai, order nahi lagati.</div>`;
   }
@@ -820,6 +825,7 @@
     else if (act === 'scalpwin') { U.overlay = true; openScalpWin(); }
     else if (act === 'chartwin') { U.overlay = true; openChartWin(); }
     else if (act === 'reload') { location.reload(); }
+    else if (act === 'size') { const i = SIZES.findIndex(x => x[0] === uiZ()), n = SIZES[(i + 1) % SIZES.length]; LS.set('uiZoom', n[0]); applyZ(); draw(true); toast('🔠 Size: ' + n[1]); }
     else if (act === 'newok') { LS.set('newSeen', NEWV); draw(true); }
     else if (act === 'batt') { try { window.MGAndroid.askBattery(); } catch { } }
     else if (act === 'popon') { st.popOn = !st.popOn; LS.set('popOn3', st.popOn); draw(true); }
