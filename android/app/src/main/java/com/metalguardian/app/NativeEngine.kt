@@ -1,0 +1,128 @@
+package com.metalguardian.app
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
+import java.util.concurrent.Executors
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.sign
+
+/**
+ * V41 native engine — runs in the app process (foreground service + wake lock), independent of the WebView.
+ * Every minute: Binance price + 5m candles; once per closed 15m candle: 🟣 scalp rule (same as E.scalp15) and M15 trend;
+ * every 15 min: USD news calendar. Alerts go out ONLY when the web app has been silent > 90 s (asleep / frozen),
+ * so there are no double alerts while the web app is running.
+ */
+object NativeEngine {
+    data class C(val t: Long, val o: Double, val h: Double, val l: Double, val c: Double)
+    private val ex = Executors.newSingleThreadExecutor()
+    @Volatile private var busy = false
+    @Volatile private var lastRun = 0L
+    private var last15 = 0L; private var lastNews = 0L
+    private var events: List<Pair<Long, String>> = emptyList()
+    @Volatile var lastPrice = Double.NaN; @Volatile var lastPriceAt = 0L
+    /** PMEX offset learned from the web app's status line ("Gold 3,681.40 …") */
+    @Volatile private var off = Double.NaN; @Volatile private var offAt = 0L
+
+    private fun sp(ctx: Context) = ctx.getSharedPreferences("mg_native", Context.MODE_PRIVATE)
+    private fun first(ctx: Context, key: String): Boolean { val p = sp(ctx); if (p.contains(key)) return false
+        val now = System.currentTimeMillis(); val e = p.edit().putLong(key, now); p.all.forEach { (k, v) -> if (v is Long && now - v > 3 * 86400_000L) e.remove(k) }; e.apply(); return true }
+    private fun get(url: String): String { val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 15000; c.readTimeout = 20000; c.setRequestProperty("User-Agent", "Mozilla/5.0 (MetalGuardian app)")
+        try { if (c.responseCode !in 200..299) throw Exception("HTTP ${c.responseCode}"); return c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() } }
+    private fun klines(iv: String, n: Int): List<C> { val k = JSONArray(get("https://fapi.binance.com/fapi/v1/klines?symbol=XAUUSDT&interval=$iv&limit=$n"))
+        return (0 until k.length()).map { i -> val a = k.getJSONArray(i); C(a.getLong(0), a.getString(1).toDouble(), a.getString(2).toDouble(), a.getString(3).toDouble(), a.getString(4).toDouble()) } }
+    private fun ema(x: DoubleArray, k: Int): DoubleArray { val a = 2.0 / (k + 1); val o = DoubleArray(x.size); o[0] = x[0]; for (i in 1 until x.size) o[i] = o[i - 1] + (x[i] - o[i - 1]) * a; return o }
+    private fun adx(B: List<C>, k: Int): DoubleArray { val n = B.size; val o = DoubleArray(n); if (n < k * 3) return o
+        var tr = 0.0; var pd = 0.0; var nd = 0.0; var ax = 0.0; val a = 1.0 / k
+        for (i in 1 until n) { val b = B[i]; val p = B[i - 1]; val up = b.h - p.h; val dn = p.l - b.l
+            val t = maxOf(b.h - b.l, abs(b.h - p.c), abs(b.l - p.c)); val pdm = if (up > dn && up > 0) up else 0.0; val ndm = if (dn > up && dn > 0) dn else 0.0
+            tr += (t - tr) * a; pd += (pdm - pd) * a; nd += (ndm - nd) * a
+            val pdi = 100 * pd / max(tr, 1e-9); val ndi = 100 * nd / max(tr, 1e-9); ax += (100 * abs(pdi - ndi) / max(pdi + ndi, 1e-9) - ax) * a; o[i] = ax }
+        return o }
+    private fun nyOpen(t: Long): Boolean { val z = Instant.ofEpochMilli(t).atZone(ZoneId.of("America/New_York")); return z.hour in 8..15 && z.dayOfWeek.value <= 5 }
+    private fun goldOpen(t: Long): Boolean { val z = Instant.ofEpochMilli(t).atZone(ZoneId.of("America/New_York")); val d = z.dayOfWeek.value; val h = z.hour
+        return when (d) { 6 -> false; 7 -> h >= 18; 5 -> h < 17; else -> h != 17 } }
+    private fun f(v: Double) = String.format(Locale.ENGLISH, "%,.2f", v)
+    private fun hm(t: Long): String { val z = Instant.ofEpochMilli(t).atZone(ZoneId.of("Asia/Karachi")); val h = if (z.hour % 12 == 0) 12 else z.hour % 12; return "$h:${"%02d".format(z.minute)} ${if (z.hour < 12) "AM" else "PM"}" }
+
+    /** web app status line → remember the PMEX difference */
+    fun fromStatus(text: String) { val m = Regex("gold\\s+([0-9][0-9,]*\\.?[0-9]*)", RegexOption.IGNORE_CASE).find(text) ?: return
+        val px = m.groupValues[1].replace(",", "").toDoubleOrNull() ?: return
+        if (!lastPrice.isNaN() && System.currentTimeMillis() - lastPriceAt < 120_000) { off = px - lastPrice; offAt = System.currentTimeMillis() } }
+    private fun offNow() = if (!off.isNaN() && System.currentTimeMillis() - offAt < 12 * 3600_000L && abs(off) < 60) off else 0.0
+
+    /** called from the service pulse (every 5 s); runs at most once a minute on a background thread */
+    fun tick(ctx: Context) {
+        val now = System.currentTimeMillis(); if (busy || now - lastRun < 60_000) return
+        lastRun = now; busy = true
+        ex.execute { try { run(ctx.applicationContext) } catch (e: Throwable) { Health.log(ctx, "native", "Engine error: ${e.javaClass.simpleName}") } finally { busy = false } }
+    }
+
+    private fun run(ctx: Context) {
+        val now = System.currentTimeMillis(); if (!goldOpen(now)) return
+        val webAsleep = now - MonitorService.lastBeat > 90_000
+        // price + 5m candles
+        val c5 = try { klines("5m", 30) } catch (_: Exception) { emptyList() }
+        if (c5.isNotEmpty()) { lastPrice = c5.last().c; lastPriceAt = now }
+        val o = offNow()
+        if (webAsleep && c5.size >= 23) { // big move: closed 5m candle ≥ $12 (or 2.5× normal), or ≥ $15 in 15 min
+            val k = c5[c5.size - 2]; val avg = c5.subList(c5.size - 22, c5.size - 2).map { it.h - it.l }.average(); val rng = k.h - k.l
+            val mv15 = k.c - c5[c5.size - 5].c
+            if (now - k.t < 15 * 60_000L && (rng >= 12 || (avg > 0 && rng > 2.5 * avg) || abs(mv15) >= 15) && first(ctx, "big:${k.t}")) {
+                val up = if (abs(mv15) >= 15) mv15 > 0 else k.c > k.o
+                Notifier.post(ctx, "loud", "🚨 GOLD BARA MOVE ${if (up) "▲ UPAR" else "▼ NEECHE"}",
+                    "5-min candle \$${"%.1f".format(rng)} · 15 min ${if (mv15 >= 0) "+" else ""}${"%.1f".format(mv15)} · abhi ${f(k.c + o)}. Peeche mat bhaagein — pullback ka intezar.\n(App ka background engine — page so raha tha)", "native-big")
+                Health.log(ctx, "native", "Bara move alert bheja (page so raha tha)") }
+        }
+        // 15m: scalp rule + trend, once per closed candle
+        val closed = now / 900_000L * 900_000L - 900_000L
+        if (closed != last15 && now - (closed + 900_000L) < 5 * 60_000L) try {
+            val B = klines("15m", 400).filter { it.t + 900_000L <= now }
+            if (B.size >= 330 && B.last().t == closed) {
+                last15 = closed
+                val c = B.map { it.c }.toDoubleArray(); val i = c.size - 1; val b = B[i]
+                val e9 = ema(c, 9); val e21 = ema(c, 21); val e20 = ema(c, 20); val e50 = ema(c, 50); val e80 = ema(c, 80); val e320 = ema(c, 320); val ax = adx(B, 14)
+                val trd = sign(e80[i] - e320[i]).toInt()
+                val d = if (trd > 0 && e9[i] > e21[i] && b.l <= e21[i] && b.c > e9[i]) 1 else if (trd < 0 && e9[i] < e21[i] && b.h >= e21[i] && b.c < e9[i]) -1 else 0
+                val need = if (nyOpen(b.t)) 25.0 else 30.0
+                if (webAsleep && d != 0 && ax[i] > need && first(ctx, "sc:${b.t}")) {
+                    val e = b.c + o; val buy = d > 0
+                    Notifier.post(ctx, "loud", "🟣 SCALP ${if (buy) "BUY" else "SELL"} Gold ${f(e)}",
+                        "ENTRY ${f(e)} · SL ${f(e - d * 10)} · TP1 ${f(e + d * 15)} · TP2 ${f(e + d * 30)}\nM15 pullback trend ke saath · ADX ${ax[i].toInt()} · entry \$2 se zyada door ho to na lein · max 3 ghante · test ~50%\n(App ka background engine — page so raha tha)", "opp-native-sc-${b.t}")
+                    Health.log(ctx, "native", "🟣 Scalp ${if (buy) "BUY" else "SELL"} alert bheja (page so raha tha)") }
+                val dir = sign(e20[i] - e50[i]).toInt(); val prev = sign(e20[i - 1] - e50[i - 1]).toInt(); val p = sp(ctx); val saved = p.getInt("trDir", 0)
+                if (dir != 0 && dir == prev && dir != saved) { p.edit().putInt("trDir", dir).apply()
+                    if (webAsleep && saved != 0 && ax[i] >= 20) Notifier.post(ctx, "alert", "📈 Naya trend: ${if (dir > 0) "UPAR ▲" else "NEECHE ▼"} (M15)",
+                        "ADX ${ax[i].toInt()} (${if (ax[i] >= 25) "strong" else "ban raha"}) · price ${f(b.c + o)}. Maloomat — signal nahi.", "native-trend") }
+            }
+        } catch (_: Exception) { }
+        // news calendar every 15 min; alerts 15 min before + at release (high impact USD)
+        if (now - lastNews > 15 * 60_000L) try {
+            val m = JSONObject(get("https://syedrahatalizaidi09-maker.github.io/metal-guardian/data/market.json?t=" + now / 600000))
+            val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.ENGLISH); val cal = m.optJSONArray("calendar") ?: JSONArray()
+            events = (0 until cal.length()).mapNotNull { cal.optJSONObject(it) }.mapNotNull { e -> val tm = try { iso.parse(e.optString("date"))?.time ?: 0L } catch (_: Exception) { 0L }
+                if (e.optString("country") == "USD" && e.optString("impact") == "High" && tm > now - 3600_000) tm to e.optString("title") else null }
+            lastNews = now } catch (_: Exception) { }
+        if (webAsleep) for ((t, title) in events) { val dt = t - now
+            if (dt in 1..15 * 60_000L && first(ctx, "n15:$t:$title")) Notifier.post(ctx, "alert", "📰 ${dt / 60_000 + 1} min mein: $title", "Bari USD news ${hm(t)} par. 15 min pehle se 10 min baad tak nayi trade se bachein.", "native-news")
+            if (dt <= 0 && dt > -5 * 60_000L && first(ctx, "nl:$t:$title")) Notifier.post(ctx, "loud", "🔴 LIVE: $title", "News abhi release hui. Pehle 5–10 min ka reaction dekhein.", "native-news") }
+    }
+}
+
+/** V41: what happened in the background — shown in the app's 🩺 Health screen */
+object Health {
+    private fun sp(c: Context) = c.getSharedPreferences("mg_health", Context.MODE_PRIVATE)
+    @Synchronized fun log(c: Context, kind: String, text: String) { try {
+        val a = JSONArray(sp(c).getString("log", "[]")); a.put(JSONObject().put("t", System.currentTimeMillis()).put("k", kind).put("x", text))
+        val keep = JSONArray(); val from = max(0, a.length() - 200); for (i in from until a.length()) keep.put(a.get(i))
+        sp(c).edit().putString("log", keep.toString()).apply() } catch (_: Exception) { } }
+    fun json(c: Context): String = sp(c).getString("log", "[]") ?: "[]"
+}

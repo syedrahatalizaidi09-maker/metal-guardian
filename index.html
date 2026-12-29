@@ -592,6 +592,10 @@ body.gatewait #u2{visibility:hidden}
 .u-host .panel,.u-host .card{background:var(--u-card,#17181C)}
 .u-host label:has(#advOn){display:none!important}.u-host .pmpanel{margin-bottom:12px}
 
+/* V41 data stopped strip + health log */
+.u-ban.rd{background:#2A0D10;border-color:#7A2228;animation:u2bl 1.2s infinite}.u-ban.rd b{color:#FF6B6B}
+.u-hl2 .u-row{justify-content:space-between}
+
 </style>
 </head>
 <body>
@@ -3401,7 +3405,7 @@ body.gatewait #u2{visibility:hidden}
     const days = +$('expRange').value, PK = 5 * 3600e3, since = days ? Math.floor((Date.now() + PK) / 864e5) * 864e5 - PK - (days - 1) * 864e5 : 0;
     const keep = (a, f) => (a || []).filter(x => (x[f] || 0) >= since);
     const an = st.an, snap = an ? { sym: an.sym, price: an.price, composite: an.composite, confidence: an.confidence, alignment: an.alignment, regime: an.regime, plan: an.plan, per: Object.fromEntries(Object.entries(an.per || {}).map(([k, v]) => [k, +v.score.toFixed(3)])), flow: an.flow, backtest: an.backtest && { ok: an.backtest.ok, hitRate: an.backtest.hitRate, signals: an.backtest.signals } } : null;
-    const out = { app: 'MetalGuardian Pro', version: '39.0', appSignals: st.sigs, history: HDB.cache, exportedAt: new Date().toISOString(), exportedPKT: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), rangeDays: days || 'all',
+    const out = { app: 'MetalGuardian Pro', version: '41.0', appSignals: st.sigs, history: HDB.cache, exportedAt: new Date().toISOString(), exportedPKT: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' }), rangeDays: days || 'all',
       settings: { pmMode: st.pmMode, pmexCalibration: st.pmex, autoOffset: st.autoOff, oppMin: st.oppMin, popOn: st.popOn, scGap: st.scGap, scalp: st.scalp, provider: st.prov, minSev: st.minSev },
       openTrade: st.myTrade, myTrades: keep(LS.get('mytrades', []), 't'), signals: keep(LS.get('track', []), 't'), alerts: keep(st.log, 'at'), journal: jGet(),
       trackStats: { swing: T.stats(), scalp: T.stats('scalp'), zone: T.statsOf(T.list('zone')), quality: T.statsOf(T.list('quality')) }, day: dayState(), qsig: LS.get('qsig', {}), zoneSignals: st.zoneAct, market: { XAU: mkContext('XAU'), XAG: mkContext('XAG') }, aiChat: LS.get('aiHist', []).slice(-40), currentAnalysis: snap, scalpNow: st.sc && st.sc.ok ? { composite: st.sc.composite, confidence: st.sc.confidence, plan: st.sc.plan, trend15: st.sc.trend15 } : null };
@@ -5343,7 +5347,7 @@ RULES (strict):
     const live = st.data && Date.now() - (st.data.priceTime || 0) < 60e3, opps = oppList('today').filter(r => oppState(r).active), nNew = opps.filter(r => !U.seen.has(r.id)).length, tr = st.myTrade;
     const better = dir ? (dir.dir > 0 ? `<b class="up">BUY</b> behtar — ${dir.dn ? `${UFMT(dir.dn.p + 2, 0)}–${UFMT(dir.dn.p, 0)} tak pullback ka intezar` : 'pullback par'}` : dir.dir < 0 ? `<b class="dn">SELL</b> behtar — ${dir.up ? `${UFMT(dir.up.p - 2, 0)}–${UFMT(dir.up.p, 0)} tak wapsi ka intezar` : 'wapsi par'}` : `Market range mein — beech mein trade nahi, kinare (${dir.dn ? UFMT(dir.dn.p, 0) : '—'} / ${dir.up ? UFMT(dir.up.p, 0) : '—'}) par`) : '';
     const box = (x, k) => x ? `<div class="u-card u-if ${k}" data-act="ifnow" data-v="${x.side}"><div class="lbl">Abhi ${x.side} karein to</div><div class="s" style="margin-top:6px;line-height:1.65">SL <b>${UFMT(x.sl, 1)}</b> (${usdF(-x.risk)})<br>TP <b>${UFMT(x.tp, 1)}</b> (+$${fx(x.rew, 1)})<br><span class="${x.withTrend ? 'up' : 'yl'}">${x.withTrend ? '✅ trend ke saath' : '⚠️ trend ke khilaf'}</span><span class="mut"> · R:R 1:${fx(x.rr, 1)}</span></div></div>` : '<div class="u-card"><div class="t mut">Data aa raha hai…</div></div>';
-    return `${holiBanner()}${sleepBanner()}
+    return `${holiBanner()}${staleBanner()}${sleepBanner()}
     <div class="u-card"><div class="sb"><div><div class="t mut b">${st.pmMode && st.offNow ? 'PMEX GOLD' : 'GOLD (Binance)'} · ${live ? 'LIVE <span class="up">●</span>' : '<span class="yl">⚠ data ruka hua</span>'}</div><div class="u-px num">${UFMT(px, 2)}</div></div>
       <div style="text-align:right">${isNum(pct) ? `<span class="pill ${ch >= 0 ? 'p-up' : 'p-dn'}">${ch >= 0 ? '▲' : '▼'} ${fx(pct, 2)}% · ${sgnUsd(ch)}</span>` : ''}<div class="t mut" style="margin-top:6px">${d ? `24h H ${UFMT(d.h, 1)} · L ${UFMT(d.l, 1)}` : ''}</div></div></div>
       <div class="u-row" style="margin-top:8px">${sn ? `<span class="pill">${sn.live ? esc(sn.name) + ' ⏱ ' + dur(sn.left) + ' baqi' : esc(sn.name) + ' ' + dur(sn.left) + ' mein'}</span>` : ''}${nb ? `<span class="pill p-gd" data-act="go" data-v="news">📰 ${esc(nb.title.slice(0, 22))} · ${nb.t > Date.now() ? dur(nb.t - Date.now()) : 'LIVE'}</span>` : ''}</div>
@@ -5510,10 +5514,10 @@ RULES (strict):
   }
 
   function vMore() {
-    const it = [['wk', '🗞️', 'Weekend Bulletin (hafte ka khulasa)'], ['flow', '🌊', 'Order flow (bare orders)'], ['hist', '📜', 'History (saare signals)'], ['scalpwin', '🟣', 'Scalp window (M1/M5/M15)'], ['chartwin', '📈', 'MT5 jaisa chart'], ['report', '📊', 'Signal report'], ['journal', '▤', 'Trade journal'], ['risk', '⛨', 'Risk calculator'], ['inbox', '🔔', 'Alerts inbox'], ['aikey', '🔑', 'AI key'], ['settings', '⚙', 'Data, PMEX aur settings'], ['logout', '🔒', 'Logout']];
+    const it = [['wk', '🗞️', 'Weekend Bulletin (hafte ka khulasa)'], ['flow', '🌊', 'Order flow (bare orders)'], ['hist', '📜', 'History (saare signals)'], ['scalpwin', '🟣', 'Scalp window (M1/M5/M15)'], ['chartwin', '📈', 'MT5 jaisa chart'], ['report', '📊', 'Signal report'], ['journal', '▤', 'Trade journal'], ['risk', '⛨', 'Risk calculator'], ['inbox', '🔔', 'Alerts inbox'], ['aikey', '🔑', 'AI key'], ['health', '🩺', 'App ki sehat (background)'], ['settings', '⚙', 'Data, PMEX aur settings'], ['logout', '🔒', 'Logout']];
     return `<div class="u-list">${it.map(([v, i, t]) => `<button class="u-li" data-act="${['aikey', 'logout', 'wk', 'scalpwin', 'chartwin'].includes(v) ? v : 'go'}" data-v="${v}"><span>${i}</span>${t}<em>›</em></button>`).join('')}</div>
       <div class="u-card"><div class="sb s"><span>Popup alarm</span><button class="u-tg ${st.popOn ? 'on' : ''}" data-act="popon">${st.popOn ? 'ON' : 'OFF'}</button></div><div class="sb s" style="margin-top:8px"><span>Sound</span><button class="u-tg ${st.sound ? 'on' : ''}" data-act="sound">${st.sound ? 'ON' : 'OFF'}</button></div><div class="sb s" style="margin-top:8px"><span>PMEX price</span><button class="u-tg ${st.pmMode ? 'on' : ''}" data-act="pm">${st.pmMode ? 'ON' : 'OFF'}</button></div></div>
-      <div class="t mut" style="padding:4px">Metal Guardian V39 · faisla aap ka — app sirf maloomat deti hai, order nahi lagati.</div>`;
+      <div class="t mut" style="padding:4px">Metal Guardian V41 · faisla aap ka — app sirf maloomat deti hai, order nahi lagati.</div>`;
   }
 
   /* ===================== V39: phone alerts, sleep watch, trend alarm, trend analysis, where-going, hosted pages ===================== */
@@ -5527,6 +5531,23 @@ RULES (strict):
   U.beat = Date.now(); U.wakeAt = 0; U.sleeps = LS.get('sleeps', []);
   function beat() { const now = Date.now(), gap = now - U.beat; U.beat = now;
     if (gap > 5 * 60e3) { U.wakeAt = now; if (mktState().open) { U.sleeps.unshift({ from: now - gap, to: now }); U.sleeps = U.sleeps.slice(0, 30); LS.set('sleeps', U.sleeps); } } }
+  /* V41: live price stopped → red strip; still stopped after 60 s while on screen → reload the page (max once per 5 min) */
+  function staleAge() { const d = st.data; if (!d || !d.priceTime) return 0; try { if (!D.spotMarketOpen()) return 0; } catch { } return Date.now() - d.priceTime; }
+  function staleBanner() { const a = staleAge(); if (a < 20e3) return '';
+    return `<div class="u-ban rd" data-act="reload"><b>⛔ Data ruka hua — ${dur(a)} se price nahi aya</b><span>Khud dobara jor raha hai… tap = abhi reload</span></div>`; }
+  function staleWatch() { const a = staleAge(); if (a < 60e3 || document.hidden) return; const last = +(sessionStorage.getItem('mgStaleRl') || 0);
+    if (Date.now() - last < 5 * 60e3) return; sessionStorage.setItem('mgStaleRl', Date.now()); location.reload(); }
+  setInterval(staleWatch, 10e3);
+  function vHealth() { let nat = [], ok = null, bat = null, ver = 0;
+    try { nat = JSON.parse(window.MGAndroid.health()); } catch { } try { ok = !!window.MGAndroid.nativeOk(); } catch { } try { bat = !!window.MGAndroid.batteryOk(); } catch { } try { ver = window.MGAndroid.appVersion(); } catch { }
+    const rows = [...nat.map(x => ({ t: x.t, k: x.k === 'native' ? '🛡️' : x.k === 'web' ? '🌐' : '📱', x: x.x })), ...U.sleeps.map(x => ({ t: x.to, k: '😴', x: `Page ${dur(x.to - x.from)} so gaya tha (${pkt(x.from)}–${pkt(x.to)})` }))].sort((a, b) => b.t - a.t).slice(0, 60);
+    const a = staleAge();
+    return `<div class="u-card"><h3>🩺 App ki sehat</h3>
+      <p>Live price: <b class="${a > 20e3 ? 'dn' : 'up'}">${a > 20e3 ? '⛔ ruka ' + dur(a) : '✓ chal raha'}</b></p>
+      <p>Background engine (APK): <b class="${ver >= 41 && ok ? 'up' : 'dn'}">${ver >= 41 ? (ok ? '✓ ON — screen band ho tab bhi 🟣 scalp, bara move, news check karta hai' : '⚠ band') : '✗ purani APK — nayi APK install karein'}</b></p>
+      <p>Battery: <b class="${bat === false ? 'dn' : 'up'}">${bat === null ? '—' : bat ? '✓ Unrestricted' : '⚠ phone app ko rok sakta hai'}</b>${bat === false ? ' <button class="u-btn" data-act="batt">Allow</button>' : ''}</p>
+      <p class="muted">🛡️ = background engine ne alert bheja · 🌐 = page ruka/reload · 📱 = app/service · 😴 = page so gaya</p></div>
+      <div class="u-card"><h3>Log</h3>${rows.length ? rows.map(r => `<div class="u-row"><span>${r.k} ${pkt(r.t)}</span><span>${esc(r.x)}</span></div>`).join('') : '<p class="muted">Abhi kuch nahi.</p>'}</div>`; }
   const justWoke = () => U.wakeAt && Date.now() - U.wakeAt < 3 * 60e3;
   function sleepBanner() { const s = U.sleeps.find(x => Date.now() - x.to < 3 * 3600e3 && x.to - x.from > 5 * 60e3); if (!s) return '';
     let ok = null; try { ok = window.MGAndroid && window.MGAndroid.batteryOk ? !!window.MGAndroid.batteryOk() : null; } catch { }
@@ -5613,7 +5634,7 @@ RULES (strict):
   const hostView = v => () => `<div class="u-host" id="u2host" data-host="${v}"></div>`;
 
   /* =============================== SHELL =============================== */
-  const VIEWS = { home: ['Metal Guardian', vHome, 1], opp: ['🎯 Opportunity', vOpp, 1], news: ['📰 News', vNews, 1], newsd: ['📰 News', vNewsD, 1], levels: ['🧱 Levels', vLevels, 1], trend: ['📈 Trend', vTrend, 1], plan: ['📅 Aaj ka Plan', vPlan, 1], now: ['🔍 Abhi ka jaiza', vNow, 1], flow: ['🌊 Order flow', vFlow, 1], trade: ['📌 Meri trade', vTrade, 1], ai: ['✦ Guardian AI', vAI, 0], more: ['☰ More', vMore, 0], hist: ['📜 History', vHist, 1] };
+  const VIEWS = { home: ['Metal Guardian', vHome, 1], opp: ['🎯 Opportunity', vOpp, 1], news: ['📰 News', vNews, 1], newsd: ['📰 News', vNewsD, 1], levels: ['🧱 Levels', vLevels, 1], trend: ['📈 Trend', vTrend, 1], plan: ['📅 Aaj ka Plan', vPlan, 1], now: ['🔍 Abhi ka jaiza', vNow, 1], flow: ['🌊 Order flow', vFlow, 1], trade: ['📌 Meri trade', vTrade, 1], ai: ['✦ Guardian AI', vAI, 0], more: ['☰ More', vMore, 0], hist: ['📜 History', vHist, 1], health: ['🩺 Health', vHealth, 1] };
   for (const k in HOSTS) VIEWS[k] = [HOSTS[k], hostView(k), 0];
   const NAVV = { home: 'home', opp: 'opp', hist: 'opp', trend: 'trend', ai: 'ai' };
   function shell() {
@@ -5685,6 +5706,7 @@ RULES (strict):
     else if (act === 'gonow') { closeSheet(); setTimeout(() => go('now'), 30); }
     else if (act === 'scalpwin') { U.overlay = true; openScalpWin(); }
     else if (act === 'chartwin') { U.overlay = true; openChartWin(); }
+    else if (act === 'reload') { location.reload(); }
     else if (act === 'batt') { try { window.MGAndroid.askBattery(); } catch { } }
     else if (act === 'popon') { st.popOn = !st.popOn; LS.set('popOn3', st.popOn); draw(true); }
     else if (act === 'sound') { st.sound = !st.sound; LS.set('sound', st.sound); draw(true); }
