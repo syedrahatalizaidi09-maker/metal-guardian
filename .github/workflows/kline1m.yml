@@ -8,7 +8,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,4 +19,4 @@ jobs:
         run: |
           git config user.name "research-bot"; git config user.email "research-bot@users.noreply.github.com"
           git checkout --orphan k1m-data && git rm -rf --cached . >/dev/null
-          git add -f of/xau_1m.csv.gz && git commit -qm "1m klines" && git push -f origin k1m-data
+          git add -f of/*_1m.csv.gz && git commit -qm "1m klines" && git push -f origin k1m-data
