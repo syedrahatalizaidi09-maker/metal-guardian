@@ -609,6 +609,12 @@
       const late = justWoke(); if (late && !r.late) { r.late = true; try { hPut(r); } catch { } }
       const strong = r.acc && r.acc >= 0.5 && !r.weak, title = `${late ? '⏰ ' : ''}${CAT[oppCat(r)][0]} · ${r.side} Gold ${UFMT(r.entry, 1)}`;
       const body = `${late ? '⏰ Der se mila — app so rahi thi, pehle price dekh lein.\n' : ''}${r.type} · SL ${UFMT(r.sl, 1)} · TP1 ${UFMT(r.t1, 1)} · valid ${pkt(r.validUntil)} tak\n${r.acc ? 'Test ' + fx(r.acc * 100, 0) + '%' : 'Abhi test nahi hua'}${r.weak ? ' · ⚠️ trend ke khilaf / kamzor' : ''}`;
+      // V42: weak / against-trend ideas, a same-side alert in the last 60 min, or a late find that price already left → list only, no ring
+      const px = (curPrice('XAU') || {}).price, gone = isNum(px) && Math.abs(px - r.entry) > 3, prev = popRecent(r.side, 60);
+      if (r.weak || (r.acc && r.acc < 0.5)) { r.quiet = 'kamzor / trend ke khilaf — sirf list'; try { hPut(r); } catch { } continue; }
+      if (prev) { r.quiet = `${r.side} alert ${Math.round((Date.now() - prev.t) / 60e3)} min pehle aa chuka (${prev.what})`; try { hPut(r); } catch { } continue; }
+      if (late && gone) { r.quiet = '⏰ der se mila aur price $3 se aage nikal gayi — entry na lein'; try { hPut(r); } catch { } inboxAdd('soft', 'XAU', '⏰ ' + title, r.quiet); continue; }
+      popMark(r.side, r.type);
       phoneAlert(!st.popOn ? 'soft' : strong ? 'loud' : 'alert', title, body, 'opp-' + r.id, r.side === 'BUY' ? 1 : -1); }
     U.known = ids; }
 

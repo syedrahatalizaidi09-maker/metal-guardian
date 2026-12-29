@@ -93,10 +93,12 @@ object NativeEngine {
                 val trd = sign(e80[i] - e320[i]).toInt()
                 val d = if (trd > 0 && e9[i] > e21[i] && b.l <= e21[i] && b.c > e9[i]) 1 else if (trd < 0 && e9[i] < e21[i] && b.h >= e21[i] && b.c < e9[i]) -1 else 0
                 val need = if (nyOpen(b.t)) 25.0 else 30.0
-                if (webAsleep && d != 0 && ax[i] > need && first(ctx, "sc:${b.t}")) {
-                    val e = b.c + o; val buy = d > 0
-                    Notifier.post(ctx, "loud", "🟣 SCALP ${if (buy) "BUY" else "SELL"} Gold ${f(e)}",
-                        "ENTRY ${f(e)} · SL ${f(e - d * 10)} · TP1 ${f(e + d * 15)} · TP2 ${f(e + d * 30)}\nM15 pullback trend ke saath · ADX ${ax[i].toInt()} · entry \$2 se zyada door ho to na lein · max 3 ghante · test ~50%\n(App ka background engine — page so raha tha)", "opp-native-sc-${b.t}")
+                val slopeOk = d != 0 && sign(e80[i] - e80[i - 4]).toInt() == d // V42: 1h trend line still moving our way
+                val tier = if (!slopeOk) 0 else if (ax[i] > need) 1 else if (ax[i] > need - 5) 2 else 0
+                if (webAsleep && tier > 0 && first(ctx, "sc:${b.t}")) {
+                    val e = b.c + o; val buy = d > 0; val t2 = tier == 2
+                    Notifier.post(ctx, if (t2) "alert" else "loud", "🟣 ${if (t2) "HALKA " else ""}SCALP ${if (buy) "BUY" else "SELL"} Gold ${f(e)}",
+                        "ENTRY ${f(e)} · SL ${f(e - d * 10)} · TP1 ${f(e + d * 15)} · TP2 ${f(e + d * 30)}\nM15 pullback trend ke saath · ADX ${ax[i].toInt()} · entry \$2 se zyada door ho to na lein · max 3 ghante · test ~${if (t2) "47" else "52"}%\n(App ka background engine — page so raha tha)", "opp-native-sc-${b.t}")
                     Health.log(ctx, "native", "🟣 Scalp ${if (buy) "BUY" else "SELL"} alert bheja (page so raha tha)") }
                 val dir = sign(e20[i] - e50[i]).toInt(); val prev = sign(e20[i - 1] - e50[i - 1]).toInt(); val p = sp(ctx); val saved = p.getInt("trDir", 0)
                 if (dir != 0 && dir == prev && dir != saved) { p.edit().putInt("trDir", dir).apply()

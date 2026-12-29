@@ -44,8 +44,19 @@
 
   // V39: entertainment / local retail-price noise that matched 'war', 'attack' etc. ("Avengers: Secret Wars", "Gold rate today in <city>")
   const NOISE = /box office|movie|film|avengers|marvel|star wars|secret wars|netflix|season \d|episode|trailer|video ?game|gaming|cricket|football|\bnba\b|\bnfl\b|celebrity|recipe|gold rate today|gold price today in|24k|22k|jewell?ery (sale|design)|horoscope|lottery/i;
+  // V42: questions, predictions, features and reviews are not news that moves gold now ("Which wars could break out in 2027?", "Nostradamus predicts…")
+  const SPEC = /\?\s*$|^\s*(could|will|which|what|how|why|is|are|can|should)\b|predicts?|prophec|nostradamus|what (it|they|this) means?|explained|explainer|analysis:|opinion|column|in review|year in|look back|history of|lessons|from .{0,30} to .{0,30}:|have failed|has failed/i;
+  // war / tariff words only count as BREAKING with an action verb (an attack, new tariffs) — not "war drives up costs"
+  const ACT_WAR = /\b(attacks?|strikes?|struck|missiles?|airstrikes?|invad|invasion|troops|launch(es|ed)?|declares?|escalat|shell(ing|ed)|bomb(ing|ed|s)?|drone strike)/i;
+  const ACT_TARIFF = /\b(impos|announc|slaps?|raises?|hikes?|new|threatens?|retaliat|doubles?|triples?)\w*\b.{0,25}\b(tariffs?|sanctions?)|\b(tariffs?|sanctions?)\b.{0,25}\b(imposed|announced|take effect|kick in|raised|hiked|on (china|russia|iran|eu|europe|india|mexico|canada))/i;
+  const CORE_BRK = /\bfed\b|fomc|powell|cpi|payroll|nfp|pce|rate (cut|hike)|emergency|nuclear|default|bank (failure|collapse)/i;
   function scoreHeadline(title) {
     if (NOISE.test(title || '')) return { s: 0, hits: [], relevant: false, breaking: false, noise: true };
+    const r0 = scoreHeadline0(title), spec = SPEC.test(title || '');
+    let brk = r0.breaking && !spec && (CORE_BRK.test(title) || ACT_WAR.test(title) || ACT_TARIFF.test(title));
+    return { ...r0, s: spec ? r0.s * 0.3 : r0.s, breaking: brk, spec };
+  }
+  function scoreHeadline0(title) {
     let s = 0, hits = []; for (const [re, w] of LEX) if (re.test(title)) { s += w; hits.push(re.source.split('|')[0].replace(/[\\()?^$]/g, '').slice(0, 22)); }
     if (/\b(not|no|denies|unlikely|rules out)\b/i.test(title) && Math.abs(s) > 0) s *= -0.5; // crude negation
     return { s: Math.max(-1, Math.min(1, s)), hits, relevant: RELEVANT.test(title), breaking: BREAKING.test(title) };

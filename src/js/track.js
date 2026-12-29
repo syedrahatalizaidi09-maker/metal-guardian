@@ -31,7 +31,7 @@
       const buy = r.side === 'BUY', dir = buy ? 1 : -1, was = r.status + '|' + r.best + '|' + r.worst;
       for (const b of after) {
         if (r.status === 'pending') {
-          const hit = r.immediate || (buy ? b.h >= r.entry : b.l <= r.entry);
+          const hit = r.immediate || (r.entry > r.price ? b.h >= r.entry : b.l <= r.entry); // V42: price must travel TO the entry (old code had the sides swapped → instant fake fills)
           if (hit) { r.status = 'triggered'; r.trigT = Math.max(b.t, r.t);
             if (!r.immediate) { // V27 (V22 rule): LIMIT filled in this candle → only the stop can count here, never the target
               if (buy ? b.l <= r.stop : b.h >= r.stop) { r.status = 'loss'; r.endT = b.t; r.R = -1; break; }
