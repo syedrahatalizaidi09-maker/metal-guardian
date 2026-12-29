@@ -31,7 +31,7 @@ class Bridge(private val ctx: Context) {
     /** V41: background log for the 🩺 Health screen */
     @JavascriptInterface fun health(): String = Health.json(ctx)
     @JavascriptInterface fun nativeOk(): Boolean = MonitorService.running
-    @JavascriptInterface fun appVersion(): Int = 42
+    @JavascriptInterface fun appVersion(): Int = 43
     /** V27: is the app allowed to run in the background without battery limits? */
     @JavascriptInterface fun batteryOk(): Boolean = try {
         Build.VERSION.SDK_INT < 23 || (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName)

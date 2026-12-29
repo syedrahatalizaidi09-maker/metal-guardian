@@ -47,6 +47,13 @@ object NativeEngine {
             tr += (t - tr) * a; pd += (pdm - pd) * a; nd += (ndm - nd) * a
             val pdi = 100 * pd / max(tr, 1e-9); val ndi = 100 * nd / max(tr, 1e-9); ax += (100 * abs(pdi - ndi) / max(pdi + ndi, 1e-9) - ax) * a; o[i] = ax }
         return o }
+    /** V43 crowd positioning: (top traders z − all accounts z) over 7 days of 30-min samples; null if unavailable */
+    private fun posDv(): Double? = try {
+        fun arr(ep: String, per: String, lim: Int) = JSONArray(get("https://fapi.binance.com/futures/data/$ep?symbol=XAUUSDT&period=$per&limit=$lim"))
+        fun z(ep: String): Double { val h = arr(ep, "30m", 337); val n = arr(ep, "5m", 2); val xs = (0 until h.length() - 1).map { h.getJSONObject(it).getString("longShortRatio").toDouble() }
+            val mu = xs.average(); val sd = Math.sqrt(xs.sumOf { (it - mu) * (it - mu) } / (xs.size - 1)); return (n.getJSONObject(n.length() - 1).getString("longShortRatio").toDouble() - mu) / (if (sd > 0) sd else 1.0) }
+        z("topLongShortPositionRatio") - z("globalLongShortAccountRatio")
+    } catch (_: Exception) { null }
     private fun nyOpen(t: Long): Boolean { val z = Instant.ofEpochMilli(t).atZone(ZoneId.of("America/New_York")); return z.hour in 8..15 && z.dayOfWeek.value <= 5 }
     private fun goldOpen(t: Long): Boolean { val z = Instant.ofEpochMilli(t).atZone(ZoneId.of("America/New_York")); val d = z.dayOfWeek.value; val h = z.hour
         return when (d) { 6 -> false; 7 -> h >= 18; 5 -> h < 17; else -> h != 17 } }
@@ -96,9 +103,10 @@ object NativeEngine {
                 val slopeOk = d != 0 && sign(e80[i] - e80[i - 4]).toInt() == d // V42: 1h trend line still moving our way
                 val tier = if (!slopeOk) 0 else if (ax[i] > need) 1 else if (ax[i] > need - 5) 2 else 0
                 if (webAsleep && tier > 0 && first(ctx, "sc:${b.t}")) {
-                    val e = b.c + o; val buy = d > 0; val t2 = tier == 2
-                    Notifier.post(ctx, if (t2) "alert" else "loud", "🟣 ${if (t2) "HALKA " else ""}SCALP ${if (buy) "BUY" else "SELL"} Gold ${f(e)}",
-                        "ENTRY ${f(e)} · SL ${f(e - d * 10)} · TP1 ${f(e + d * 15)} · TP2 ${f(e + d * 30)}\nM15 pullback trend ke saath · ADX ${ax[i].toInt()} · entry \$2 se zyada door ho to na lein · max 3 ghante · test ~${if (t2) "47" else "52"}%\n(App ka background engine — page so raha tha)", "opp-native-sc-${b.t}")
+                    val dv = posDv()?.times(d); val aplus = tier == 1 && dv != null && dv > 1
+                    val e = b.c + o; val buy = d > 0; val t2 = tier == 2 || (tier == 1 && dv != null && !aplus)
+                    Notifier.post(ctx, if (t2) "alert" else "loud", "🟣 ${if (aplus) "A+ " else if (t2) "HALKA " else ""}SCALP ${if (buy) "BUY" else "SELL"} Gold ${f(e)}",
+                        "ENTRY ${f(e)} · SL ${f(e - d * 10)} · TP1 ${f(e + d * 15)} · TP2 ${f(e + d * 30)}\nM15 pullback trend ke saath · ADX ${ax[i].toInt()} · entry \$2 se zyada door ho to na lein · max 3 ghante · test ~${if (aplus) "58" else if (t2) "46" else "52"}%${if (dv != null) " · bheed farq ${"%.1f".format(dv)}σ" else ""}\n(App ka background engine — page so raha tha)", "opp-native-sc-${b.t}")
                     Health.log(ctx, "native", "🟣 Scalp ${if (buy) "BUY" else "SELL"} alert bheja (page so raha tha)") }
                 val dir = sign(e20[i] - e50[i]).toInt(); val prev = sign(e20[i - 1] - e50[i - 1]).toInt(); val p = sp(ctx); val saved = p.getInt("trDir", 0)
                 if (dir != 0 && dir == prev && dir != saved) { p.edit().putInt("trDir", dir).apply()

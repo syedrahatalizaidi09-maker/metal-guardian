@@ -79,6 +79,12 @@
   /* ---------- opportunities (all records: signals + scanner), nothing hidden ---------- */
   function oppCat(r) { if (r.kind === 'big') return 'big'; if (r.kind === 'quality') return 'long'; if (r.kind === 'sc15' || r.tf === 'M5' || (r.validUntil - r.t) <= 16 * 60e3) return 'scalp'; return 'intra'; }
   const CAT = { scalp: ['⚡ SCALP', 'p-pur'], big: ['🚀 BIG MOVE', 'p-gd'], long: ['⭐ LONG', 'p-up'], intra: ['🎯 INTRADAY', 'p-bl'] };
+  /* V43: live record of a scanner type on THIS phone (wins = any target hit, losses = stop before target) */
+  function liveRec(type) { let w = 0, n = 0; for (const x of HDB.cache) { if (x.src !== 'opp' || x.type !== type || !x.final || x.final === 'EXPIRED' || x.final === 'CANCELLED') continue; n++; if (/TARGET|TP/.test(x.final)) w++; } return { w, n, p: n ? w / n : 0 }; }
+  function oppHorizon(r) { const c = oppCat(r), tf = r.tf || 'M15', hrs = Math.round((r.holdUntil - r.t) / 36e5);
+    if (c === 'scalp') return { k: '⚡ SCALP', hold: '15–60 min', why: `${tf} candle par bana, stop sirf $${fx(Math.abs(r.entry - r.sl), 1)} aur target paas — chhoti chaal pakadne wala, is liye SCALP. Entry ka waqt ${Math.round((r.validUntil - r.t) / 60e3)} min.` };
+    if (c === 'long') return { k: '⭐ LONG', hold: `${hrs} ghante tak`, why: '1-ghante / 4-ghante ka setup, bara stop — kai ghante chalne wali trade.' };
+    return { k: '🎯 INTRADAY', hold: `${hrs} ghante tak (usi din)`, why: `${tf} ${/H1|H4/.test(tf) ? 'aur bare timeframe' : ''} ka setup (${r.type}); stop $${fx(Math.abs(r.entry - r.sl), 1)} — scalp se bara, lekin raat bhar rakhne wala nahi, is liye INTRADAY.` }; }
   function oppState(r, now = Date.now()) {
     if (r.final) { const w = /TARGET|TP\d \+ BE/.test(r.final), l = r.final === 'STOP LOSS HIT'; return { k: w ? 'win' : l ? 'loss' : 'exp', txt: w ? '✅ ' + r.final : l ? '❌ STOP LOSS' : r.final === 'CANCELLED' ? '⚫ CANCEL' : '⚫ EXPIRED', active: false }; }
     if (r.hit && r.hit.fill) return { k: 'run', txt: r.hit.t1 ? '✅ TP1 · chal rahi' : '▶ CHAL RAHI', active: true };
@@ -111,6 +117,7 @@
       ${r.hit && r.hit.fill ? `<div class="u-card"><div class="lbl">Kya hua</div><div class="s" style="line-height:1.6">Fill ${pkt(r.hit.fill)}${r.hit.t1 ? ` · TP1 ✅ ${pkt(r.hit.t1)}` : ''}${r.hit.t2 ? ` · TP2 ✅ ${pkt(r.hit.t2)}` : ''}${r.hit.t3 ? ` · TP3 ✅ ${pkt(r.hit.t3)}` : ''}${r.hit.sl ? ` · ${r.hit.t1 ? 'SL entry par' : '❌ SL'} ${pkt(r.hit.sl)}` : ''}${isNum(livePL(r)) ? ` · abhi <b class="${livePL(r) >= 0 ? 'up' : 'dn'}">${sgnUsd(livePL(r))}</b>` : ''}</div></div>` : ''}
       <div class="u-card ai"><div class="lbl">Kyun</div><ul class="k">${(r.reason || []).slice(0, 6).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${r.cond ? `<div class="t mut" style="margin-top:6px">${esc(r.cond)}</div>` : ''}</div>
       <div class="u-card"><div class="sb s"><span>Test</span><b>${r.acc ? `${fx(r.acc * 100, 0)}%${r.acc < 0.5 ? ' ⚠️' : ''}` : 'UNTESTED'}</b></div><div class="sb s"><span>Live record (${esc(r.type)})</span><b>${ts.n ? `${ts.w} jeet / ${ts.l} haar` : 'abhi nahi'}</b></div><div class="sb s"><span>1 oz risk</span><b>$${fx(risk, 1)} ≈ PKR ${Math.round(risk * usdPkr()).toLocaleString()}</b></div></div>
+      ${(() => { const hz = oppHorizon(r), sc = r.src === 'signal' && window.__mgSci ? window.__mgSci(r.kind, { pWin: r.acc }) : null; return `<div class="u-card"><div class="lbl">🔬 ${sc && sc.why.length ? '' : esc(hz.k) + ' '}kyun? · ⏱ ${esc(hz.hold)}</div>${sc && sc.why.length ? `<ul class="k">${sc.why.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<div class="t">${esc(hz.why)}</div>`}</div>`; })()}
       ${s.active ? `<div class="t mut" style="margin:6px 2px 10px">Entry se $${fx(Math.max(2, 0.3 * risk), 0)} zyada door nikal jaye to entry na lein · TP1 par aadha band, SL entry par.</div>
       <div class="g2"><button class="u-btn" data-act="take" data-oid="${esc(r.id)}">✅ Maine trade li</button><button class="u-btn gh" data-act="close">Band karein</button></div>` : `<button class="u-btn gh" data-act="close">Band karein</button>`}`;
   }
@@ -608,7 +615,8 @@
     for (const r of HDB.cache) { if (U.known.has(r.id)) continue; U.known.add(r.id); if (r.src !== 'opp' || r.flip || !oppState(r).active) continue;
       const late = justWoke(); if (late && !r.late) { r.late = true; try { hPut(r); } catch { } }
       const strong = r.acc && r.acc >= 0.5 && !r.weak, title = `${late ? '⏰ ' : ''}${CAT[oppCat(r)][0]} · ${r.side} Gold ${UFMT(r.entry, 1)}`;
-      const body = `${late ? '⏰ Der se mila — app so rahi thi, pehle price dekh lein.\n' : ''}${r.type} · SL ${UFMT(r.sl, 1)} · TP1 ${UFMT(r.t1, 1)} · valid ${pkt(r.validUntil)} tak\n${r.acc ? 'Test ' + fx(r.acc * 100, 0) + '%' : 'Abhi test nahi hua'}${r.weak ? ' · ⚠️ trend ke khilaf / kamzor' : ''}`;
+      const lr = liveRec(r.type), hz = oppHorizon(r);
+      const body = `${late ? '⏰ Der se mila — app so rahi thi, pehle price dekh lein.\n' : ''}🎯 TP1 chance: ${r.acc ? '~' + fx(r.acc * 100, 0) + '% (test)' : lr.n >= 5 ? `~${fx(lr.p * 100, 0)}% (aap ke phone ka live record ${lr.w}/${lr.n}, test nahi hua)` : 'abhi maloom nahi (test nahi hua, live record kam)'} · ${hz.k} · ⏱ ${hz.hold}\n${r.type} · SL ${UFMT(r.sl, 1)} · TP1 ${UFMT(r.t1, 1)} · valid ${pkt(r.validUntil)} tak\n🔬 ${hz.why}`;
       // V42: weak / against-trend ideas, a same-side alert in the last 60 min, or a late find that price already left → list only, no ring
       const px = (curPrice('XAU') || {}).price, gone = isNum(px) && Math.abs(px - r.entry) > 3, prev = popRecent(r.side, 60);
       if (r.weak || (r.acc && r.acc < 0.5)) { r.quiet = 'kamzor / trend ke khilaf — sirf list'; try { hPut(r); } catch { } continue; }
@@ -789,26 +797,34 @@
     const g = document.createElement('div'); g.id = 'u2gate'; g.innerHTML = `<div class="u-gbox"><div class="u-glogo">Metal <b>Guardian</b></div><div class="t mut" style="margin-bottom:14px">Sirf aap ke liye — login karein</div>
       <input id="u2ge" type="email" autocomplete="username" inputmode="email" placeholder="Email" value="${esc(LS.get('lastEmail', ''))}"><input id="u2gp" type="password" autocomplete="current-password" placeholder="Password">
       <button class="u-btn" id="u2gi">Login</button><button class="u-link" id="u2gf">Password bhool gaye?</button><div class="t" id="u2gm" style="min-height:18px;margin-top:6px"></div></div>`;
-    document.body.appendChild(g); document.body.classList.add('locked');
-    const msg = (t, c) => { const m = $('u2gm'); m.textContent = t; m.className = 't ' + (c || 'mut'); };
+    // V43: a device that logged in before opens straight away; the gate appears only if Firebase says 'signed out'
+    const trusted = !!LS.get('authUid', ''); let shown = false; const show = () => { if (shown) return; shown = true; document.body.appendChild(g); document.body.classList.add('locked'); };
+    if (!trusted) show();
+    const msg = (t, c) => { const m = g.querySelector('#u2gm'); m.textContent = t; m.className = 't ' + (c || 'mut'); };
     const ERRS = { 'auth/invalid-credential': 'Email ya password ghalat hai', 'auth/wrong-password': 'Password ghalat hai', 'auth/user-not-found': 'Ye email registered nahi', 'auth/too-many-requests': 'Bohat koshishen — thori der baad', 'auth/network-request-failed': 'Internet nahi mila' };
-    $('u2gi').onclick = async () => { const e = $('u2ge').value.trim(), p = $('u2gp').value; if (!e || !p) return msg('Email aur password dono likhein', 'yl'); if (!C.fb) return msg('Login system load ho raha hai…', 'yl');
+    const q = id => g.querySelector('#' + id);
+    q('u2gi').onclick = async () => { const e = q('u2ge').value.trim(), p = q('u2gp').value; if (!e || !p) return msg('Email aur password dono likhein', 'yl'); if (!C.fb) return msg('Login system load ho raha hai…', 'yl');
       try { msg('…'); await C.fb.auth().signInWithEmailAndPassword(e, p); LS.set('lastEmail', e); } catch (x) { msg('❌ ' + (ERRS[x.code] || x.message), 'dn'); } };
-    $('u2gp').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('u2gi').click(); });
-    $('u2gf').onclick = async () => { const e = $('u2ge').value.trim(); if (!e || !C.fb) return; try { await C.fb.auth().sendPasswordResetEmail(e); msg('📧 Reset email bhej di — inbox/spam dekhein', 'up'); } catch (x) { msg('❌ ' + (ERRS[x.code] || x.message), 'dn'); } };
+    q('u2gp').addEventListener('keydown', ev => { if (ev.key === 'Enter') q('u2gi').click(); });
+    q('u2gf').onclick = async () => { const e = q('u2ge').value.trim(); if (!e || !C.fb) return; try { await C.fb.auth().sendPasswordResetEmail(e); msg('📧 Reset email bhej di — inbox/spam dekhein', 'up'); } catch (x) { msg('❌ ' + (ERRS[x.code] || x.message), 'dn'); } };
     const t0 = Date.now(), tick = setInterval(() => {
       if (C.user) { LS.set('authUid', C.user.uid); open(); return; }
       // offline: this device logged in before and Firebase can't be reached → let the owner in
       if ((C.err || Date.now() - t0 > 12e3) && !C.ready && LS.get('authUid', '')) { open(); return; }
-      if (C.ready && !C.user && LS.get('authUid', '')) LS.set('authUid', ''); // signed out
+      if (C.ready && !C.user) { if (Date.now() - t0 < 4e3) return; LS.set('authUid', ''); show(); } // really signed out (4 s grace for session restore)
     }, 500);
-    function open() { clearInterval(tick); g.remove(); document.body.classList.remove('locked'); draw(true); }
+    function open() { clearInterval(tick); if (shown) g.remove(); document.body.classList.remove('locked'); draw(true); }
   }
   function startUI() {
     shell(); document.body.classList.add('gatewait'); const runGate = () => { document.body.classList.remove('gatewait'); try { gate(); } catch (e) { console.warn('gate', e); } }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runGate); else setTimeout(runGate, 0); history.replaceState({ u2: 'home' }, ''); draw(true); loadNewsStats(); setInterval(loadNewsStats, 3 * 3600e3); setInterval(loadNewsWeek, 30 * 60e3);
     setInterval(() => { try { const m = mktState(); if (!m.open && m.reopen - Date.now() > 3 * 3600e3 && !document.body.classList.contains('locked') && !U.sheet && LS.get('wkSeen', 0) !== m.reopen && bars('1h').length > 60) { LS.set('wkSeen', m.reopen); openSheet('wk'); } } catch { }
-      try { beat(); watchNew(); } catch (e) { console.warn('watchNew', e); } const now = Date.now(); if (now - U.lastDraw >= 2000) { U.lastDraw = now; draw(false); } }, 1000);
-    setInterval(() => { try { trendWatch(); } catch (e) { console.warn('trendWatch', e); } }, 30e3);
+      uTick(); }, 1000);
+    // V43: Android throttles hidden-page timers (Health log showed 6–60 min gaps while the native pulse kept running) → the
+    // alert work (watchNew, trendWatch, sleep check) also runs from window.__mgPulse, which the service calls every 5 s
+    function uTick() { const now = Date.now(); if (now - (U.lastU || 0) < 900) return; U.lastU = now;
+      try { beat(); watchNew(); } catch (e) { console.warn('watchNew', e); } if (now - U.lastDraw >= 2000) { U.lastDraw = now; draw(false); }
+      if (now - (U.lastTW || 0) >= 30e3) { U.lastTW = now; try { trendWatch(); } catch (e) { console.warn('trendWatch', e); } } }
+    { const prev = window.__mgPulse; window.__mgPulse = () => { try { prev && prev(); } catch (e) { } try { uTick(); } catch (e) { } }; }
     window.__mgVoiceResult = t => { t = String(t || '').trim(); if (t) askAI(t); }; window.__mgVoiceErr = m => toast('🎤 ' + esc(m || 'Voice band ho gayi'));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(true); });
   }
