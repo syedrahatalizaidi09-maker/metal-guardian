@@ -745,5 +745,27 @@
     return { key: `${sym}:SC:${b.t}`, sym, dir: d, side: d > 0 ? 'BUY' : d < 0 ? 'SELL' : null, ny, trend: trd, e9: e9[i], e21: e21[i], barT: b.t, entry: b.c, stop: b.c - d * S.sl, tp: b.c + d * S.tp,
       validUntil: b.t + 900e3 + 5 * 60e3, validMove: 2, holdMin: S.holdMin, stats: S, adx, adxMin, adxLo, strong, slope, slopeOk, tier, signal: tier > 0 };
   }
-  root.MGE = { scalp15, SC_STATS, scNyOpen, adxArr, bigMove, bigCancel, BIG_STATS, levelMap, marketState, scenarios, zoneScalp, Z_STATS, qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
+  /* V44 MARKET MODE — tested on Binance 15m/1m, 22 Feb – 28 Dec 2026 (weekdays).
+     Big moves are NOT predicted by a squeeze: a tight 4h range is followed by a SMALL next 2h (P(big) 0–8%), wide → 40%. Gold's
+     volatility clusters and follows the clock (NY 08–10 = 75% big-move rate). Model: median next-2h range by (ATR16 quintile × NY hour),
+     fitted Feb–Jul, checked Aug–Dec: MAE $8.3 vs $10.9 flat, corr 0.51. Predicted ≥ $35 → 56% big move (next 2h range > $33);
+     $25–35 → 35%; $15–25 → 10%; < $15 → 3%. Direction is NOT forecast.
+     BREAKOUTS (15m close outside the last 4h range, n 1215): only 36% ran +$10 before closing back inside, 58% fell back.
+     No volume (< 1× normal) 71% fell back; volume ≥ 2× 46% ran / 49% fell back; after a squeeze 72% fell back. Following or fading
+     breakouts as trades lost after cost (fade after squeeze 75 tr +0.2R — too few). → used as info / warnings, not signals. */
+  const VM = { edges: [6.01, 7.9, 10.03, 13.66], big: 33, tab: [[18,17,16,15,13,14,18,26,29,20,9,7,11,9,9,9,9,12,16,22,21,8,4,4],[19,21,19,18,16,17,25,34,36,28,17,12,13,14,14,11,11,16,20,32,29,23,17,17],[23,24,23,20,20,21,25,34,40,35,25,19,17,17,16,15,16,26,29,41,32,21,18,18],[27,27,30,29,24,28,37,41,45,39,28,20,18,20,22,23,23,28,31,41,33,27,23,24],[49,47,51,45,44,50,57,63,66,56,38,30,30,35,40,31,31,37,57,75,57,35,30,34]],
+    pBig: p => p >= 35 ? 0.56 : p >= 25 ? 0.35 : p >= 15 ? 0.10 : 0.03, bo: { all: [1215, .36, .58], novol: [286, .21, .71], mid: [384, .34, .61], vol: [545, .46, .49], squeeze: [81, .14, .72] } };
+  function etHour(t) { try { return +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date(t)); } catch { return new Date(t - 5 * 3600e3).getUTCHours(); } }
+  function volMode(B15, now) { const B = (B15 || []).filter(b => b.t + 900e3 <= (now || Date.now())); if (B.length < 40) return null;
+    const last = B.slice(-16), atr = last.reduce((a, b) => a + (b.h - b.l), 0) / 16, q = VM.edges.filter(e => atr > e).length, hr = etHour(now || Date.now()), pred = VM.tab[q][hr], pBig = VM.pBig(pred);
+    const r4 = Math.max(...last.map(b => b.h)) - Math.min(...last.map(b => b.l)), hist = [], n = B.length; for (let i = Math.max(16, n - 1920); i < n; i++) { let hi = -1e9, lo = 1e9; for (let j = i - 15; j <= i; j++) { hi = Math.max(hi, B[j].h); lo = Math.min(lo, B[j].l); } hist.push(hi - lo); }
+    const pct = hist.filter(x => x < r4).length / (hist.length || 1), mode = pred >= 35 ? 'VOLATILE' : pred >= 25 ? 'ACTIVE' : pred >= 15 ? 'NORMAL' : 'QUIET';
+    return { atr, q, hr, pred, pBig, mode, r4, pct, squeeze: pct < 0.25 }; }
+  function breakoutRead(B15, now) { const B = (B15 || []).filter(b => b.t + 900e3 <= (now || Date.now())); const n = B.length; if (n < 120) return null; const b = B[n - 1];
+    let hi = -1e9, lo = 1e9; for (let j = n - 17; j < n - 1; j++) { hi = Math.max(hi, B[j].h); lo = Math.min(lo, B[j].l); }
+    const d = b.c > hi ? 1 : b.c < lo ? -1 : 0; if (!d) return null; let pd = B[n - 2], pdir = pd ? (pd.c > Math.max(...B.slice(n - 18, n - 2).map(x => x.h)) ? 1 : pd.c < Math.min(...B.slice(n - 18, n - 2).map(x => x.l)) ? -1 : 0) : 0; if (pdir === d) return null; // first close outside only
+    const vs = B.slice(n - 97, n - 1).map(x => x.v || 0).sort((a, c) => a - c), med = vs[vs.length >> 1] || 0, vr = med ? (b.v || 0) / med : null, vm = volMode(B.slice(0, n - 1), b.t);
+    const k = vm && vm.squeeze ? 'squeeze' : vr === null ? 'all' : vr < 1 ? 'novol' : vr < 2 ? 'mid' : 'vol', S = VM.bo[k];
+    return { key: `BO:${b.t}`, t: b.t, dir: d, level: d > 0 ? hi : lo, close: b.c, vr, kind: k, n: S[0], run: S[1], fail: S[2] }; }
+  root.MGE = { volMode, breakoutRead, VM, scalp15, SC_STATS, scNyOpen, adxArr, bigMove, bigCancel, BIG_STATS, levelMap, marketState, scenarios, zoneScalp, Z_STATS, qualitySignals, dayPlan, Q_STATS, sessions, analyzeScalp, sideOdds, tradeOdds, analyze, computeTF, scoreAt, buildZones, touchProb, etaMinutes, firstHitUp, selfTest, TF_MS, SYMBOL_CFG, fx, clamp };
 })(typeof window !== 'undefined' ? window : globalThis);
