@@ -605,7 +605,7 @@ body.v2{zoom:var(--uz,1.12)}
 @media (min-width:700px){body.v2{zoom:calc(1.09 * var(--uz,1.12))}}
 
 /* V47 compact boxes */
-.u-card.u-bx{position:relative;padding:12px 13px 34px}.u-bx1{margin-top:6px;font-size:16px;line-height:1.35}.u-bx2{margin-top:5px;line-height:1.4}.u-bxs{position:absolute;right:10px;bottom:8px;font-size:13px}
+.u-card.u-bx{position:relative;padding:12px 13px}.u-bx1{margin-top:6px;font-size:16px;line-height:1.35}.u-bx2{margin-top:5px;line-height:1.4}.u-bxs{position:absolute;right:10px;bottom:8px;font-size:13px}
 .g2 .u-card.u-bx .u-bx1{font-size:14px}
 
 </style>
@@ -5446,7 +5446,7 @@ RULES (strict):
     NORMAL: ['🙂', 'Aam din', 'Sirf tested signal, chhota size.'], QUIET: ['😴', 'Market so rahi hai', 'Chhote TP ya trade na karein.'] };
   function modeNow() { try { return window.MGE.volMode(bars('15m'), Date.now()); } catch { return null; } }
   const bxClr = k => k === 'up' ? 'var(--up,#22C08A)' : k === 'dn' ? 'var(--dn,#F0484E)' : k === 'gd' ? 'var(--gold,#E8B04B)' : 'var(--u-line)';
-  const bx = (key, clr, title, pill, line, act) => `<div class="u-card u-bx" style="border:2px solid ${bxClr(clr)}"><div class="sb"><div class="lbl">${title}</div>${pill || ''}</div><div class="s b u-bx1">${line}</div>${act ? `<div class="t u-bx2">👉 ${act}</div>` : ''}<button class="u-link u-bxs" data-act="sum" data-v="${key}">Summary ›</button></div>`;
+  const bx = (key, clr, title, pill, line, act) => `<div class="u-card u-bx" data-act="sum" data-v="${key}" style="border:2px solid ${bxClr(clr)}"><div class="sb"><div class="lbl">${title}</div>${pill || ''}</div><div class="s b u-bx1">${line}</div>${act ? `<div class="t u-bx2">👉 ${act}</div>` : ''}</div>`;
   function modeCard() { const v = modeNow(); if (!v) return ''; const M = MODE[v.mode], px = PX();
     return bx('mode', v.mode === 'VOLATILE' ? 'dn' : v.mode === 'QUIET' ? 'up' : 'gd', '🧭 Market Mode', `<span class="pill ${v.mode === 'VOLATILE' ? 'p-dn' : v.mode === 'QUIET' ? 'p-up' : 'p-gd'}">${M[0]} ${v.mode}</span>`,
       `Agle 2 ghante ~$${fx(v.pred, 0)}${isNum(px) ? ` (${UFMT(px - v.pred / 2, 0)}–${UFMT(px + v.pred / 2, 0)})` : ''} · bara move ${fx(v.pBig * 100, 0)}%`, M[2]); }
@@ -5470,13 +5470,24 @@ RULES (strict):
     const dv = P.dv, side = dv > 1 ? 'BUY' : dv < -1 ? 'SELL' : null;
     return bx('crowd', side === 'BUY' ? 'up' : side === 'SELL' ? 'dn' : '', '👥 Bheed', '', `Bheed ${fx(P.crowdLong * 100, 0)}% long · bare ${fx(P.topLong * 100, 0)}%`, side ? `🏅 ${side} scalp = A+` : 'Abhi A+ nahi'); }
   function newsBox() { return ''; }
+  /* V48: the new features live as ordinary tiles (same look as Plan/News/Levels); tap = live state + what it is + rule */
+  function newTiles() { const T = {}, v = modeNow();
+    if (v) T.mode = { cls: v.mode === 'VOLATILE' ? 'on-dn' : v.mode === 'QUIET' ? 'on-up' : v.mode === 'ACTIVE' ? 'hot' : '', lab: `${MODE[v.mode][0]} ${v.mode}<br><b>~$${fx(v.pred, 0)}</b> / 2 ghante` };
+    let b = null; try { b = window.MGE.breakoutRead(bars('15m'), Date.now()); } catch { } const last = LS.get('boLast', null);
+    if (b && (!last || last.key !== b.key)) LS.set('boLast', { key: b.key, t: b.t, dir: b.dir, level: b.level, kind: b.kind, run: b.run, fail: b.fail, vr: b.vr });
+    const L = LS.get('boLast', null), age = L ? Date.now() - L.t : 1e12, B = bars('15m').filter(x => x.t + 900e3 <= Date.now()).slice(-16);
+    T.radar = age < 2 * 3600e3 ? { cls: (age < 30 * 60e3 ? 'bk-' : 'on-') + (L.dir > 0 ? 'up' : 'dn'), lab: `${L.dir > 0 ? '▲' : '▼'} toota ${UFMT(L.level, 0)}<br><b>${fx(L.fail * 100, 0)}% wapas</b>` }
+      : { cls: '', lab: B.length ? `Range<br><b>${UFMT(Math.min(...B.map(x => x.l)), 0)}–${UFMT(Math.max(...B.map(x => x.h)), 0)}</b>` : '—' };
+    const P = st.pos; if (P && Date.now() - P.t < 20 * 60e3) { const side = P.dv > 1 ? 'BUY' : P.dv < -1 ? 'SELL' : null; T.crowd = side ? { cls: side === 'BUY' ? 'on-up' : 'on-dn', lab: `🏅 <b>${side} A+</b><br>bheed ${fx(P.crowdLong * 100, 0)}% long` } : { cls: '', lab: `Bheed ${fx(P.crowdLong * 100, 0)}% long<br>A+ nahi` }; }
+    const A = st.scl, z = st.scNow; T.scalp = A && A.status === 'active' ? { cls: A.dir > 0 ? 'bk-up' : 'bk-dn', lab: `<b>${A.side} chal raha</b><br>@ ${UFMT(A.entry, 1)}` } : z ? { cls: z.strong ? 'hot' : '', lab: `ADX ${fx(z.adx, 0)}<br>${z.strong ? 'trend — ho sakta' : 'dheema'}` } : null;
+    return T; }
   /* box summaries: what it is (tested numbers, short) + the rule to follow */
   const SUM = {
     mode: ['🧭 Market Mode', 'Agle 2 ghante gold kitna chalega — pichli chaal aur NY ke waqt se andaza (test: farq ~$8; NY subah 8–10 = sab se tez). Taraf nahi batata.', ['🔥 VOLATILE → trend ke saath, SL bara, ulti entry nahi', '⚡ ACTIVE → 🟣 scalp ka behtareen waqt', '😴 QUIET → chhote TP ya trade nahi']],
     radar: ['📣 Breakout Radar', '4 ghante ki range ke bahar 15-min close. Test (1,215): 58% wapas range mein; bina volume 71%, tez volume 49%.', ['Breakout par foran entry nahi', 'Sirf 🟣 / 🏅 signal par trade']],
     crowd: ['👥 Bheed vs bare traders', 'Binance: aam accounts vs bare traders ka long %. Bheed ulti aur bare traders hamari taraf → 🟣 scalp 58% (69 test); warna ~46%.', ['🏅 A+ = poora size, alarm bajta hai', 'HALKA = chhota size ya sirf dekhein', 'Sirf Binance ka data — poori market nahi']],
     scalp: ['🟣 Scalp', '15-min, trend ke saath EMA21 tak wapsi, ADX + trend line ka jhukao. 133 test, 52%; SL $10, TP $15, ~40 min.', ['Entry 5 min ke andar, $2 se door ho to nahi', 'SL zaroor; TP1 par band ya aadha + SL entry']] };
-  function sumSheet(k) { const x = SUM[k]; if (!x) return ''; return `<h3 class="u-h" style="margin:0 0 10px">${x[0]}</h3><div class="u-card"><div class="lbl">Kya hai</div><div class="t" style="margin-top:6px;line-height:1.6">${x[1]}</div></div><div class="u-card hl"><div class="lbl">Rule</div><ul class="k" style="margin-top:6px">${x[2].map(r => `<li>${r}</li>`).join('')}</ul></div>`; }
+  function sumSheet(k) { const x = SUM[k]; if (!x) return ''; const live = (({ mode: modeCard, radar: boxRadar, crowd: boxCrowd })[k] || (() => ''))().replace(/ data-act="sum" data-v="[a-z]+"/, ''); return `<h3 class="u-h" style="margin:0 0 10px">${x[0]}</h3>${live}<div class="u-card"><div class="lbl">Kya hai</div><div class="t" style="margin-top:6px;line-height:1.6">${x[1]}</div></div><div class="u-card hl"><div class="lbl">Rule</div><ul class="k" style="margin-top:6px">${x[2].map(r => `<li>${r}</li>`).join('')}</ul></div>`; }
   function vSci() { return Object.keys(SUM).map(k => `<div class="u-card">${sumSheet(k)}</div>`).join(''); }
   /* V46: whole-app size (CSS zoom) — default a bit bigger on phones */
   const SIZES = [[1.0, 'Normal'], [1.12, 'Bara'], [1.22, 'Aur bara'], [1.32, 'Bohat bara']];
@@ -5493,8 +5504,7 @@ RULES (strict):
       <div style="text-align:right">${isNum(pct) ? `<span class="pill ${ch >= 0 ? 'p-up' : 'p-dn'}">${ch >= 0 ? '▲' : '▼'} ${fx(pct, 2)}% · ${sgnUsd(ch)}</span>` : ''}<div class="t mut" style="margin-top:6px">${d ? `24h H ${UFMT(d.h, 1)} · L ${UFMT(d.l, 1)}` : ''}</div></div></div>
       <div class="u-row" style="margin-top:8px">${sn ? `<span class="pill">${sn.live ? esc(sn.name) + ' ⏱ ' + dur(sn.left) + ' baqi' : esc(sn.name) + ' ' + dur(sn.left) + ' mein'}</span>` : ''}${nb ? `<span class="pill p-gd" data-act="go" data-v="news">📰 ${esc(nb.title.slice(0, 22))} · ${nb.t > Date.now() ? dur(nb.t - Date.now()) : 'LIVE'}</span>` : ''}</div>
       ${miniC()}</div>
-    ${modeCard()}<div class="g2">${boxRadar()}${boxCrowd()}</div>
-    ${(() => { const TS = tileStates(); return `<div class="g4 u-tiles">${[['plan', '📅', 'Aaj ka Plan'], ['opp', '🎯', 'Opportunity'], ['news', '📰', 'News'], ['levels', '🧱', 'Levels'], ['trend', '📈', 'Trend'], ['now', '🔍', 'Abhi ka jaiza'], ['wk', '🗞️', 'Bulletin'], ['trade', '📌', 'Meri trade']].map(([v, i, t]) => { const x = v === 'wk' ? { cls: '', lab: mktState().open ? 'Hafte ka khulasa' : 'Parhein ›' } : TS[v]; return `<button class="u-tile ${x ? x.cls : ''}" data-act="${v === 'wk' ? 'wk' : 'go'}" data-v="${v}"><span class="ic">${i}</span>${t}${x ? `<em>${x.lab}</em>` : ''}</button>`; }).join('')}</div>`; })()}
+    ${(() => { const TS = tileStates(), NT = newTiles(); return `<div class="g4 u-tiles">${[['plan', '📅', 'Aaj ka Plan'], ['opp', '🎯', 'Opportunity'], ['news', '📰', 'News'], ['levels', '🧱', 'Levels'], ['trend', '📈', 'Trend'], ['now', '🔍', 'Abhi ka jaiza'], ['wk', '🗞️', 'Bulletin'], ['trade', '📌', 'Meri trade'], ['mode', '🧭', 'Market Mode'], ['radar', '📣', 'Breakout'], ['crowd', '👥', 'Bheed'], ['scalp', '🟣', 'Scalp']].map(([v, i, t]) => { const x = v === 'wk' ? { cls: '', lab: mktState().open ? 'Hafte ka khulasa' : 'Parhein ›' } : TS[v] || NT[v]; return `<button class="u-tile ${x ? x.cls : ''}" data-act="${v === 'wk' ? 'wk' : v === 'scalp' ? 'scalpwin' : SUM[v] ? 'sum' : 'go'}" data-v="${v}"><span class="ic">${i}</span>${t}${x ? `<em>${x.lab}</em>` : ''}</button>`; }).join('')}</div>`; })()}
     ${opps.slice(0, 2).map(oppCard).join('')}
     ${tr ? `<div class="u-card" data-act="go" data-v="trade" style="border-color:var(--gold)">${tradeMini(tr)}</div>` : ''}
     ${dir ? `<div class="u-card ai" data-act="where"><div class="sb"><div class="lbl">🧭 Market kahan ja rahi hai</div><span class="t mut">${pkt(Date.now())} · detail ›</span></div>
