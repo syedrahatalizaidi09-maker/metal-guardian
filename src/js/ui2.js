@@ -95,7 +95,7 @@
   function oppCard(r) {
     const s = oppState(r), c = CAT[oppCat(r)], dp = 2, isNew = s.active && !U.seen.has(r.id), pl = livePL(r), sideC = r.side === 'BUY' ? 'up' : 'dn';
     return `<div class="u-card u-opp ${s.active ? '' : 'dimx'} ${r.flip ? 'flip' : ''}" data-oid="${esc(r.id)}"><div class="sb"><span class="pill ${c[1]}">${c[0]} · <b class="${sideC}">${r.side === 'BUY' ? '▲ BUY' : '▼ SELL'}</b>${r.limit ? ' LIMIT' : ''}</span>${isNew ? '<span class="pill p-gd blink">🆕 NAYA</span>' : `<span class="pill ${s.k === 'win' ? 'p-up' : s.k === 'loss' ? 'p-dn' : s.k === 'valid' ? 'p-yl' : ''}">${s.txt}</span>`}</div>
-      <div class="sb t mut" style="margin-top:7px"><span>${esc(r.type)} · ${r.tf}</span><span>${pktFull(r.t)}</span></div>
+      ${r.late ? '<div class="t yl" style="margin-top:6px">⏰ Der se mila — app so rahi thi. Entry se pehle price aur validity dekhein.</div>' : ''}<div class="sb t mut" style="margin-top:7px"><span>${esc(r.type)} · ${r.tf}</span><span>${pktFull(r.t)}</span></div>
       ${s.k === 'valid' ? `<div class="u-bar"><i style="width:${fx(s.frac * 100, 0)}%"></i></div>` : ''}
       <div class="g3 u-nums"><div><small>${r.limit ? 'LIMIT' : 'ENTRY'}</small><b>${r.zoneLo != null ? `${UFMT(r.zoneLo, 0)}–${UFMT(r.zoneHi, 0)}` : UFMT(r.entry, dp)}</b></div><div><small>SL</small><b class="dn">${UFMT(r.sl, dp)}</b></div><div><small>TP1</small><b class="up">${UFMT(r.t1, dp)}</b></div></div>
       <div class="sb t" style="margin-top:7px"><span class="mut">${r.acc ? `Test ${fx(r.acc * 100, 0)}%${r.acc < 0.5 ? ' ⚠️ kamzor' : ''}` : 'UNTESTED (record ban raha)'}${r.flip ? ' · ⚠️ ulta signal' : ''}</span>${isNum(pl) ? `<b class="${pl >= 0 ? 'up' : 'dn'}">${sgnUsd(pl, 1)} live</b>` : r.final ? `<b class="${r.pnl >= 0 ? 'up' : 'dn'}">${sgnUsd(r.pnl || 0, 1)}</b>` : ''}</div></div>`;
@@ -397,7 +397,7 @@
     const live = st.data && Date.now() - (st.data.priceTime || 0) < 60e3, opps = oppList('today').filter(r => oppState(r).active), nNew = opps.filter(r => !U.seen.has(r.id)).length, tr = st.myTrade;
     const better = dir ? (dir.dir > 0 ? `<b class="up">BUY</b> behtar — ${dir.dn ? `${UFMT(dir.dn.p + 2, 0)}–${UFMT(dir.dn.p, 0)} tak pullback ka intezar` : 'pullback par'}` : dir.dir < 0 ? `<b class="dn">SELL</b> behtar — ${dir.up ? `${UFMT(dir.up.p - 2, 0)}–${UFMT(dir.up.p, 0)} tak wapsi ka intezar` : 'wapsi par'}` : `Market range mein — beech mein trade nahi, kinare (${dir.dn ? UFMT(dir.dn.p, 0) : '—'} / ${dir.up ? UFMT(dir.up.p, 0) : '—'}) par`) : '';
     const box = (x, k) => x ? `<div class="u-card u-if ${k}" data-act="ifnow" data-v="${x.side}"><div class="lbl">Abhi ${x.side} karein to</div><div class="s" style="margin-top:6px;line-height:1.65">SL <b>${UFMT(x.sl, 1)}</b> (${usdF(-x.risk)})<br>TP <b>${UFMT(x.tp, 1)}</b> (+$${fx(x.rew, 1)})<br><span class="${x.withTrend ? 'up' : 'yl'}">${x.withTrend ? '✅ trend ke saath' : '⚠️ trend ke khilaf'}</span><span class="mut"> · R:R 1:${fx(x.rr, 1)}</span></div></div>` : '<div class="u-card"><div class="t mut">Data aa raha hai…</div></div>';
-    return `${holiBanner()}
+    return `${holiBanner()}${sleepBanner()}
     <div class="u-card"><div class="sb"><div><div class="t mut b">${st.pmMode && st.offNow ? 'PMEX GOLD' : 'GOLD (Binance)'} · ${live ? 'LIVE <span class="up">●</span>' : '<span class="yl">⚠ data ruka hua</span>'}</div><div class="u-px num">${UFMT(px, 2)}</div></div>
       <div style="text-align:right">${isNum(pct) ? `<span class="pill ${ch >= 0 ? 'p-up' : 'p-dn'}">${ch >= 0 ? '▲' : '▼'} ${fx(pct, 2)}% · ${sgnUsd(ch)}</span>` : ''}<div class="t mut" style="margin-top:6px">${d ? `24h H ${UFMT(d.h, 1)} · L ${UFMT(d.l, 1)}` : ''}</div></div></div>
       <div class="u-row" style="margin-top:8px">${sn ? `<span class="pill">${sn.live ? esc(sn.name) + ' ⏱ ' + dur(sn.left) + ' baqi' : esc(sn.name) + ' ' + dur(sn.left) + ' mein'}</span>` : ''}${nb ? `<span class="pill p-gd" data-act="go" data-v="news">📰 ${esc(nb.title.slice(0, 22))} · ${nb.t > Date.now() ? dur(nb.t - Date.now()) : 'LIVE'}</span>` : ''}</div>
@@ -405,8 +405,8 @@
     ${(() => { const TS = tileStates(); return `<div class="g4 u-tiles">${[['plan', '📅', 'Aaj ka Plan'], ['opp', '🎯', 'Opportunity'], ['news', '📰', 'News'], ['levels', '🧱', 'Levels'], ['trend', '📈', 'Trend'], ['now', '🔍', 'Abhi ka jaiza'], ['wk', '🗞️', 'Bulletin'], ['trade', '📌', 'Meri trade']].map(([v, i, t]) => { const x = v === 'wk' ? { cls: '', lab: mktState().open ? 'Hafte ka khulasa' : 'Parhein ›' } : TS[v]; return `<button class="u-tile ${x ? x.cls : ''}" data-act="${v === 'wk' ? 'wk' : 'go'}" data-v="${v}"><span class="ic">${i}</span>${t}${x ? `<em>${x.lab}</em>` : ''}</button>`; }).join('')}</div>`; })()}
     ${opps.slice(0, 2).map(oppCard).join('')}
     ${tr ? `<div class="u-card" data-act="go" data-v="trade" style="border-color:var(--gold)">${tradeMini(tr)}</div>` : ''}
-    ${dir ? `<div class="u-card ai" data-act="go" data-v="now"><div class="sb"><div class="lbl">🧭 Market kahan ja rahi hai</div><span class="t mut">${pkt(Date.now())}</span></div>
-      <div class="u-row" style="margin-top:8px;gap:12px"><div class="u-arrow ${dir.dir > 0 ? 'up' : dir.dir < 0 ? 'dn' : ''}">${dir.dir > 0 ? '↗' : dir.dir < 0 ? '↘' : '↔'}</div><div><div class="xb" style="font-size:16px">${dir.dir > 0 ? 'UPAR' : dir.dir < 0 ? 'NEECHE' : 'RANGE (side mein)'} · taqat ${Math.abs(dir.v)}/100</div><div class="s sub">${dir.up ? `Agla stop <b class="gd">${UFMT(dir.up.p, 0)}</b> (${lvName(dir.up)})` : ''}${dir.dn ? ` · girne par sahara <b class="up">${UFMT(dir.dn.p, 0)}</b>` : ''}</div></div></div>
+    ${dir ? `<div class="u-card ai" data-act="where"><div class="sb"><div class="lbl">🧭 Market kahan ja rahi hai</div><span class="t mut">${pkt(Date.now())} · detail ›</span></div>
+      <div class="u-row" style="margin-top:8px;gap:12px;flex-wrap:nowrap;align-items:center"><div class="u-gmini">${gaugeSVG(dir.v)}</div><div><div class="xb" style="font-size:16px">${dir.dir > 0 ? 'UPAR' : dir.dir < 0 ? 'NEECHE' : 'RANGE (side mein)'} · taqat ${Math.abs(dir.v)}/100</div><div class="s sub">${dir.up ? `Agla stop <b class="gd">${UFMT(dir.up.p, 0)}</b> (${lvName(dir.up)})` : ''}${dir.dn ? ` · girne par sahara <b class="up">${UFMT(dir.dn.p, 0)}</b>` : ''}</div></div></div>
       <ul class="k">${dir.pts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
     <div class="g2">${box(b, 'buy')}${box(s, 'sell')}</div>${better ? `<div class="t sub" style="margin:2px 4px 12px">👉 ${better}</div>` : ''}
     ${batteryWarn()}`;
@@ -473,16 +473,15 @@
 
   function vTrend() {
     const tf = U.tf, R = trendRead(tf), plan = U.ta === tf ? trendPlan(R) : null;
+    if (U.taFrom === 'alarm') { U.taFrom = null; }
     const chips = `<div class="u-chips u-tfc">${['5m', '15m', '1h', '4h'].map(k => `<button data-act="tf" data-v="${k}" class="${k === tf ? 'on' : ''}">${MCN[k]}</button>`).join('')}</div>`;
     if (!R) return chips + '<div class="u-card"><div class="s mut">Candles aa rahi hain…</div></div>';
     const name = R.dir > 0 ? 'UPTREND' : R.dir < 0 ? 'DOWNTREND' : 'RANGE / koi saaf trend nahi', last = R.lab.slice(-4).map(x => x.lab).join(' · ');
-    return `${chips}<div class="u-card" style="padding:6px">${chartSVG(R, plan)}</div>
+    const w = U.trW, fresh = w && w.dir && Date.now() - w.t < 30 * 60e3, alarm = fresh ? `<div class="u-card ${w.dir > 0 ? 'bk-up' : 'bk-dn'}" data-act="ta"><div class="xb">🔔 ${w.strong ? 'STRONG ' : ''}${w.dir > 0 ? 'UPTREND ▲' : 'DOWNTREND ▼'} bana (M15) · ${dur(Date.now() - w.t)} pehle</div><div class="t sub">Tap → poori Trend Analysis</div></div>` : '';
+    return `${chips}${alarm}<div class="u-card" style="padding:6px">${chartSVG(R, plan)}</div>
       <div class="u-row" style="margin:0 2px 10px;flex-wrap:wrap"><span class="pill"><i class="lg e20"></i>EMA 20</span><span class="pill"><i class="lg e50"></i>EMA 50</span><span class="pill"><i class="lg tl"></i>Trend line</span><span class="pill">Volume</span></div>
       <button class="u-btn" data-act="ta">🧭 Trend Analysis</button>
-      ${plan || U.ta === tf ? `<div class="u-card ai" style="margin-top:10px"><div class="sb"><div class="lbl">${MCN[tf]} · ${name}</div><span class="pill ${R.dir > 0 ? 'p-up' : R.dir < 0 ? 'p-dn' : ''}">${esc(last || '—')}</span></div>
-        <ul class="k"><li>${R.dir > 0 ? 'Higher-highs aur higher-lows ban rahe hain, price EMA 20 ' + (R.px > R.ea ? 'ke upar' : 'ke neeche (pullback)') : R.dir < 0 ? 'Lower-highs aur lower-lows, price EMA 20 ' + (R.px < R.ea ? 'ke neeche' : 'ke upar (pullback)') : 'Highs aur lows mile-jule — market faisla nahi kar rahi'}.${isNum(R.lineNow) ? ` Trend line abhi ${UFMT(R.lineNow, 1)} par.` : ''}</li>
-        ${plan ? `<li>Plan: <b>${plan.side} ${UFMT(plan.entry, 1)}</b> (pullback) · SL <b>${UFMT(plan.sl, 1)}</b> (${plan.ps} pips) · TP1 <b>${UFMT(plan.t1, 1)}</b> (+${plan.p1} pips) · TP2 ${UFMT(plan.t2, 1)} (+${plan.p2} pips).</li><li>Trend tootega agar ${MCN[tf]} candle ${UFMT(plan.brk || plan.sl, 1)} ke ${plan.side === 'BUY' ? 'neeche' : 'upar'} band ho.</li>` : '<li>Saaf trend nahi — is timeframe par trend trade nahi. Levels window se range ke kinare dekhein.</li>'}</ul>
-        <div class="t mut" style="margin-top:6px">Ye chart se nikala gaya plan hai (pro traders ka tareeqa), alag se test nahi hua — Opportunity window ke tested % zyada pakke hain.</div></div>` : ''}`;
+      ${U.ta === tf ? taFull(tf) : ''}`;
   }
 
   function vPlan() {
@@ -565,31 +564,127 @@
   }
 
   function vMore() {
-    const it = [['wk', '🗞️', 'Weekend Bulletin (hafte ka khulasa)'], ['flow', '🌊', 'Order flow (bare orders)'], ['hist', '📜', 'History (saare signals)'], ['legacy:report', '📊', 'Signal report'], ['legacy:journal', '▤', 'Trade journal'], ['legacy:risk', '⛨', 'Risk calculator'], ['legacy:inbox', '🔔', 'Alerts inbox'], ['aikey', '🔑', 'AI key'], ['legacy:settings', '⚙', 'Data, PMEX aur settings'], ['legacy:overview', '🗂', 'Purana dashboard'], ['logout', '🔒', 'Logout']];
-    return `<div class="u-list">${it.map(([v, i, t]) => `<button class="u-li" data-act="${v.startsWith('legacy:') ? 'legacy' : v === 'aikey' || v === 'logout' || v === 'wk' ? v : 'go'}" data-v="${v.replace('legacy:', '')}"><span>${i}</span>${t}<em>›</em></button>`).join('')}</div>
+    const it = [['wk', '🗞️', 'Weekend Bulletin (hafte ka khulasa)'], ['flow', '🌊', 'Order flow (bare orders)'], ['hist', '📜', 'History (saare signals)'], ['scalpwin', '🟣', 'Scalp window (M1/M5/M15)'], ['chartwin', '📈', 'MT5 jaisa chart'], ['report', '📊', 'Signal report'], ['journal', '▤', 'Trade journal'], ['risk', '⛨', 'Risk calculator'], ['inbox', '🔔', 'Alerts inbox'], ['aikey', '🔑', 'AI key'], ['settings', '⚙', 'Data, PMEX aur settings'], ['logout', '🔒', 'Logout']];
+    return `<div class="u-list">${it.map(([v, i, t]) => `<button class="u-li" data-act="${['aikey', 'logout', 'wk', 'scalpwin', 'chartwin'].includes(v) ? v : 'go'}" data-v="${v}"><span>${i}</span>${t}<em>›</em></button>`).join('')}</div>
       <div class="u-card"><div class="sb s"><span>Popup alarm</span><button class="u-tg ${st.popOn ? 'on' : ''}" data-act="popon">${st.popOn ? 'ON' : 'OFF'}</button></div><div class="sb s" style="margin-top:8px"><span>Sound</span><button class="u-tg ${st.sound ? 'on' : ''}" data-act="sound">${st.sound ? 'ON' : 'OFF'}</button></div><div class="sb s" style="margin-top:8px"><span>PMEX price</span><button class="u-tg ${st.pmMode ? 'on' : ''}" data-act="pm">${st.pmMode ? 'ON' : 'OFF'}</button></div></div>
-      <div class="t mut" style="padding:4px">Metal Guardian V36 · faisla aap ka — app sirf maloomat deti hai, order nahi lagati.</div>`;
+      <div class="t mut" style="padding:4px">Metal Guardian V39 · faisla aap ka — app sirf maloomat deti hai, order nahi lagati.</div>`;
   }
+
+  /* ===================== V39: phone alerts, sleep watch, trend alarm, trend analysis, where-going, hosted pages ===================== */
+  function phoneAlert(lvl, title, body, tag, dir) { // in-app inbox + phone notification (+ sound) — once per call
+    try { inboxAdd(lvl, st.sym, title, body); } catch { }
+    if (!st.leader) return;
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, tag: tag || title, requireInteraction: lvl === 'loud', data: { level: lvl } }); } catch { }
+    try { if (st.sound && !document.hidden) tone(dir || 0, lvl === 'loud' ? 3 : 2); } catch { }
+  }
+  // the phone freezes the app in the background → keep a record of every sleep so signals found on wake-up are labelled late
+  U.beat = Date.now(); U.wakeAt = 0; U.sleeps = LS.get('sleeps', []);
+  function beat() { const now = Date.now(), gap = now - U.beat; U.beat = now;
+    if (gap > 5 * 60e3) { U.wakeAt = now; if (mktState().open) { U.sleeps.unshift({ from: now - gap, to: now }); U.sleeps = U.sleeps.slice(0, 30); LS.set('sleeps', U.sleeps); } } }
+  const justWoke = () => U.wakeAt && Date.now() - U.wakeAt < 3 * 60e3;
+  function sleepBanner() { const s = U.sleeps.find(x => Date.now() - x.to < 3 * 3600e3 && x.to - x.from > 5 * 60e3); if (!s) return '';
+    let ok = null; try { ok = window.MGAndroid && window.MGAndroid.batteryOk ? !!window.MGAndroid.batteryOk() : null; } catch { }
+    return `<div class="u-ban gd" data-act="batt"><b>⚠ App ${dur(s.to - s.from)} so gayi thi (${pkt(s.from)}–${pkt(s.to)})</b><span>Is dauran ke signal der se milte hain. ${ok === false ? 'Phone battery bachane ke liye app rok raha hai — tap karein aur "Allow" dabayein.' : 'Settings → Apps → Metal Guardian → Battery → Unrestricted rakhein.'}</span></div>`; }
+
+  function watchNew() { // scanner opportunities: phone notification + sound once per record
+    const ids = new Set(HDB.cache.map(r => r.id)); if (!U.known) { U.known = ids; return; }
+    for (const r of HDB.cache) { if (U.known.has(r.id)) continue; U.known.add(r.id); if (r.src !== 'opp' || r.flip || !oppState(r).active) continue;
+      const late = justWoke(); if (late && !r.late) { r.late = true; try { hPut(r); } catch { } }
+      const strong = r.acc && r.acc >= 0.5 && !r.weak, title = `${late ? '⏰ ' : ''}${CAT[oppCat(r)][0]} · ${r.side} Gold ${UFMT(r.entry, 1)}`;
+      const body = `${late ? '⏰ Der se mila — app so rahi thi, pehle price dekh lein.\n' : ''}${r.type} · SL ${UFMT(r.sl, 1)} · TP1 ${UFMT(r.t1, 1)} · valid ${pkt(r.validUntil)} tak\n${r.acc ? 'Test ' + fx(r.acc * 100, 0) + '%' : 'Abhi test nahi hua'}${r.weak ? ' · ⚠️ trend ke khilaf / kamzor' : ''}`;
+      phoneAlert(!st.popOn ? 'soft' : strong ? 'loud' : 'alert', title, body, 'opp-' + r.id, r.side === 'BUY' ? 1 : -1); }
+    U.known = ids; }
+
+  // trend alarm: M15 direction (structure + EMAs) confirmed on 2 reads in a row; ADX tells strength
+  function adxOf(tf) { try { const B = bars(tf); if (B.length < 60) return null; const a = window.MGE.adxArr(B, 14); return a[a.length - 1]; } catch { return null; } }
+  const adxTxt = a => !isNum(a) ? '—' : a >= 40 ? 'bohat strong' : a >= 25 ? 'strong' : a >= 20 ? 'ban raha hai' : 'dheema';
+  U.trW = LS.get('trW', { dir: 0, strong: false, t: 0 }); U.trCand = null;
+  function trendWatch() { if (!mktState().open) return; const R = trendRead('15m'); if (!R) return; const a = adxOf('15m'), strong = Math.abs(R.sc) >= 3 && isNum(a) && a >= 25, key = R.dir + ':' + strong;
+    if (U.trCand !== key) { U.trCand = key; return; } // needs two reads (30 s apart) to agree
+    const w = U.trW; if (R.dir === w.dir && strong === w.strong) return;
+    if (!w.t) { U.trW = { dir: R.dir, strong, t: Date.now() - 31 * 60e3 }; LS.set('trW', U.trW); return; } // first run: remember silently
+    const newDir = R.dir !== w.dir, h1 = trendRead('1h'), agree = h1 && h1.dir === R.dir;
+    U.trW = { dir: R.dir, strong, t: Date.now() }; LS.set('trW', U.trW); U.trT = Date.now(); U.trDir = R.dir;
+    if (!R.dir || (!newDir && !strong)) return; // only alarm on a real new trend or on weak → strong
+    const p = trendPlan(R), title = `📈 ${newDir ? 'Naya trend' : 'Trend mazboot hua'}: ${R.dir > 0 ? 'UPAR ▲' : 'NEECHE ▼'} (M15)${strong ? ' · STRONG' : ''}`;
+    const body = `Taqat (ADX) ${isNum(a) ? fx(a, 0) : '—'} — ${adxTxt(a)} · 1 ghanta ${agree ? 'saath hai ✅' : 'saath nahi ⚠️'}.\n${p ? `Pullback entry ~${UFMT(p.entry, 1)} · SL ${UFMT(p.sl, 1)} · TP1 ${UFMT(p.t1, 1)}.` : ''}\nTrend window mein poori Trend Analysis. (Maloomat — signal nahi.)`;
+    phoneAlert(st.popOn ? 'alert' : 'soft', title, body, 'trend-' + R.dir, R.dir); }
+
+  /* full trend analysis — every timeframe, strength tools, structure, S/R, plan, tested rule */
+  function taFull(tf) {
+    const I = window.MGI, R = trendRead(tf); if (!R) return '';
+    const TFS = ['5m', '15m', '1h', '4h'], rows = TFS.map(k => { const r = trendRead(k), a = adxOf(k), B = bars(k); let st2 = null; try { const s2 = I.supertrend(B.map(b => b.h), B.map(b => b.l), B.map(b => b.c), 10, 3); st2 = s2.dir[s2.dir.length - 1]; } catch { } return { k, r, a, st: st2 }; });
+    const up = rows.filter(x => x.r && x.r.dir > 0).length, dn = rows.filter(x => x.r && x.r.dir < 0).length;
+    const B = R.B, c = B.map(b => b.c), rsi = (() => { try { const x = I.rsi(c, 14); return x[x.length - 1]; } catch { return null; } })(), chop = (() => { try { const x = I.choppiness(B.map(b => b.h), B.map(b => b.l), c, 14); return x[x.length - 1]; } catch { return null; } })();
+    const a = adxOf(tf), v = MK() ? mkStrength(MK()) : null, plan = trendPlan(R), L = levelsNow(), px = R.px;
+    const lastH = R.lab.filter(x => x.t === 'H').slice(-1)[0], lastL = R.lab.filter(x => x.t === 'L').slice(-1)[0];
+    const choch = R.dir < 0 && R.lastSwH && px > R.lastSwH.p ? `⚠️ Price ne pichla swing high ${UFMT(R.lastSwH.p, 1)} toda — downtrend kamzor (CHoCH).` : R.dir > 0 && R.lastSwL && px < R.lastSwL.p ? `⚠️ Price ne pichla swing low ${UFMT(R.lastSwL.p, 1)} toda — uptrend kamzor (CHoCH).` : '';
+    const lvRow = l => `<div class="sb s u-lvr"><span>${l.p > px ? '🔴' : '🟢'} ${UFMT(l.p, 1)} <span class="mut">${esc(lvName(l))}</span></span><b class="${l.strong ? 'gd' : 'mut'}">${l.strong ? 'STRONG' : 'weak'}${l.rec ? ` · ${l.rec.held || 0}× ruki / ${l.rec.broke || 0}× tooti` : ''}</b></div>`;
+    // tested part: 🟣 scalp rule (M15 EMA pullback with 1h trend + ADX filter)
+    let sc = ''; try { const B15 = bars('15m'), cc = B15.map(b => b.c); if (B15.length > 330) { const e9 = I.ema(cc, 9), e21 = I.ema(cc, 21), e80 = I.ema(cc, 80), e320 = I.ema(cc, 320), i = cc.length - 1, trd = Math.sign(e80[i] - e320[i]), a15 = adxOf('15m'), ny = window.MGE.scNyOpen(B15[i].t), need = ny ? 25 : 30;
+      const ck = [[trd !== 0, `1h trend (EMA80/320): ${trd > 0 ? 'UPAR' : 'NEECHE'}`], [trd > 0 ? e9[i] > e21[i] : e9[i] < e21[i], 'EMA9 / EMA21 trend ki taraf'], [isNum(a15) && a15 > need, `ADX ${isNum(a15) ? fx(a15, 0) : '—'} > ${need} (${ny ? 'NY session' : 'baaqi sessions'})`], [trd > 0 ? B15[i].l <= e21[i] && cc[i] > e9[i] : B15[i].h >= e21[i] && cc[i] < e9[i], 'Pichli 15-min candle ne EMA21 chhooa aur wapas band hui (pullback)']];
+      sc = `<div class="u-card"><div class="lbl">✅ Test-shuda hissa — 🟣 Scalp rule (M15)</div>${ck.map(([ok, t]) => `<div class="s" style="margin-top:6px">${ok ? '🟢' : '⚪'} ${esc(t)}</div>`).join('')}<div class="t mut" style="margin-top:6px">Chaaron 🟢 hon to scalp signal banta hai (SL $10, TP $15). Test: 300 din, ~50% jeet, +0.16R har trade — patla faida, chhota size.</div></div>`; } } catch { }
+    return `<div class="u-card ai" style="margin-top:10px"><div class="sb"><div class="lbl">🧭 Trend Analysis · ${MCN[tf]}</div><span class="t mut">${pkt(Date.now())}</span></div>
+      <div class="xb" style="font-size:17px;margin-top:6px">${R.dir > 0 ? '▲ UPTREND' : R.dir < 0 ? '▼ DOWNTREND' : '↔ RANGE'} · ${adxTxt(a)}</div>
+      <div class="s sub">${up} timeframe upar, ${dn} neeche — ${up >= 3 ? 'zyada tar UPAR: BUY ke pullback behtar' : dn >= 3 ? 'zyada tar NEECHE: SELL ki wapsi behtar' : 'timeframes mile-jule: chhota target, ehtiyat'}.</div></div>
+      <div class="u-card"><div class="lbl">1 · Har timeframe</div>${rows.map(x => `<div class="sb s u-lvr"><span><b>${MCN[x.k]}</b> ${x.r ? (x.r.dir > 0 ? '<span class="up">▲ UP</span>' : x.r.dir < 0 ? '<span class="dn">▼ DOWN</span>' : '<span class="mut">↔ range</span>') : '—'}</span><span class="t">ADX ${isNum(x.a) ? fx(x.a, 0) : '—'} · Supertrend ${x.st > 0 ? '<span class="up">▲</span>' : x.st < 0 ? '<span class="dn">▼</span>' : '—'} · EMA20 ${x.r ? (x.r.ea > x.r.eb ? '>' : '<') : ''} EMA50</span></div>`).join('')}
+        <div class="t mut" style="margin-top:6px">ADX = trend ki taqat (20 se kam dheema, 25+ strong). Supertrend = ATR par bana trend-palat ishara.</div></div>
+      <div class="u-card"><div class="lbl">2 · Structure (${MCN[tf]})</div><ul class="k"><li>Aakhri swings: ${esc(R.lab.slice(-4).map(x => x.lab).join(' → ') || '—')} (HH/HL = upar, LH/LL = neeche).</li>
+        ${lastH ? `<li>Pichla swing high <b>${UFMT(lastH.p, 1)}</b> · swing low <b>${lastL ? UFMT(lastL.p, 1) : '—'}</b>.</li>` : ''}${isNum(R.lineNow) ? `<li>Trend line abhi <b>${UFMT(R.lineNow, 1)}</b> par — ${R.dir > 0 ? 'neeche band candle = trend tootne ka pehla ishara' : 'upar band candle = trend tootne ka pehla ishara'}.</li>` : ''}${choch ? `<li>${choch}</li>` : ''}</ul></div>
+      <div class="u-card"><div class="lbl">3 · Momentum</div><ul class="k"><li>Market ki taqat ${isNum(v) ? (v > 0 ? '+' : '') + v : '—'}/100 (speedometer).</li><li>RSI(14) ${isNum(rsi) ? fx(rsi, 0) : '—'} — ${!isNum(rsi) ? '' : rsi > 70 ? 'zyada khareeda ja chuka (overbought): naya BUY der se' : rsi < 30 ? 'zyada becha ja chuka (oversold): naya SELL der se' : 'darmiyana'}.</li><li>Choppiness ${isNum(chop) ? fx(chop, 0) : '—'} — ${!isNum(chop) ? '' : chop > 61 ? 'market ulajh rahi (range) — trend trade kamzor' : chop < 38 ? 'saaf trend chal raha' : 'beech ka haal'}.</li></ul></div>
+      <div class="u-card"><div class="lbl">4 · Support / Resistance</div>${L ? [...L.up.slice(0, 3).reverse(), ...L.dn.slice(0, 3)].map(lvRow).join('') : '<div class="t mut">Levels aa rahe hain…</div>'}</div>
+      <div class="u-card ${plan ? (plan.side === 'BUY' ? 'u-if buy' : 'u-if sell') : ''}"><div class="lbl">5 · Plan (entry / exit)</div>${plan ? `<div class="g3 u-nums box" style="margin-top:6px"><div><small>${plan.side} ENTRY</small><b>${UFMT(plan.entry, 1)}</b></div><div><small>STOP</small><b class="dn">${UFMT(plan.sl, 1)}</b><em>${plan.ps} pips</em></div><div><small>TP1 / TP2</small><b class="up">${UFMT(plan.t1, 1)}</b><em>${UFMT(plan.t2, 1)}</em></div></div>
+        <ul class="k">${Math.abs(plan.entry - px) > ((MK() && MK().ms.atr15) || 5) ? `<li>⚠️ Entry abhi ki price se $${fx(Math.abs(plan.entry - px), 1)} door hai — sirf wapsi par; abhi market price par entry na lein.</li>` : ''}<li>Entry pullback par (EMA20 / trend line) — price ke peeche na bhaagein.</li><li>TP1 +${plan.p1} pips, TP2 +${plan.p2} pips · R:R 1:${fx(Math.abs(plan.t1 - plan.entry) / plan.risk, 1)}.</li><li>TP1 par aadhi band karein aur SL entry par le aayein.</li><li>Plan khatam agar ${MCN[tf]} candle ${UFMT(plan.brk || plan.sl, 1)} ke ${plan.side === 'BUY' ? 'neeche' : 'upar'} band ho.</li></ul>` : '<div class="s" style="margin-top:6px">Is timeframe par saaf trend nahi — trend trade nahi. Range ke kinare (strong levels upar) dekhein.</div>'}</div>
+      ${sc}<div class="t mut" style="margin:4px">Sections 1–5 chart ke tools se nikle andaze hain (test nahi). Sirf 🟣 Scalp rule test-shuda hai.</div>`;
+  }
+
+  /* where is the market going — the old outlook detail, on tap of the home card */
+  function whereHTML() {
+    const an = st.an, mk = MK(), v = mk ? mkStrength(mk) : null, pj = an && an.proj, dir = direction(), lab = T => T < 60 ? T + ' min' : T / 60 + ' ghante';
+    const L = [];
+    if (pj) { for (const h of pj.horizons.filter(h => h.T !== 30)) L.push(`Agle <b>${lab(h.T)}</b>: <b>${UFMT(h.lo68, 1)}</b> se <b>${UFMT(h.hi68, 1)}</b> ke beech · upar jaane ka imkaan ${fx(h.pUp * 100, 0)}%`);
+      if (pj.race) { const u = pj.race.pUpFirst >= 0.5, z = u ? pj.race.up : pj.race.dn; L.push(`Pehle kya chhuegi: <b class="${u ? 'up' : 'dn'}">${u ? '▲ resistance' : '▼ support'} ${UFMT(u ? z.lo : z.hi, 1)}</b> (${fx((u ? pj.race.pUpFirst : 1 - pj.race.pUpFirst) * 100, 0)}%)${z.eta ? ` · andazan ${z.eta < 60 ? z.eta + ' min' : (z.eta / 60).toFixed(1) + ' ghante'} mein` : ''}`); }
+      if (pj.targetsUp[0]) L.push(`Upar ke levels: ${pj.targetsUp.slice(0, 3).map(z => `${UFMT(z.lo, 1)} <span class="mut">(${fx(z.p60 * 100, 0)}% / 1 ghanta)</span>`).join(' → ')}`);
+      if (pj.targetsDn[0]) L.push(`Neeche ke levels: ${pj.targetsDn.slice(0, 3).map(z => `${UFMT(z.hi, 1)} <span class="mut">(${fx(z.p60 * 100, 0)}% / 1 ghanta)</span>`).join(' → ')}`); }
+    const sn = (st.snaps && st.snaps[st.sym]) || [], old = sn.find(x => Date.now() - x.time >= 14 * 60e3); if (old && an) { const d = an.composite - old.composite; L.push(`Momentum (15 min): ${Math.abs(d) < 0.08 ? 'barabar' : d > 0 ? '<b class="up">upar ki taraf mazboot ho raha</b>' : '<b class="dn">neeche ki taraf mur raha</b>'} (${fx(old.composite * 100, 0)} → ${fx(an.composite * 100, 0)})`); }
+    return `<h3 class="u-h">🧭 Market kahan ja rahi hai</h3>
+      <div class="u-card u-gauge">${isNum(v) ? gaugeSVG(v) : ''}<div><div class="xb" style="font-size:18px">${isNum(v) ? (v > 0 ? '+' : '') + v : '—'} · ${mk ? esc(mk.ms.regime || '') : ''}</div><div class="t sub">15 min ${mk ? sgnUsd(mk.ms.d15, 1) : '—'} · 1 ghanta ${mk ? sgnUsd(mk.ms.d60, 1) : '—'}</div><div class="t mut">Market ki taqat: −100 = bechne wale haavi, +100 = khareedne wale (halat, signal nahi).</div></div></div>
+      ${dir ? `<div class="u-card ai"><div class="xb">${dir.dir > 0 ? '↗ UPAR' : dir.dir < 0 ? '↘ NEECHE' : '↔ RANGE'}</div><ul class="k">${dir.pts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
+      <div class="u-card"><div class="lbl">Timeframe ke hisaab se</div>${L.length ? `<ul class="k">${L.map(x => `<li>${x}</li>`).join('')}</ul>` : '<div class="t mut">Hisaab ho raha hai…</div>'}</div>
+      <div class="t mut">Ranges aur % volatility model ke andaze hain (test nahi) — trade ka faisla tested signals aur levels se karein.</div>
+      <button class="u-btn gh" style="margin-top:10px" data-act="gonow">🔍 Abhi ka poora jaiza ›</button>`;
+  }
+
+  /* the old pages (settings, report, journal, risk, inbox) live inside the new design — same controls, no old dashboard */
+  const HOSTS = { settings: '⚙ Data & settings', report: '📊 Signal report', journal: '▤ Trade journal', risk: '⛨ Risk calculator', inbox: '🔔 Alerts' };
+  U.home = {};
+  const HOST_X = { settings: ['.pmpanel'] }; // pieces of the old overview page that belong to a hosted page
+  function unhost() { const v = U.hosted; if (!v) return; const el = document.getElementById('v-' + v), h = U.home[v]; if (el && h) h.p.insertBefore(el, h.n);
+    for (const x of U.homeX || []) x.p.insertBefore(x.el, x.n); U.homeX = []; U.hosted = null; }
+  function hostNow(v) { const el = document.getElementById('v-' + v), box = $('u2host'); if (!el || !box) return; if (!U.home[v]) U.home[v] = { p: el.parentNode, n: el.nextSibling };
+    try { nav(v); } catch { } U.homeX = []; for (const q of HOST_X[v] || []) { const x = document.querySelector(q); if (x) { U.homeX.push({ el: x, p: x.parentNode, n: x.nextSibling }); box.appendChild(x); } }
+    el.classList.add('active'); box.appendChild(el); U.hosted = v; if (v === 'inbox') { try { st.inbox.forEach(x => x.read = true); LS.set('inbox', st.inbox); renderInboxBadge(); } catch { } } }
+  const hostView = v => () => `<div class="u-host" id="u2host" data-host="${v}"></div>`;
 
   /* =============================== SHELL =============================== */
   const VIEWS = { home: ['Metal Guardian', vHome, 1], opp: ['🎯 Opportunity', vOpp, 1], news: ['📰 News', vNews, 1], newsd: ['📰 News', vNewsD, 1], levels: ['🧱 Levels', vLevels, 1], trend: ['📈 Trend', vTrend, 1], plan: ['📅 Aaj ka Plan', vPlan, 1], now: ['🔍 Abhi ka jaiza', vNow, 1], flow: ['🌊 Order flow', vFlow, 1], trade: ['📌 Meri trade', vTrade, 1], ai: ['✦ Guardian AI', vAI, 0], more: ['☰ More', vMore, 0], hist: ['📜 History', vHist, 1] };
+  for (const k in HOSTS) VIEWS[k] = [HOSTS[k], hostView(k), 0];
   const NAVV = { home: 'home', opp: 'opp', hist: 'opp', trend: 'trend', ai: 'ai' };
   function shell() {
     document.body.classList.add('v2');
     const root = document.createElement('div'); root.id = 'u2';
-    root.innerHTML = `<header class="u-top"><button class="u-back" data-act="back" aria-label="Back">‹</button><div class="u-title" id="u2t"></div><div class="u-tr"><button class="u-ib" data-act="legacy" data-v="inbox" aria-label="Inbox">🔔<i id="u2bd"></i></button><button class="u-ib" data-act="go" data-v="ai" aria-label="AI">✦</button><button class="u-ib" data-act="refresh" aria-label="Refresh">⟳</button></div></header>
+    root.innerHTML = `<header class="u-top"><button class="u-back" data-act="back" aria-label="Back">‹</button><div class="u-title" id="u2t"></div><div class="u-tr"><button class="u-ib" data-act="go" data-v="inbox" aria-label="Inbox">🔔<i id="u2bd"></i></button><button class="u-ib" data-act="go" data-v="ai" aria-label="AI">✦</button><button class="u-ib" data-act="refresh" aria-label="Refresh">⟳</button></div></header>
       <main id="u2v"></main><nav class="u-nav">${[['home', 'Home'], ['opp', 'Opportunity'], ['trend', 'Trend'], ['ai', 'AI'], ['more', 'More']].map(([k, l]) => `<button data-act="nav" data-v="${k}" id="u2n-${k}"><span class="i">${ico[k]}</span>${l}<em></em></button>`).join('')}</nav>
-      <div class="u-sh" id="u2s"><div class="u-dim" data-act="close"></div><div class="u-sheet"><div class="u-grab"></div><button class="u-x" data-act="close" aria-label="Band">✕</button><div id="u2sb"></div></div></div>
-      <button class="u-legback" id="u2lb" data-act="unlegacy">‹ Wapas</button>`;
+      <div class="u-sh" id="u2s"><div class="u-dim" data-act="close"></div><div class="u-sheet"><div class="u-grab"></div><button class="u-x" data-act="close" aria-label="Band">✕</button><div id="u2sb"></div></div></div>`;
     document.body.appendChild(root);
     root.addEventListener('click', onClick); root.addEventListener('submit', e => { e.preventDefault(); const q = $('u2q'); if (q && q.value.trim()) { const t = q.value; q.value = ''; askAI(t); } });
-    window.addEventListener('popstate', () => { if (U.skipPop) { U.skipPop = false; return; } if (U.sheet) { closeSheet(true); return; } if (document.body.classList.contains('legacy')) { unLegacy(true); return; } if (U.view !== 'home') { U.view = U.stackPrev || 'home'; U.stackPrev = null; draw(true); } });
+    window.addEventListener('popstate', () => { if (U.skipPop) { U.skipPop = false; return; } if (U.sheet) { closeSheet(true); return; } if (U.overlay) { U.overlay = false; return; } if (U.view !== 'home') { U.view = U.stackPrev || 'home'; U.stackPrev = null; draw(true); } });
   }
   function go(v, arg, push = true) { if (!VIEWS[v]) v = 'home'; if (v !== U.view && push) { U.stackPrev = ['home', 'opp', 'trend', 'ai', 'more'].includes(v) ? null : U.view; history.pushState({ u2: v }, ''); } U.view = v; U.arg = arg; window.scrollTo(0, 0); draw(true); }
   function draw(force) {
-    if (document.hidden || document.body.classList.contains('legacy')) return; const V = VIEWS[U.view]; if (!V) return; if (!force && !V[2]) { if (U.sheet) drawSheet(); return; }
+    if (document.hidden) return; const V = VIEWS[U.view]; if (!V) return; if (!force && !V[2]) { if (U.sheet) drawSheet(); return; }
     const el = $('u2v'); if (!el) return; el.className = ['home', 'news', 'opp', 'plan', 'now', 'levels', 'flow', 'hist', 'more'].includes(U.view) ? 'cols' : ''; let html; try { html = V[1](U.arg); } catch (e) { console.warn('ui2', U.view, e); html = `<div class="u-card"><div class="s mut">Ye hissa abhi ban raha hai (${esc(e.message)}).</div></div>`; }
-    if (U.view !== 'ai' || force) el.innerHTML = `<div class="u-pg">${html}</div>`;
+    if (U.view !== 'ai' || force) { unhost(); el.innerHTML = `<div class="u-pg">${html}</div>`; if (HOSTS[U.view]) hostNow(U.view); }
     $('u2t').innerHTML = U.view === 'home' ? 'Metal <b>Guardian</b>' : V[0]; document.querySelector('.u-back').style.visibility = U.view === 'home' ? 'hidden' : 'visible';
     for (const k of ['home', 'opp', 'trend', 'ai', 'more']) { const b = $('u2n-' + k); if (b) b.classList.toggle('on', (NAVV[U.view] || (['news', 'newsd', 'levels', 'plan', 'now', 'flow', 'trade'].includes(U.view) ? 'home' : U.view)) === k); }
     const nn = oppList('today').filter(r => oppState(r).active && !U.seen.has(r.id)).length, be = document.querySelector('#u2n-opp em'); if (be) { be.textContent = nn || ''; be.classList.toggle('on', !!nn); }
@@ -599,15 +694,14 @@
   }
   function openSheet(kind, arg) { U.sheet = { kind, arg }; history.pushState({ u2s: 1 }, ''); $('u2s').classList.add('show'); drawSheet(); $('u2sb').parentElement.scrollTop = 0; }
   function closeSheet(fromPop) { if (!U.sheet) return; U.sheet = null; $('u2s').classList.remove('show'); if (!fromPop) { U.skipPop = true; history.back(); } draw(true); }
-  function drawSheet() { const s = U.sheet; if (!s) return; let h = ''; try { h = s.kind === 'opp' ? oppSheet(s.arg) : s.kind === 'lv' ? lvSheet(s.arg) : s.kind === 'cand' ? candleSheet(s.arg) : s.kind === 'if' ? ifSheet(s.arg) : s.kind === 'wk' ? wkBulletin() : s.kind === 'wh' ? whSheet() : ''; } catch (e) { h = `<p class="mut">${esc(e.message)}</p>`; } $('u2sb').innerHTML = h; }
+  function drawSheet() { const s = U.sheet; if (!s) return; let h = ''; try { h = s.kind === 'opp' ? oppSheet(s.arg) : s.kind === 'lv' ? lvSheet(s.arg) : s.kind === 'cand' ? candleSheet(s.arg) : s.kind === 'if' ? ifSheet(s.arg) : s.kind === 'wk' ? wkBulletin() : s.kind === 'wh' ? whSheet() : s.kind === 'where' ? whereHTML() : ''; } catch (e) { h = `<p class="mut">${esc(e.message)}</p>`; } $('u2sb').innerHTML = h; }
   function ifSheet(side) { const x = ifNow(side); if (!x) return ''; const dir = direction();
     return `<h3 class="u-h">Abhi ${side} karein to</h3><div class="g3 u-nums box"><div><small>ENTRY</small><b>${UFMT(x.px, 1)}</b></div><div><small>STOP</small><b class="dn">${UFMT(x.sl, 1)}</b><em>${usdF(-x.risk)}</em></div><div><small>TARGET</small><b class="up">${UFMT(x.tp, 1)}</b><em>+$${fx(x.rew, 1)}</em></div></div>
       <div class="u-card"><div class="sb s"><span>Risk : Reward</span><b>1 : ${fx(x.rr, 1)}</b></div><div class="sb s"><span>1 oz risk</span><b>PKR ${x.pkr.toLocaleString()}</b></div><div class="sb s"><span>Trend</span><b class="${x.withTrend ? 'up' : 'yl'}">${x.withTrend ? 'saath ✅' : 'khilaf ⚠️'}</b></div></div>
       <div class="u-card ai"><div class="lbl">Matlab</div><div class="s" style="margin-top:6px;line-height:1.6">Agar aap abhi market price par ${side} karein to SL qareebi ${side === 'BUY' ? 'support ke neeche' : 'resistance ke upar'} aur target agle ${side === 'BUY' ? 'resistance' : 'support'} se thora pehle. ${x.rr < 1 ? '⚠️ Reward risk se kam hai — abhi entry ka waqt acha nahi, pullback ka intezar karein.' : x.withTrend ? 'Trend ke saath hai — behtar hai ke thore pullback par lein.' : 'Trend ke khilaf hai — test mein aisi trades aksar ghaate mein rahin. Sirf chhota size.'}${dir && dir.dir === 0 ? ' Market range mein hai — kinare se door entry kamzor hoti hai.' : ''}</div></div>
       <div class="t mut">Ye seedha hisaab hai (levels + ATR), test-shuda signal nahi. Test-shuda setups Opportunity window mein hain.</div><button class="u-btn" style="margin-top:10px" data-act="newtr" data-v="${side}">${side} li — monitor karein</button>`; }
 
-  function legacy(v) { document.body.classList.add('legacy'); history.pushState({ u2l: 1 }, ''); try { nav(v); } catch { } window.scrollTo(0, 0); }
-  function unLegacy(fromPop) { document.body.classList.remove('legacy'); if (!fromPop) { U.skipPop = true; history.back(); } draw(true); }
+  function legacy(v) { if (HOSTS[v]) go(v); }
   async function askAI(t) { if (!t || ai.busy) return; if (U.view !== 'ai') go('ai'); const p = aiSend(t); draw(true); try { await p; } catch { } draw(true); }
 
   function onClick(e) {
@@ -627,7 +721,7 @@
     else if (act === 'ifnow') openSheet('if', v);
     else if (act === 'mctf') { U.mcTf = v; LS.set('u_mcTf', v); draw(true); }
     else if (act === 'tf') { U.tf = v; LS.set('u_tf', v); draw(true); }
-    else if (act === 'ta') { U.ta = U.ta === U.tf ? null : U.tf; draw(true); }
+    else if (act === 'ta') { if (a.classList.contains('u-card')) { U.tf = '15m'; U.ta = '15m'; } else U.ta = U.ta === U.tf ? null : U.tf; draw(true); }
     else if (act === 'q') askAI(v);
     else if (act === 'mic') { try { if (window.MGAndroid && window.MGAndroid.voice) window.MGAndroid.voice(); else { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return toast('Is browser mein awaaz nahi'); const r = new SR(); r.lang = 'ur-PK'; r.onresult = ev => window.__mgVoiceResult(ev.results[0][0].transcript); r.start(); } } catch { } }
     else if (act === 'aiclear') { ai.hist = []; LS.set('aiHist', []); draw(true); }
@@ -640,8 +734,11 @@
     else if (act === 'fs' || act === 'fn') { const k = 'u_' + act, x = Math.max(0.85, Math.min(1.8, +LS.get(k, 1) + 0.15 * +v)); LS.set(k, x); drawSheet(); }
     else if (act === 'wk') { if (U.sheet) { U.sheet = { kind: 'wk' }; drawSheet(); } else openSheet('wk'); }
     else if (act === 'legacy') legacy(v);
-    else if (act === 'unlegacy') unLegacy();
     else if (act === 'refresh') { try { load(); pollSpot(); refreshNews(); } catch { } toast('⟳ Data dobara load ho raha hai'); }
+    else if (act === 'where') openSheet('where');
+    else if (act === 'gonow') { closeSheet(); setTimeout(() => go('now'), 30); }
+    else if (act === 'scalpwin') { U.overlay = true; openScalpWin(); }
+    else if (act === 'chartwin') { U.overlay = true; openChartWin(); }
     else if (act === 'batt') { try { window.MGAndroid.askBattery(); } catch { } }
     else if (act === 'popon') { st.popOn = !st.popOn; LS.set('popOn3', st.popOn); draw(true); }
     else if (act === 'sound') { st.sound = !st.sound; LS.set('sound', st.sound); draw(true); }
@@ -652,18 +749,14 @@
   const _showOpp = showOpp;
   showOpp = function (an, sym, isTest, kind) { _showOpp(an, sym, isTest, kind); try { $('opp').classList.remove('show'); } catch { }
     const key = an && an.plan && an.plan.sigKey, r = (key && HDB.cache.find(x => x.id === 'S:' + key)) || HDB.cache.filter(x => x.src === 'signal').sort((a, b) => b.t - a.t)[0];
-    if (r && !document.body.classList.contains('legacy')) { if (isTest) U.seen.delete(r.id); openSheet('opp', r.id); } };
-  function watchNew() { // scanner opportunities: notify once per record (signals come through showOpp)
-    const ids = new Set(HDB.cache.map(r => r.id)); if (!U.known) { U.known = ids; return; }
-    for (const r of HDB.cache) { if (U.known.has(r.id)) continue; U.known.add(r.id); if (r.src !== 'opp' || !st.leader || r.flip || !oppState(r).active) continue;
-      const strong = r.acc && r.acc >= 0.5 && !r.weak, title = `${CAT[oppCat(r)][0]} · ${r.side} Gold ${UFMT(r.entry, 1)}`, body = `${r.type} · SL ${UFMT(r.sl, 1)} · TP1 ${UFMT(r.t1, 1)} · valid ${pkt(r.validUntil)} tak\n${r.acc ? 'Test ' + fx(r.acc * 100, 0) + '%' : 'UNTESTED (record ban raha)'}`;
-      try { inboxAdd(strong ? 'loud' : r.weak ? 'soft' : 'alert', st.sym, title, body); } catch { } }
-    U.known = ids; }
-
+    if (r && !isTest && justWoke() && !r.late) { r.late = true; try { hPut(r); } catch { } }
+    if (r) { if (isTest) U.seen.delete(r.id); openSheet('opp', r.id); } };
   /* ---------- news reaction stats (robot file) ---------- */
   async function loadNewsStats() { loadNewsWeek(); try { const r = await fetch('data/news_stats.json?ts=' + Math.floor(Date.now() / 3600e3), { cache: 'no-store' }); if (r.ok) st.newsStats = await r.json(); } catch { } }
 
   window.__u2dbg = () => { const mk = MK(), px = PX(); return { px, h24: h24(), mk: !!mk, map: !!(mk && mk.map), nlv: mk && mk.map ? mk.map.levels.length : 0, kl: mk && isNum(px) ? keyLevels(mk, px).map(l => l.k + ':' + Math.round(l.p)) : null, L: (() => { const L = levelsNow(); return L ? { up: L.up.map(l => l.k), dn: L.dn.map(l => l.k) } : null; })(), b1h: bars('1h').length, last1h: (bars('1h').slice(-1)[0] || {}).t, now: Date.now() }; };
+  window.__u2go = (v, a) => { go(v, a); return document.querySelector('#u2v').innerText.length; };
+  window.__u2put = r => { hPut(r); return HDB.cache.length; };
   window.__u2seed = xs => { for (const r of xs) hPut(r); U.known = null; draw(true); return HDB.cache.length; };
 
   /* ---------- login gate (same Firebase account as Phoenix) ---------- */
@@ -690,7 +783,8 @@
   function startUI() {
     shell(); document.body.classList.add('gatewait'); const runGate = () => { document.body.classList.remove('gatewait'); try { gate(); } catch (e) { console.warn('gate', e); } }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runGate); else setTimeout(runGate, 0); history.replaceState({ u2: 'home' }, ''); draw(true); loadNewsStats(); setInterval(loadNewsStats, 3 * 3600e3); setInterval(loadNewsWeek, 30 * 60e3);
     setInterval(() => { try { const m = mktState(); if (!m.open && m.reopen - Date.now() > 3 * 3600e3 && !document.body.classList.contains('locked') && !U.sheet && LS.get('wkSeen', 0) !== m.reopen && bars('1h').length > 60) { LS.set('wkSeen', m.reopen); openSheet('wk'); } } catch { }
-      try { watchNew(); } catch (e) { console.warn('watchNew', e); } const now = Date.now(); if (now - U.lastDraw >= 2000) { U.lastDraw = now; draw(false); } }, 1000);
+      try { beat(); watchNew(); } catch (e) { console.warn('watchNew', e); } const now = Date.now(); if (now - U.lastDraw >= 2000) { U.lastDraw = now; draw(false); } }, 1000);
+    setInterval(() => { try { trendWatch(); } catch (e) { console.warn('trendWatch', e); } }, 30e3);
     window.__mgVoiceResult = t => { t = String(t || '').trim(); if (t) askAI(t); }; window.__mgVoiceErr = m => toast('🎤 ' + esc(m || 'Voice band ho gayi'));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(true); });
   }

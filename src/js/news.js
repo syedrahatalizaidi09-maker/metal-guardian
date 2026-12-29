@@ -42,7 +42,10 @@
   const RELEVANT = /gold|silver|bullion|precious metal|xau|xag|federal reserve|\bfed\b|fomc|powell|inflation|cpi|pce|payroll|nfp|treasur|yield|dollar|dxy|interest rate|central bank|geopolit|\bwars?\b|missile|ceasefire|safe[- ]haven|sanction|tariff|recession|ecb|boj|pboc/i;
   const BREAKING = /\bfed\b|fomc|powell|cpi|payroll|nfp|pce|rate (cut|hike)|emergency|\bwars?\b|invasion|missile|nuclear|attack|sanction|tariff|default|bank (failure|collapse)/i;
 
+  // V39: entertainment / local retail-price noise that matched 'war', 'attack' etc. ("Avengers: Secret Wars", "Gold rate today in <city>")
+  const NOISE = /box office|movie|film|avengers|marvel|star wars|secret wars|netflix|season \d|episode|trailer|video ?game|gaming|cricket|football|\bnba\b|\bnfl\b|celebrity|recipe|gold rate today|gold price today in|24k|22k|jewell?ery (sale|design)|horoscope|lottery/i;
   function scoreHeadline(title) {
+    if (NOISE.test(title || '')) return { s: 0, hits: [], relevant: false, breaking: false, noise: true };
     let s = 0, hits = []; for (const [re, w] of LEX) if (re.test(title)) { s += w; hits.push(re.source.split('|')[0].replace(/[\\()?^$]/g, '').slice(0, 22)); }
     if (/\b(not|no|denies|unlikely|rules out)\b/i.test(title) && Math.abs(s) > 0) s *= -0.5; // crude negation
     return { s: Math.max(-1, Math.min(1, s)), hits, relevant: RELEVANT.test(title), breaking: BREAKING.test(title) };
