@@ -201,3 +201,4 @@ Icon header (📋 summary, 🤖 AI, 🔔 inbox, ☀ screen-on, 🔊, 📳, ⟳) 
 - Web: red "⛔ Data ruka" strip when the live price is > 20 s old (market open); still stale after 60 s while visible → `location.reload()` (max once per 5 min, sessionStorage `mgStaleRl`). More → 🩺 App ki sehat (`vHealth`): price, engine, battery, merged log (native + JS sleeps). Export 41.0.
 - Note: `sw.js` has been an empty file since V26 (no cache-name to bump; empty service worker = no offline cache, pages always fresh).
 - V41b: engine every 20 s, takes over after 45 s of page silence; Health logs any app freeze > 30 s. KeepAlive alarm is silent (system timer, no sound).
+- V41c: MainActivity asks for battery Unrestricted on every open (max once per 20 min) until allowed; if background-restricted → opens app details page.
