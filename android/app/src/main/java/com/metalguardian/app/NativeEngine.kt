@@ -17,7 +17,7 @@ import kotlin.math.sign
 /**
  * V41 native engine — runs in the app process (foreground service + wake lock), independent of the WebView.
  * Every minute: Binance price + 5m candles; once per closed 15m candle: 🟣 scalp rule (same as E.scalp15) and M15 trend;
- * every 15 min: USD news calendar. Alerts go out ONLY when the web app has been silent > 90 s (asleep / frozen),
+ * every 15 min: USD news calendar. Alerts go out ONLY when the web app has been silent > 45 s (asleep / frozen),
  * so there are no double alerts while the web app is running.
  */
 object NativeEngine {
@@ -59,16 +59,16 @@ object NativeEngine {
         if (!lastPrice.isNaN() && System.currentTimeMillis() - lastPriceAt < 120_000) { off = px - lastPrice; offAt = System.currentTimeMillis() } }
     private fun offNow() = if (!off.isNaN() && System.currentTimeMillis() - offAt < 12 * 3600_000L && abs(off) < 60) off else 0.0
 
-    /** called from the service pulse (every 5 s); runs at most once a minute on a background thread */
+    /** called from the service pulse (every 5 s); runs every 20 s on a background thread */
     fun tick(ctx: Context) {
-        val now = System.currentTimeMillis(); if (busy || now - lastRun < 60_000) return
+        val now = System.currentTimeMillis(); if (busy || now - lastRun < 20_000) return
         lastRun = now; busy = true
         ex.execute { try { run(ctx.applicationContext) } catch (e: Throwable) { Health.log(ctx, "native", "Engine error: ${e.javaClass.simpleName}") } finally { busy = false } }
     }
 
     private fun run(ctx: Context) {
         val now = System.currentTimeMillis(); if (!goldOpen(now)) return
-        val webAsleep = now - MonitorService.lastBeat > 90_000
+        val webAsleep = now - MonitorService.lastBeat > 45_000
         // price + 5m candles
         val c5 = try { klines("5m", 30) } catch (_: Exception) { emptyList() }
         if (c5.isNotEmpty()) { lastPrice = c5.last().c; lastPriceAt = now }

@@ -50,7 +50,7 @@ class MonitorService : Service() {
         override fun run() {
             try {
                 val t0 = System.currentTimeMillis()
-                if (lastPulse > 0 && t0 - lastPulse > 60_000) Health.log(this@MonitorService, "app", "Poori app ${(t0 - lastPulse) / 60_000} min ruki thi (phone ne roka)")
+                if (lastPulse > 0 && t0 - lastPulse > 30_000) Health.log(this@MonitorService, "app", "Poori app ${(t0 - lastPulse) / 1000} sec ruki thi (phone ne roka)")
                 lastPulse = t0
                 NativeEngine.tick(this@MonitorService)
                 WebHolder.get(this@MonitorService); WebHolder.pulse()
