@@ -405,8 +405,8 @@
     NORMAL: ['🙂', 'NORMAL', 'mut', 'Aam din. Sirf tested signals lein, chhota size.'],
     QUIET: ['😴', 'QUIET — market so rahi hai', 'up', 'Choti range. Bare TP na rakhein; breakout aksar nakli (dabi market se 72% wapas). Is waqt trade na karna bhi theek faisla hai.'] };
   function modeNow() { try { return window.MGE.volMode(bars('15m'), Date.now()); } catch { return null; } }
-  function modeCard(full) { const v = modeNow(); if (!v) return ''; const M = MODE[v.mode], px = PX();
-    return `<div class="u-card" data-act="go" data-v="now"><div class="sb"><div class="lbl">🧭 Market Mode (agle 2 ghante)</div><span class="pill ${v.mode === 'VOLATILE' ? 'p-dn' : v.mode === 'QUIET' ? 'p-up' : 'p-gd'}">${M[0]} ${v.mode}</span></div>
+  function modeCard(full, big) { const v = modeNow(); if (!v) return ''; const M = MODE[v.mode], px = PX(), bc = v.mode === 'VOLATILE' ? 'var(--dn,#F0484E)' : v.mode === 'QUIET' ? 'var(--up,#22C08A)' : 'var(--gold,#E8B04B)';
+    return `<div class="u-card${big ? ' u-big' : ''}" data-act="go" data-v="sci" style="border:2px solid ${bc}"><div class="sb"><div class="lbl">🧭 Market Mode (agle 2 ghante) · <span class="mut">tap = science</span></div><span class="pill ${v.mode === 'VOLATILE' ? 'p-dn' : v.mode === 'QUIET' ? 'p-up' : 'p-gd'}">${M[0]} ${v.mode}</span></div>
       <div class="s" style="margin-top:6px;line-height:1.6">Andaza: agle 2 ghante ki range <b>~$${fx(v.pred, 0)}</b>${isNum(px) ? ` (≈ ${UFMT(px - v.pred / 2, 0)} – ${UFMT(px + v.pred / 2, 0)})` : ''} · bara move ($33+) ka chance <b>${fx(v.pBig * 100, 0)}%</b>${v.squeeze ? ' · ⏳ market dabi hui (4h range tang)' : ''}</div>
       <div class="t" style="margin-top:6px">👉 ${esc(M[3])}</div>${full ? `<div class="t mut" style="margin-top:6px">🔬 Test (10 mahine): chaal ka size waqt (NY 8–10 baje sab se tez) aur pichli chaal se andaza hota hai — andaza vs asal ka farq ~$8. Taraf (upar/neeche) ye nahi batata. Dabi market ke baad bara move ka chance kam (0–8%), tez market ke baad zyada (40%).</div>` : ''}</div>`; }
   U.bo = LS.get('boSeen', ''); U.modeLast = LS.get('modeLast', '');
@@ -418,6 +418,35 @@
       const why = b.kind === 'novol' ? 'bina volume ke' : b.kind === 'vol' ? `tez volume (${fx(b.vr, 1)}× normal) ke saath` : b.kind === 'squeeze' ? 'dabi hui market se' : `volume ${isNum(b.vr) ? fx(b.vr, 1) + '×' : '—'}`;
       phoneAlert(b.kind === 'vol' ? 'alert' : 'soft', `📣 Breakout ${b.dir > 0 ? 'UPAR ▲' : 'NEECHE ▼'} — 4 ghante ki range ${b.dir > 0 ? 'ki chhat' : 'ka farsh'} ${UFMT(b.level, 1)} toota`,
         `${why} · Test (${b.n} breakouts): ${fx(b.run * 100, 0)}% ne +$10 aur chala, ${fx(b.fail * 100, 0)}% wapas range mein aaye.\n👉 ${b.fail >= 0.6 ? 'Peeche mat bhaagein — nakli breakout ka imkaan zyada.' : 'Asli aur nakli barabar — sirf tested signal ka intezar karein.'} (Maloomat, signal nahi.)`, 'bo-' + b.t, b.dir); } }
+  /* V45: new features as big Home boxes so nothing stays hidden; 🔬 Science page explains every change + action */
+  function boxRadar() { let b = null; try { b = window.MGE.breakoutRead(bars('15m'), Date.now()); } catch { }
+    const B = bars('15m').filter(x => x.t + 900e3 <= Date.now()).slice(-16), hi = B.length ? Math.max(...B.map(x => x.h)) : null, lo = B.length ? Math.min(...B.map(x => x.l)) : null, last = LS.get('boLast', null);
+    if (b && (!last || last.key !== b.key)) LS.set('boLast', { key: b.key, t: b.t, dir: b.dir, level: b.level, kind: b.kind, run: b.run, fail: b.fail, vr: b.vr });
+    const L = LS.get('boLast', null), fresh = L && Date.now() - L.t < 2 * 3600e3;
+    return `<div class="u-card u-big2" data-act="go" data-v="sci" style="border:2px solid ${fresh ? (L.dir > 0 ? 'var(--up,#22C08A)' : 'var(--dn,#F0484E)') : 'var(--u-line)'}"><div class="lbl">📣 Breakout Radar</div>
+      ${fresh ? `<div class="s b" style="margin-top:6px">${L.dir > 0 ? '▲ UPAR' : '▼ NEECHE'} toota ${UFMT(L.level, 0)} · ${dur(Date.now() - L.t)} pehle</div><div class="t" style="margin-top:4px">${L.kind === 'novol' ? 'Bina volume' : L.kind === 'vol' ? 'Tez volume' : L.kind === 'squeeze' ? 'Dabi market se' : 'Aam volume'} → test: <b>${fx(L.fail * 100, 0)}% wapas</b>, ${fx(L.run * 100, 0)}% aage</div><div class="t mut" style="margin-top:4px">👉 ${L.fail >= 0.6 ? 'Peeche mat bhaagein' : 'Sirf tested signal lein'}</div>`
+        : `<div class="t" style="margin-top:6px">Abhi koi breakout nahi.</div>${isNum(hi) ? `<div class="t mut" style="margin-top:4px">4h range: <b>${UFMT(lo, 0)} – ${UFMT(hi, 0)}</b> ($${fx(hi - lo, 0)}). Is ke bahar 15-min close = breakout alert.</div>` : ''}`}</div>`; }
+  function boxCrowd() { const P = st.pos, ok = P && Date.now() - P.t < 20 * 60e3;
+    if (!ok) return `<div class="u-card u-big2" data-act="go" data-v="sci"><div class="lbl">👥 Bheed (positioning)</div><div class="t mut" style="margin-top:6px">Binance data load ho raha hai…</div></div>`;
+    const dv = P.dv, side = dv > 1 ? 'BUY' : dv < -1 ? 'SELL' : null;
+    return `<div class="u-card u-big2" data-act="go" data-v="sci" style="border:2px solid ${side === 'BUY' ? 'var(--up,#22C08A)' : side === 'SELL' ? 'var(--dn,#F0484E)' : 'var(--u-line)'}"><div class="lbl">👥 Bheed vs bare traders</div>
+      <div class="t" style="margin-top:6px">Aam bheed <b>${fx(P.crowdLong * 100, 0)}%</b> long · bare traders <b>${fx(P.topLong * 100, 0)}%</b> long</div>
+      <div class="s b" style="margin-top:4px">${side ? `🏅 ${side} scalp ko A+ banata` : 'Abhi koi taraf saaf nahi'}</div><div class="t mut" style="margin-top:4px">farq ${dv >= 0 ? '+' : ''}${fx(dv, 1)}σ · sirf Binance</div></div>`; }
+  const NEWV = 'v45'; function newsBox() { if (LS.get('newSeen', '') === NEWV) return '';
+    return `<div class="u-card u-big" style="border:2px solid var(--gold,#E8B04B)"><div class="sb"><div class="lbl">🆕 Naya kya hai (aaj ke updates)</div><button class="u-link" data-act="newok">Samajh gaya ✕</button></div>
+      <ul class="k" style="margin-top:6px"><li>🧭 Market Mode — agle 2 ghante kitni chaal (tested)</li><li>📣 Breakout Radar — breakout asli ya nakli ka test %</li><li>👥 Bheed — 🏅 A+ scalp (58% test)</li><li>🎯 Har signal par chance % aur "kyun"</li><li>🔕 Ek move = ek alert, kamzor signal khamosh</li></ul>
+      <button class="u-btn" data-act="go" data-v="sci" style="margin-top:8px">🔬 Poori science aur actions dekhein</button></div>`; }
+  function vSci() { const v = modeNow(), S = window.MGE && window.MGE.SC_STATS;
+    const sec = (t, why, act) => `<div class="u-card"><div class="lbl">${t}</div><div class="t" style="margin-top:6px;line-height:1.6"><b>🔬 Science:</b> ${why}</div><div class="t" style="margin-top:6px;line-height:1.6"><b>👉 Aap kya karein:</b> ${act}</div></div>`;
+    return `<div class="u-card ai"><div class="t">Har cheez 11 mahine ke Binance 1-minute data par test hui (22 Feb – 28 Dec 2026, $0.60 kharcha shamil, pehle 6 mahine par banaya, aakhri 5 par check). Jo pass nahi hua wo sirf "maloomat" hai.</div></div>
+    ${modeCard(true, true)}
+    ${sec('🧭 Market Mode', 'Gold ki chaal ka size do cheezon se andaza hota hai: pichle 4 ghante kitni tez thi, aur NY ka waqt (subah 8–10 = sab se tez, 75% dafa bara move). Andaza vs asal farq ~$8. "Dabi market ke baad bara breakout" gold mein ghalat nikla — tang range ke baad bara move sirf 0–8%. Taraf (upar/neeche) ye NAHI batata.', 'VOLATILE 🔥: trend ke saath, SL bara, ulti entry na lein. ACTIVE ⚡: 🟣 scalp ka behtareen waqt. QUIET 😴: chhote TP ya trade na karein.')}
+    ${sec('📣 Breakout Radar', '1,215 breakouts (15-min close 4h range ke bahar): sirf 36% ne +$10 aur diya, 58% wapas range mein. Bina volume 71% wapas, dabi market se 72% wapas, tez volume (2×) 46/49 — sikka uchalna. Breakout ke peeche bhaagna aur ulta lena dono test mein ghaate mein.', 'Breakout alert par foran entry NA lein. Bina volume / dabi market wala breakout = aksar dhoka. Sirf tested signal (🟣/🏅) ka intezar.')}
+    ${sec('👥 Bheed vs bare traders (positioning)', 'Binance par aam accounts aur bare traders ka long/short % har 5 min. Jab bheed ulti taraf ho aur bare traders hamari taraf (farq > 1σ), 🟣 scalp: 69 trades 58% (+0.37R); warna ~46% (barabar). Akela signal ke tor par ye ghaate mein tha — sirf filter.', '🏅 A+ SCALP par alarm bajega — yahi sab se mazboot signal hai (hafte mein 1–2). Bina A+ wala "HALKA" — chhota size ya sirf dekhein.')}
+    ${sec('🟣 Scalp (15-min)', `Trend (1h) ke saath pullback EMA21 tak, ADX > 25 (NY) / 30, aur trend line ka jhukao trade ki taraf. ${S ? `${S.n} trades ${fx(S.win * 100, 0)}% (+${fx(S.avgR, 2)}R).` : ''} SL $10, TP $15, aam tor par ~40 min.`, 'Entry candle band hone ke 5 min andar aur $2 se zyada door na ho. SL zaroor. TP1 par band ya aadha band + SL entry par.')}
+    ${sec('🎯 Chance % aur "kyun"', 'Har popup ki pehli line: TP1 chance (test), qisam (SCALP/LONG/INTRADAY) aur kitni der. Untested scanner signal par aap ke phone ka live record.', 'Jis signal par % kam ho (≤ 50%) use maloomat samjhein, trade nahi.')}
+    ${sec('🔕 Ek move = ek alert', 'Ek hi SELL move par pehle 4–5 popup aate the. Ab usi taraf 60–90 min mein dusra alert sirf inbox mein. Kamzor / trend ke khilaf scanner signal khamosh (test: trend ke khilaf Range 8 mein se 7 SL).', 'Ek alert = ek faisla. Inbox mein "Update" sirf maloomat.')}
+    ${sec('📱 Background (screen band)', 'Service har 5 sec page ko jagati hai; page ruk jaye to Android ka apna engine 🟣/bara move/news check karta hai. Battery Unrestricted zaroori.', 'More → 🩺 App ki sehat mein dekhein app kab ruki.')}`; }
   function vHome() {
     const px = PX(), d = h24(), ch = d && isNum(px) ? px - d.o : null, pct = ch !== null ? ch / d.o * 100 : null, sn = sessNow(), nb = nextBig(), dir = direction(), b = ifNow('BUY'), s = ifNow('SELL');
     const live = st.data && Date.now() - (st.data.priceTime || 0) < 60e3, opps = oppList('today').filter(r => oppState(r).active), nNew = opps.filter(r => !U.seen.has(r.id)).length, tr = st.myTrade;
@@ -428,8 +457,8 @@
       <div style="text-align:right">${isNum(pct) ? `<span class="pill ${ch >= 0 ? 'p-up' : 'p-dn'}">${ch >= 0 ? '▲' : '▼'} ${fx(pct, 2)}% · ${sgnUsd(ch)}</span>` : ''}<div class="t mut" style="margin-top:6px">${d ? `24h H ${UFMT(d.h, 1)} · L ${UFMT(d.l, 1)}` : ''}</div></div></div>
       <div class="u-row" style="margin-top:8px">${sn ? `<span class="pill">${sn.live ? esc(sn.name) + ' ⏱ ' + dur(sn.left) + ' baqi' : esc(sn.name) + ' ' + dur(sn.left) + ' mein'}</span>` : ''}${nb ? `<span class="pill p-gd" data-act="go" data-v="news">📰 ${esc(nb.title.slice(0, 22))} · ${nb.t > Date.now() ? dur(nb.t - Date.now()) : 'LIVE'}</span>` : ''}</div>
       ${miniC()}</div>
+    ${newsBox()}${modeCard(false, true)}<div class="g2">${boxRadar()}${boxCrowd()}</div>
     ${(() => { const TS = tileStates(); return `<div class="g4 u-tiles">${[['plan', '📅', 'Aaj ka Plan'], ['opp', '🎯', 'Opportunity'], ['news', '📰', 'News'], ['levels', '🧱', 'Levels'], ['trend', '📈', 'Trend'], ['now', '🔍', 'Abhi ka jaiza'], ['wk', '🗞️', 'Bulletin'], ['trade', '📌', 'Meri trade']].map(([v, i, t]) => { const x = v === 'wk' ? { cls: '', lab: mktState().open ? 'Hafte ka khulasa' : 'Parhein ›' } : TS[v]; return `<button class="u-tile ${x ? x.cls : ''}" data-act="${v === 'wk' ? 'wk' : 'go'}" data-v="${v}"><span class="ic">${i}</span>${t}${x ? `<em>${x.lab}</em>` : ''}</button>`; }).join('')}</div>`; })()}
-    ${modeCard(false)}
     ${opps.slice(0, 2).map(oppCard).join('')}
     ${tr ? `<div class="u-card" data-act="go" data-v="trade" style="border-color:var(--gold)">${tradeMini(tr)}</div>` : ''}
     ${dir ? `<div class="u-card ai" data-act="where"><div class="sb"><div class="lbl">🧭 Market kahan ja rahi hai</div><span class="t mut">${pkt(Date.now())} · detail ›</span></div>
@@ -591,7 +620,7 @@
   }
 
   function vMore() {
-    const it = [['wk', '🗞️', 'Weekend Bulletin (hafte ka khulasa)'], ['flow', '🌊', 'Order flow (bare orders)'], ['hist', '📜', 'History (saare signals)'], ['scalpwin', '🟣', 'Scalp window (M1/M5/M15)'], ['chartwin', '📈', 'MT5 jaisa chart'], ['report', '📊', 'Signal report'], ['journal', '▤', 'Trade journal'], ['risk', '⛨', 'Risk calculator'], ['inbox', '🔔', 'Alerts inbox'], ['aikey', '🔑', 'AI key'], ['health', '🩺', 'App ki sehat (background)'], ['settings', '⚙', 'Data, PMEX aur settings'], ['logout', '🔒', 'Logout']];
+    const it = [['wk', '🗞️', 'Weekend Bulletin (hafte ka khulasa)'], ['flow', '🌊', 'Order flow (bare orders)'], ['hist', '📜', 'History (saare signals)'], ['scalpwin', '🟣', 'Scalp window (M1/M5/M15)'], ['chartwin', '📈', 'MT5 jaisa chart'], ['report', '📊', 'Signal report'], ['journal', '▤', 'Trade journal'], ['risk', '⛨', 'Risk calculator'], ['inbox', '🔔', 'Alerts inbox'], ['aikey', '🔑', 'AI key'], ['sci', '🔬', 'Science & Actions (har feature kyun)'], ['health', '🩺', 'App ki sehat (background)'], ['settings', '⚙', 'Data, PMEX aur settings'], ['logout', '🔒', 'Logout']];
     return `<div class="u-list">${it.map(([v, i, t]) => `<button class="u-li" data-act="${['aikey', 'logout', 'wk', 'scalpwin', 'chartwin'].includes(v) ? v : 'go'}" data-v="${v}"><span>${i}</span>${t}<em>›</em></button>`).join('')}</div>
       <div class="u-card"><div class="sb s"><span>Popup alarm</span><button class="u-tg ${st.popOn ? 'on' : ''}" data-act="popon">${st.popOn ? 'ON' : 'OFF'}</button></div><div class="sb s" style="margin-top:8px"><span>Sound</span><button class="u-tg ${st.sound ? 'on' : ''}" data-act="sound">${st.sound ? 'ON' : 'OFF'}</button></div><div class="sb s" style="margin-top:8px"><span>PMEX price</span><button class="u-tg ${st.pmMode ? 'on' : ''}" data-act="pm">${st.pmMode ? 'ON' : 'OFF'}</button></div></div>
       <div class="t mut" style="padding:4px">Metal Guardian V41 · faisla aap ka — app sirf maloomat deti hai, order nahi lagati.</div>`;
@@ -718,7 +747,7 @@
   const hostView = v => () => `<div class="u-host" id="u2host" data-host="${v}"></div>`;
 
   /* =============================== SHELL =============================== */
-  const VIEWS = { home: ['Metal Guardian', vHome, 1], opp: ['🎯 Opportunity', vOpp, 1], news: ['📰 News', vNews, 1], newsd: ['📰 News', vNewsD, 1], levels: ['🧱 Levels', vLevels, 1], trend: ['📈 Trend', vTrend, 1], plan: ['📅 Aaj ka Plan', vPlan, 1], now: ['🔍 Abhi ka jaiza', vNow, 1], flow: ['🌊 Order flow', vFlow, 1], trade: ['📌 Meri trade', vTrade, 1], ai: ['✦ Guardian AI', vAI, 0], more: ['☰ More', vMore, 0], hist: ['📜 History', vHist, 1], health: ['🩺 Health', vHealth, 1] };
+  const VIEWS = { home: ['Metal Guardian', vHome, 1], opp: ['🎯 Opportunity', vOpp, 1], news: ['📰 News', vNews, 1], newsd: ['📰 News', vNewsD, 1], levels: ['🧱 Levels', vLevels, 1], trend: ['📈 Trend', vTrend, 1], plan: ['📅 Aaj ka Plan', vPlan, 1], now: ['🔍 Abhi ka jaiza', vNow, 1], flow: ['🌊 Order flow', vFlow, 1], trade: ['📌 Meri trade', vTrade, 1], ai: ['✦ Guardian AI', vAI, 0], more: ['☰ More', vMore, 0], hist: ['📜 History', vHist, 1], health: ['🩺 Health', vHealth, 1], sci: ['🔬 Science & Actions', vSci, 1] };
   for (const k in HOSTS) VIEWS[k] = [HOSTS[k], hostView(k), 0];
   const NAVV = { home: 'home', opp: 'opp', hist: 'opp', trend: 'trend', ai: 'ai' };
   function shell() {
@@ -791,6 +820,7 @@
     else if (act === 'scalpwin') { U.overlay = true; openScalpWin(); }
     else if (act === 'chartwin') { U.overlay = true; openChartWin(); }
     else if (act === 'reload') { location.reload(); }
+    else if (act === 'newok') { LS.set('newSeen', NEWV); draw(true); }
     else if (act === 'batt') { try { window.MGAndroid.askBattery(); } catch { } }
     else if (act === 'popon') { st.popOn = !st.popOn; LS.set('popOn3', st.popOn); draw(true); }
     else if (act === 'sound') { st.sound = !st.sound; LS.set('sound', st.sound); draw(true); }
