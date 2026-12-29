@@ -151,3 +151,7 @@ body.gatewait #u2{visibility:hidden}
 /* V41 data stopped strip + health log */
 .u-ban.rd{background:#2A0D10;border-color:#7A2228;animation:u2bl 1.2s infinite}.u-ban.rd b{color:#FF6B6B}
 .u-hl2 .u-row{justify-content:space-between}
+
+/* V45 big Home boxes */
+.u-card.u-big{padding:14px 15px}.u-card.u-big .lbl{font-size:13px}.u-card.u-big .s{font-size:16px}
+.u-card.u-big2{min-height:128px}.u-card.u-big2 .s{font-size:15px}
