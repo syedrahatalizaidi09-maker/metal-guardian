@@ -139,3 +139,11 @@ body.gatewait #u2{visibility:hidden}
   body.v2 #u2v.cols>.u-pg>.u-ban{column-span:all}
   .u-sheet{max-width:980px}
 }
+/* V39 */
+.u-gmini{width:92px;flex:0 0 92px}.u-gmini .gauge,.u-gauge .gauge{width:100%;height:auto;margin:0;display:block}
+.u-gmini .gauge path{stroke-width:14}.u-gmini .gauge text{display:none}
+.u-gauge{display:flex;align-items:center;gap:14px}.u-gauge>svg{width:150px;flex:0 0 150px}
+.u-lvr{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);gap:8px}.u-lvr:last-child{border-bottom:0}
+.u-host .page{display:block!important;animation:none}.u-host .page>h1:first-child,.u-host .page>.ph:first-child{display:none}
+.u-host .panel,.u-host .card{background:var(--u-card,#17181C)}
+.u-host label:has(#advOn){display:none!important}.u-host .pmpanel{margin-bottom:12px}
