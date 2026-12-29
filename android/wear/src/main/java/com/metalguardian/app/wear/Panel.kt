@@ -172,7 +172,9 @@ object Panel {
             text(c, "${if (buy) "▲ BUY" else "▼ SELL"}${if (sig.entry.isNotBlank()) " " + sig.entry else ""} · ${(ms - sig.t) / 60_000}m", C, 382f, 19f, 0xFF04120A.toInt(), bold, maxW = 250f)
         } else {
             box(c, 92f, 356f, 358f, 394f, m.dim, m.color, 20f)
-            text(c, if (face) m.label else Sessions.line(now), C, 381f, if (face) 19f else 13f, m.color, bold, maxW = 250f)
+            val td = WatchEngine.trDir
+            if (!face && td != 0 && ms - WatchEngine.trAt < 40 * 60_000L) text(c, "M15 ${if (td > 0) "▲ UP" else "▼ DOWN"} · ${if (WatchEngine.trAdx >= 25) "STRONG" else "weak"} · ADX ${WatchEngine.trAdx.toInt()}", C, 381f, 16f, if (td > 0) G else R, bold, maxW = 250f)
+            else text(c, if (face) m.label else Sessions.line(now), C, 381f, if (face) 19f else 13f, m.color, bold, maxW = 250f)
         }
         val (sl2, sc2) = statusLine(s, ms, alertsOn)
         text(c, sl2, C, 414f, 13f, sc2)
@@ -260,7 +262,7 @@ object Panel {
             "status" -> "ALERTS & LINK" to buildString {
                 append(if (alertsOn) "Watch notifications: ON ✓\n" else "Watch notifications: BAND ✗\nNeeche button se ON karein.\n")
                 append(if (s.phoneLinked) "Mobile app: link ✓ (${(ms - s.phoneAt) / 1000}s pehle)\n" else "Mobile app: link nahi.\nMobile par Metal Guardian khulein aur naya APK lagayein.\n")
-                append("\nWatch khud: bari USD news (15 min pehle + LIVE), bara move, London/NY open.\nMobile se: signals, trade, news aur bare alerts.")
+                append("\nWatch khud: bari USD news (15 min pehle + LIVE), bara move (\$12+ / 5 min), London/NY open, naya M15 trend, 🟣 Scalp signal.\nMobile se: signals, trade, news aur bare alerts.")
             }
             else -> {
                 val m = mood(s, ms); val sig = s.signal
@@ -271,6 +273,9 @@ object Panel {
                     val b = s.buyers
                     append(if (b < 0) "Buyers/sellers ka data abhi nahi." else "Pichle 1 ghante ka volume: buyers $b% · sellers ${100 - b}%.\n" +
                         when { b >= 55 -> "Khareedar haavi — BUY side mazboot."; b <= 45 -> "Bechne wale haavi — SELL side mazboot."; else -> "Barabar — saaf rukh nahi." })
+                    val td = WatchEngine.trDir
+                    if (td != 0) append("\n\nTrend (M15): ${if (td > 0) "UPAR ▲" else "NEECHE ▼"} · ADX ${WatchEngine.trAdx.toInt()} (${if (WatchEngine.trAdx >= 25) "strong" else if (WatchEngine.trAdx >= 20) "ban raha" else "dheema"}). EMA20/50 se — maloomat, signal nahi.")
+                    append("\n\nWatch khud 🟣 Scalp rule check karti hai (har 15 min) — phone soye tab bhi BUY/SELL popup aayega.")
                     if (s.robot.isNotBlank()) append("\n\n${s.robot}")
                 }
             }

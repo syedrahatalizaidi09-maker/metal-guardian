@@ -64,10 +64,10 @@ object Sessions {
         if (open.isNotEmpty()) {
             val main = open.maxBy { it.minutes }; val first = open.minBy { it.minutes }
             val name = open.sortedByDescending { it.minutes }.joinToString(" + ") { if (open.size > 1) it.s.short else it.s.name }
-            return Now(name, true, ms + first.minutes * 60_000L, main.s.color)
+            return Now(name, true, (ms + first.minutes * 60_000L + 59_999L) / 60_000L * 60_000L, main.s.color)
         }
         val n = st.filter { !it.open }.minByOrNull { it.minutes } ?: return null
-        return Now(n.s.name, false, ms + n.minutes * 60_000L, n.s.color)
+        return Now(n.s.name, false, (ms + n.minutes * 60_000L + 59_999L) / 60_000L * 60_000L, n.s.color)
     }
 
     fun dur(min: Long): String = if (min >= 60) "${min / 60}h${"%02d".format(min % 60)}m" else "${min}m"

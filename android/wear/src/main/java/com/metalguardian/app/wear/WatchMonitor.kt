@@ -73,6 +73,7 @@ class WatchMonitor : Service() {
                 for (s in Market.refreshRobotSignals(ctx)) Alerts.signal(ctx, s)
             }
             Alerts.check(ctx, Market.snap)
+            try { WatchEngine.check(ctx) } catch (_: Exception) { }
             Market.setMonitor(ctx, okPrice)
             Market.updateComplications(ctx)
             val st = statusText()

@@ -70,7 +70,7 @@ object Alerts {
         if (c.size >= 23) {
             val k = c[c.size - 2]; val avg = c.subList(c.size - 22, c.size - 2).map { it.h - it.l }.average()
             val rng = k.h - k.l
-            if (avg > 0 && rng > 2.5 * avg && now - k.t < 15 * 60_000L && first(ctx, "big:${k.t}")) {
+            if (avg > 0 && (rng > 2.5 * avg || rng >= 12) && now - k.t < 15 * 60_000L && first(ctx, "big:${k.t}")) {
                 val up = k.c > k.o
                 note(ctx, 53, "⚡ GOLD BIG MOVE ${if (up) "UP ▲" else "DOWN ▼"}", String.format(Locale.ENGLISH, "5-min candle $%.1f (%.1f× normal) · price %,.2f", rng, rng / avg, k.c), true)
             }
