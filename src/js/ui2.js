@@ -399,6 +399,25 @@
   }
 
   /* =============================== VIEWS =============================== */
+  /* V44 MARKET MODE card + breakout radar (tested numbers live in engine.js VM) */
+  const MODE = { VOLATILE: ['🔥', 'VOLATILE — bare move ka waqt', 'dn', 'Intraday/lambi chaal ka waqt. Trend ke saath chalein, SL bara rakhein (range ke hisaab se). Ulti entry (counter-trend) aur range wali entries nuqsan wali. Scalp sirf trend ke saath.'],
+    ACTIVE: ['⚡', 'ACTIVE — achhi harkat', 'yl', 'Normal se zyada chaal. 🟣 Scalp signal yahin zyada kaam karte hain. Breakout par foran na bhaagein — 58% wapas aate hain.'],
+    NORMAL: ['🙂', 'NORMAL', 'mut', 'Aam din. Sirf tested signals lein, chhota size.'],
+    QUIET: ['😴', 'QUIET — market so rahi hai', 'up', 'Choti range. Bare TP na rakhein; breakout aksar nakli (dabi market se 72% wapas). Is waqt trade na karna bhi theek faisla hai.'] };
+  function modeNow() { try { return window.MGE.volMode(bars('15m'), Date.now()); } catch { return null; } }
+  function modeCard(full) { const v = modeNow(); if (!v) return ''; const M = MODE[v.mode], px = PX();
+    return `<div class="u-card" data-act="go" data-v="now"><div class="sb"><div class="lbl">🧭 Market Mode (agle 2 ghante)</div><span class="pill ${v.mode === 'VOLATILE' ? 'p-dn' : v.mode === 'QUIET' ? 'p-up' : 'p-gd'}">${M[0]} ${v.mode}</span></div>
+      <div class="s" style="margin-top:6px;line-height:1.6">Andaza: agle 2 ghante ki range <b>~$${fx(v.pred, 0)}</b>${isNum(px) ? ` (≈ ${UFMT(px - v.pred / 2, 0)} – ${UFMT(px + v.pred / 2, 0)})` : ''} · bara move ($33+) ka chance <b>${fx(v.pBig * 100, 0)}%</b>${v.squeeze ? ' · ⏳ market dabi hui (4h range tang)' : ''}</div>
+      <div class="t" style="margin-top:6px">👉 ${esc(M[3])}</div>${full ? `<div class="t mut" style="margin-top:6px">🔬 Test (10 mahine): chaal ka size waqt (NY 8–10 baje sab se tez) aur pichli chaal se andaza hota hai — andaza vs asal ka farq ~$8. Taraf (upar/neeche) ye nahi batata. Dabi market ke baad bara move ka chance kam (0–8%), tez market ke baad zyada (40%).</div>` : ''}</div>`; }
+  U.bo = LS.get('boSeen', ''); U.modeLast = LS.get('modeLast', '');
+  function modeWatch() { if (!mktState().open) return; const v = modeNow(); if (!v) return;
+    if (v.mode !== U.modeLast) { const prev = U.modeLast; U.modeLast = v.mode; LS.set('modeLast', v.mode);
+      if (prev && (v.mode === 'VOLATILE' || (prev === 'VOLATILE' && v.mode !== 'ACTIVE'))) phoneAlert('alert', `${MODE[v.mode][0]} Market Mode: ${v.mode}`, `Agle 2 ghante ki range ~$${fx(v.pred, 0)} · bara move ka chance ${fx(v.pBig * 100, 0)}%\n👉 ${MODE[v.mode][3]}`, 'mode', 0); }
+    let b = null; try { b = window.MGE.breakoutRead(bars('15m'), Date.now()); } catch { }
+    if (b && b.key !== U.bo && Date.now() - (b.t + 900e3) < 10 * 60e3) { U.bo = b.key; LS.set('boSeen', b.key);
+      const why = b.kind === 'novol' ? 'bina volume ke' : b.kind === 'vol' ? `tez volume (${fx(b.vr, 1)}× normal) ke saath` : b.kind === 'squeeze' ? 'dabi hui market se' : `volume ${isNum(b.vr) ? fx(b.vr, 1) + '×' : '—'}`;
+      phoneAlert(b.kind === 'vol' ? 'alert' : 'soft', `📣 Breakout ${b.dir > 0 ? 'UPAR ▲' : 'NEECHE ▼'} — 4 ghante ki range ${b.dir > 0 ? 'ki chhat' : 'ka farsh'} ${UFMT(b.level, 1)} toota`,
+        `${why} · Test (${b.n} breakouts): ${fx(b.run * 100, 0)}% ne +$10 aur chala, ${fx(b.fail * 100, 0)}% wapas range mein aaye.\n👉 ${b.fail >= 0.6 ? 'Peeche mat bhaagein — nakli breakout ka imkaan zyada.' : 'Asli aur nakli barabar — sirf tested signal ka intezar karein.'} (Maloomat, signal nahi.)`, 'bo-' + b.t, b.dir); } }
   function vHome() {
     const px = PX(), d = h24(), ch = d && isNum(px) ? px - d.o : null, pct = ch !== null ? ch / d.o * 100 : null, sn = sessNow(), nb = nextBig(), dir = direction(), b = ifNow('BUY'), s = ifNow('SELL');
     const live = st.data && Date.now() - (st.data.priceTime || 0) < 60e3, opps = oppList('today').filter(r => oppState(r).active), nNew = opps.filter(r => !U.seen.has(r.id)).length, tr = st.myTrade;
@@ -410,6 +429,7 @@
       <div class="u-row" style="margin-top:8px">${sn ? `<span class="pill">${sn.live ? esc(sn.name) + ' ⏱ ' + dur(sn.left) + ' baqi' : esc(sn.name) + ' ' + dur(sn.left) + ' mein'}</span>` : ''}${nb ? `<span class="pill p-gd" data-act="go" data-v="news">📰 ${esc(nb.title.slice(0, 22))} · ${nb.t > Date.now() ? dur(nb.t - Date.now()) : 'LIVE'}</span>` : ''}</div>
       ${miniC()}</div>
     ${(() => { const TS = tileStates(); return `<div class="g4 u-tiles">${[['plan', '📅', 'Aaj ka Plan'], ['opp', '🎯', 'Opportunity'], ['news', '📰', 'News'], ['levels', '🧱', 'Levels'], ['trend', '📈', 'Trend'], ['now', '🔍', 'Abhi ka jaiza'], ['wk', '🗞️', 'Bulletin'], ['trade', '📌', 'Meri trade']].map(([v, i, t]) => { const x = v === 'wk' ? { cls: '', lab: mktState().open ? 'Hafte ka khulasa' : 'Parhein ›' } : TS[v]; return `<button class="u-tile ${x ? x.cls : ''}" data-act="${v === 'wk' ? 'wk' : 'go'}" data-v="${v}"><span class="ic">${i}</span>${t}${x ? `<em>${x.lab}</em>` : ''}</button>`; }).join('')}</div>`; })()}
+    ${modeCard(false)}
     ${opps.slice(0, 2).map(oppCard).join('')}
     ${tr ? `<div class="u-card" data-act="go" data-v="trade" style="border-color:var(--gold)">${tradeMini(tr)}</div>` : ''}
     ${dir ? `<div class="u-card ai" data-act="where"><div class="sb"><div class="lbl">🧭 Market kahan ja rahi hai</div><span class="t mut">${pkt(Date.now())} · detail ›</span></div>
@@ -522,7 +542,7 @@
     const sweep = (() => { const b = bars('15m').slice(-3, -1); if (!b.length || !mk.map) return null; const x = b[b.length - 1]; if (x.l < mk.map.prevL && x.c > mk.map.prevL) return `kal ke low ${UFMT(mk.map.prevL, 0)} ke neeche stop-loss uthe aur wapas upar band hui`; if (x.h > mk.map.prevH && x.c < mk.map.prevH) return `kal ke high ${UFMT(mk.map.prevH, 0)} ke upar stop-loss uthe aur wapas neeche band hui`; return null; })();
     const fb = flowBook(), wallUp = fb ? fb.w.filter(w => w.side === 'ask' && w.p > px).sort((a, b) => a.p - b.p)[0] : null, wallDn = fb ? fb.w.filter(w => w.side === 'bid' && w.p < px).sort((a, b) => b.p - a.p)[0] : null;
     const pullFrom = v > 0 ? (wallUp && (!up || wallUp.p < up.p) ? wallUp.p : up && up.p) : (wallDn && (!dn || wallDn.p > dn.p) ? wallDn.p : dn && dn.p), pullTo = v > 0 ? (dn ? Math.max(dn.p, px - 0.6 * a1) : px - 0.5 * a1) : (up ? Math.min(up.p, px + 0.6 * a1) : px + 0.5 * a1);
-    return `<div class="u-card ai"><div class="lbl">Market kahan hai</div><div class="s" style="margin-top:6px;line-height:1.6;color:#E9E4DA">${dn ? UFMT(dn.p, 0) + ' (sahara)' : ''} aur ${up ? UFMT(up.p, 0) + ' (chhat)' : ''} ke beech, ${UFMT(px, 1)} par. Pichle 30 min ${sgnUsd(m30)}${tired ? ', magar volume ghat raha — chadhai/girawat thaki hui' : ''}.</div></div>
+    return `${modeCard(true)}<div class="u-card ai"><div class="lbl">Market kahan hai</div><div class="s" style="margin-top:6px;line-height:1.6;color:#E9E4DA">${dn ? UFMT(dn.p, 0) + ' (sahara)' : ''} aur ${up ? UFMT(up.p, 0) + ' (chhat)' : ''} ke beech, ${UFMT(px, 1)} par. Pichle 30 min ${sgnUsd(m30)}${tired ? ', magar volume ghat raha — chadhai/girawat thaki hui' : ''}.</div></div>
       <div class="g2"><div class="u-card"><div class="t mut b">MOMENTUM</div><div class="xb ${v > 0 ? 'up' : v < 0 ? 'dn' : 'gd'}" style="font-size:17px">${momTxt}</div><div class="u-bar"><i style="width:${Math.min(100, Math.abs(v))}%;background:${v >= 0 ? 'var(--up)' : 'var(--dn)'}"></i></div><div class="t mut" style="margin-top:4px">15m ${sgnUsd(ms.d15)} · 1h ${sgnUsd(ms.d60)}</div></div>
         <div class="u-card"><div class="t mut b">VOLUME</div><div class="xb yl" style="font-size:17px">${volTxt}</div><div class="u-bar"><i style="width:${Math.min(100, (rv || 0) * 40)}%;background:var(--yl)"></i></div><div class="t mut" style="margin-top:4px">${rv !== null ? fx(rv, 1) + '× aam' : ''}${isNum(buy) ? ` · buyers ${fx(buy, 0)}%` : ''}</div></div></div>
       ${spBig ? `<div class="u-card"><div class="lbl">Achanak ${sp.d > 0 ? 'tezi' : 'mandi'} kyun (${pkt(sp.b.t)})</div><div class="s" style="margin-top:6px;line-height:1.6">5 min mein <b class="${sp.d > 0 ? 'up' : 'dn'}">${sgnUsd(sp.d)}</b>${spVol ? `, volume ${fx(spVol, 1)}×` : ''}.${sweep ? ' Wajah: ' + esc(sweep) + '.' : ''} Faisla: <b>${esc(spReal)}</b>. Us ke baad ${sgnUsd(after)}.</div></div>` : sweep ? `<div class="u-card"><div class="lbl">Stop-loss hunt</div><div class="s" style="margin-top:6px">${esc(sweep)}.</div></div>` : ''}
@@ -531,7 +551,7 @@
   }
   function flowCard(fb, px, n) { const ws = fb.w.filter(w => Math.abs(w.p - px) < 40), mx = Math.max(1, ...ws.map(w => w.q)), asks = ws.filter(w => w.side === 'ask').sort((a, b) => a.p - b.p).slice(0, n).reverse(), bids = ws.filter(w => w.side === 'bid').sort((a, b) => b.p - a.p).slice(0, n);
     const row = w => `<div class="sb s" style="margin-top:7px"><span class="${w.side === 'ask' ? 'dn' : 'up'} ${w.q === mx ? 'b' : ''}">${w.side === 'ask' ? 'SELL' : 'BUY'}${w.q >= 0.6 * mx ? ' wall' : ''} ${UFMT(w.p, 1)}</span><span>${fx(w.q, 0)} oz · ${fx(w.mult, 1)}×</span></div><div class="u-bar"><i style="width:${fx(w.q / mx * 100, 0)}%;background:${w.side === 'ask' ? 'var(--dn)' : 'var(--up)'}"></i></div>`;
-    return `<div class="u-card" data-act="go" data-v="flow"><div class="lbl">🌊 Order flow · bare orders</div>${asks.map(row).join('')}<div class="u-pxline">◀ ${UFMT(px, 1)} price</div>${bids.map(row).join('')}<div class="t mut" style="margin-top:8px">Binance order book (aam se 4× bare orders). PMEX ka order book public nahi.</div></div>`; }
+    return `<div class="u-card" data-act="go" data-v="flow"><div class="lbl">🌊 Order flow · bare orders</div>${asks.map(row).join('')}<div class="u-pxline">◀ ${UFMT(px, 1)} price</div>${bids.map(row).join('')}<div class="t mut" style="margin-top:8px">⚠️ Sirf Binance ka order book — poori gold market nahi (London/COMEX ka order book public nahi). Aam se 4× bare orders dikhaye hain; test mein walls se faida nahi nikla — maloomat ke liye.</div></div>`; }
   function vFlow() {
     const fb = flowBook(), px = PX(), f = st.an && st.an.flow; if (!fb || !isNum(px)) return '<div class="u-card"><div class="s mut">Order book aa raha hai…</div></div>';
     const imb = fb.imb, tot = (fb.bid || 0) + (fb.ask || 0), near = fb.w.filter(x => Math.abs(x.p - px) < 15), wa = near.filter(x => x.side === 'ask' && x.p > px).sort((a, b) => a.p - b.p)[0], wb = near.filter(x => x.side === 'bid' && x.p < px).sort((a, b) => b.p - a.p)[0], tb = f && isNum(f.buyPct) ? f.buyPct : null;
@@ -823,7 +843,7 @@
     // alert work (watchNew, trendWatch, sleep check) also runs from window.__mgPulse, which the service calls every 5 s
     function uTick() { const now = Date.now(); if (now - (U.lastU || 0) < 900) return; U.lastU = now;
       try { beat(); watchNew(); } catch (e) { console.warn('watchNew', e); } if (now - U.lastDraw >= 2000) { U.lastDraw = now; draw(false); }
-      if (now - (U.lastTW || 0) >= 30e3) { U.lastTW = now; try { trendWatch(); } catch (e) { console.warn('trendWatch', e); } } }
+      if (now - (U.lastTW || 0) >= 30e3) { U.lastTW = now; try { trendWatch(); } catch (e) { console.warn('trendWatch', e); } try { modeWatch(); } catch (e) { console.warn('modeWatch', e); } } }
     { const prev = window.__mgPulse; window.__mgPulse = () => { try { prev && prev(); } catch (e) { } try { uTick(); } catch (e) { } }; }
     window.__mgVoiceResult = t => { t = String(t || '').trim(); if (t) askAI(t); }; window.__mgVoiceErr = m => toast('🎤 ' + esc(m || 'Voice band ho gayi'));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(true); });
