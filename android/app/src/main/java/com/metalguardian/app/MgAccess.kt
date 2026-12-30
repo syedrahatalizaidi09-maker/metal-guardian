@@ -115,9 +115,12 @@ class MgAccess : AccessibilityService() {
     /** opens the Trade tab sheet and returns the position cards: (ticket, "Buy 1.00", card) */
     private fun positions(): List<Triple<String, String, AccessibilityNodeInfo>> {
         ensureMain(); byId("bottom_bar_trade").firstOrNull()?.let { tap(it) } ?: throw Stop("Trade tab nahi mila"); nap(1500)
+        // V57: wait up to 4 s for the sheet; read the card's own children (in the collapsed sheet they sit off-screen with zero height, so a bounds test missed them)
+        val end = System.currentTimeMillis() + 4000; while (byId("position_id").isEmpty() && System.currentTimeMillis() < end) nap(300)
+        fun sub(n: AccessibilityNodeInfo?, id: String, d: Int = 0): AccessibilityNodeInfo? { if (n == null || d > 12) return null; if (n.viewIdResourceName?.endsWith(":id/$id") == true) return n
+            for (i in 0 until n.childCount) sub(n.getChild(i), id, d + 1)?.let { return it }; return null }
         return byId("position_id").map { idn -> val card = generateSequence(idn) { it.parent }.firstOrNull { it.viewIdResourceName?.endsWith(":id/position_card") == true } ?: idn
-            val tv = all { it.viewIdResourceName?.endsWith(":id/position_type_volume") == true }.firstOrNull { isInside(it, card) }
-            Triple(txt(idn).trim('#', ' '), txt(tv), card) } }
+            Triple(txt(idn).trim('#', ' '), txt(sub(card, "position_type_volume")), card) } }
     private fun isInside(n: AccessibilityNodeInfo, box: AccessibilityNodeInfo): Boolean { val a = Rect(); val b = Rect(); n.getBoundsInScreen(a); box.getBoundsInScreen(b); return b.contains(a.centerX(), a.centerY()) }
 
     private fun doOpen(s: JSONObject) {
@@ -147,7 +150,7 @@ class MgAccess : AccessibilityService() {
                 if (bad.isNotEmpty()) { res = "ERR:" + txt(bad.first()); true } else if (ok) { res = txt(byId("process_status_text").firstOrNull()); true } else false }
             if (res.startsWith("ERR:")) throw Stop("MT5 ne mana kiya: ${res.removePrefix("ERR:").take(80)}")
             nap(800); byId("process_close_btn").firstOrNull()?.let { tap(it); nap(500) }; back()
-            val now = positions(); val mine = now.firstOrNull { it.first !in before && it.second.startsWith(if (buy) "Buy" else "Sell") }
+            val now = positions(); val mine = now.firstOrNull { it.first !in before && (it.second.isEmpty() || it.second.startsWith(if (buy) "Buy" else "Sell")) }
                 ?: throw Stop("order bheja, magar Trade tab mein nayi position nazar nahi aayi")
             // verify SL in the position sheet; set it if missing
             tap(mine.third); nap(1200); var slOk = false

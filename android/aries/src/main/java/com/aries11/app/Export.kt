@@ -18,7 +18,7 @@ object Export {
             sb.append(listOf(o.optString("model"), o.optString("side"), "%.2f".format(o.optDouble("entry")), "%.2f".format(o.optDouble("fill")), "%.2f".format(o.optDouble("slPx")), "%.2f".format(o.optDouble("tpPx")),
                 "%.2f".format(o.optDouble("exit")), "%.2f".format(o.optDouble("pnl")), o.optDouble("lot").toString(), o.optString("res"), "\"" + o.optString("why").replace("\"", "'") + "\"",
                 Instant.ofEpochMilli(ot).atZone(T.PK).toString().take(16), Instant.ofEpochMilli(ct).atZone(T.PK).toString().take(16), ((ct - ot) / 60000).toString(), o.optString("ticket")).joinToString(",")).append('\n') }
-        val js = org.json.JSONObject().put("app", "Aries11").put("exported", System.currentTimeMillis()).put("settings", Brain.settings(c)).put("trades", tr).put("log", lg).put("open", Brain.open(c) ?: org.json.JSONObject.NULL).toString(1)
+        val js = org.json.JSONObject().put("app", "Aries11").put("exported", System.currentTimeMillis()).put("settings", Brain.settings(c)).put("trades", tr).put("log", lg).put("dumps", Store.arr(c, "dumps")).put("open", Brain.open(c) ?: org.json.JSONObject.NULL).toString(1)
         val files = listOf("Aries11_trades_$stamp.csv" to sb.toString(), "Aries11_data_$stamp.json" to js)
         if (Build.VERSION.SDK_INT >= 29) for ((n, t) in files) { val v = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, n); put(MediaStore.Downloads.RELATIVE_PATH, "Download/Aries11") }
             c.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)?.let { u -> c.contentResolver.openOutputStream(u)?.use { it.write(t.toByteArray()) } } }

@@ -68,9 +68,12 @@ class Hands : AccessibilityService() {
     /** opens the Trade tab sheet and returns the position cards: (ticket, "Buy 1.00", card) */
     private fun positions(): List<Triple<String, String, AccessibilityNodeInfo>> {
         ensureMain(); byId("bottom_bar_trade").firstOrNull()?.let { tap(it) } ?: throw Stop("Trade tab nahi mila"); nap(1500)
+        // V57: wait up to 4 s for the sheet; read the card's own children (in the collapsed sheet they sit off-screen with zero height, so a bounds test missed them)
+        val end = System.currentTimeMillis() + 4000; while (byId("position_id").isEmpty() && System.currentTimeMillis() < end) nap(300)
+        fun sub(n: AccessibilityNodeInfo?, id: String, d: Int = 0): AccessibilityNodeInfo? { if (n == null || d > 12) return null; if (n.viewIdResourceName?.endsWith(":id/$id") == true) return n
+            for (i in 0 until n.childCount) sub(n.getChild(i), id, d + 1)?.let { return it }; return null }
         return byId("position_id").map { idn -> val card = generateSequence(idn) { it.parent }.firstOrNull { it.viewIdResourceName?.endsWith(":id/position_card") == true } ?: idn
-            val tv = all { it.viewIdResourceName?.endsWith(":id/position_type_volume") == true }.firstOrNull { isInside(it, card) }
-            Triple(txt(idn).trim('#', ' '), txt(tv), card) } }
+            Triple(txt(idn).trim('#', ' '), txt(sub(card, "position_type_volume")), card) } }
     private fun isInside(n: AccessibilityNodeInfo, box: AccessibilityNodeInfo): Boolean { val a = Rect(); val b = Rect(); n.getBoundsInScreen(a); box.getBoundsInScreen(b); return b.contains(a.centerX(), a.centerY()) }
 
 
@@ -110,7 +113,7 @@ class Hands : AccessibilityService() {
                 if (bad.isNotEmpty()) { res = "ERR:" + txt(bad.first()); true } else ok }
             if (res.startsWith("ERR:")) throw Stop("MT5 ne mana kiya: ${res.removePrefix("ERR:").take(80)}")
             nap(800); byId("process_close_btn").firstOrNull()?.let { tap(it); nap(500) }; back()
-            val mine = positions().firstOrNull { it.first !in before && it.second.startsWith(if (buy) "Buy" else "Sell") } ?: throw Stop("order bheja, magar nayi position nazar nahi aayi")
+            val mine = positions().firstOrNull { it.first !in before && (it.second.isEmpty() || it.second.startsWith(if (buy) "Buy" else "Sell")) } ?: throw Stop("order bheja, magar nayi position nazar nahi aayi")
             // exact fill price: Modify sheet in Pips mode shows SL distance from the open price (1 pip = $0.01)
             tap(mine.third); nap(1200); byText(Regex("^Modify position$")).firstOrNull()?.let { tap(it) } ?: throw Stop("Modify position nahi mila"); nap(1200)
             var fill = s.getDouble("entry")
@@ -119,11 +122,11 @@ class Hands : AccessibilityService() {
             val sl = fill - d * s.getDouble("slD"); val tp = fill + d * s.getDouble("tpD")
             setStops(sl, tp); submitModify(); back()
             Brain.opened(this, s, mine.first, fill, sl, tp)
-        } catch (e: Stop) { Brain.failed(this, s, "Order", e.message ?: "") }
+        } catch (e: Stop) { dump("Order: ${e.message}"); Brain.failed(this, s, "Order", e.message ?: "") }
     }
     private fun doModify(o: JSONObject) { val nsl = o.getDouble("newSl")
         try { launchMt5(); openModify(o.getString("ticket")); setStops(nsl, null); submitModify(); back(); Brain.moved(this, nsl) }
-        catch (e: Stop) { if (e.message?.contains("nahi mili") == true) Brain.closed(this, "CLOSED", Double.NaN, "MT5 mein pehle hi band") else Store.log(this, "SL khiskana nakam: ${e.message}") } }
+        catch (e: Stop) { if (e.message?.contains("nahi mili") == true) Brain.closed(this, "CLOSED", Double.NaN, "MT5 mein pehle hi band") else { dump("Modify: ${e.message}"); Store.log(this, "SL khiskana nakam: ${e.message}") } } }
     private fun doClose(o: JSONObject) { val ticket = o.optString("ticket")
         try { launchMt5(); val mine = positions().firstOrNull { it.first == ticket }
             if (mine == null) { Brain.closed(this, "CLOSED", Double.NaN, "MT5 mein pehle hi band"); return }
@@ -135,7 +138,7 @@ class Hands : AccessibilityService() {
             byId("process_close_btn").firstOrNull()?.let { tap(it); nap(400) }; back()
             if (positions().any { it.first == ticket }) throw Stop("band dabaya magar position ab bhi khuli")
             Brain.closed(this, "CLOSE", Engine.pmex(), o.optString("why", "band ki"))
-        } catch (e: Stop) { Brain.failed(this, o, "Band karna", e.message ?: "") } }
+        } catch (e: Stop) { dump("Close: ${e.message}"); Brain.failed(this, o, "Band karna", e.message ?: "") } }
     private fun doCheck(o: JSONObject) { try { launchMt5(); if (positions().none { it.first == o.optString("ticket") }) {
             val d = o.getInt("d"); val pm = Engine.pmex(); val res = if (!pm.isNaN() && (pm - o.optDouble("tpPx")) * d >= -0.5) "TP" else "SL"
             Brain.closed(this, res, Double.NaN, if (res == "TP") "MT5 ne TP par band ki" else "MT5 ne SL par band ki") } }
@@ -145,5 +148,12 @@ class Hands : AccessibilityService() {
         doModify(JSONObject(o.toString()).put("newSl", o.getDouble("curSl") + 1.0)); val o2 = Brain.open(this)
         Store.log(this, if (o2 != null && abs(o2.getDouble("curSl") - (o.getDouble("curSl") + 1.0)) < 0.05) "🧪 2/3 ✅ SL \$1 khiska" else "🧪 2/3 ⚠️ SL khiskana nakam"); nap(2000)
         doClose(Brain.open(this) ?: o); Store.log(this, if (Brain.open(this) == null) "🧪 3/3 ✅ band — TEST KAMYAB" else "🧪 3/3 ⚠️ band nahi hui — MT5 mein khud band karein") }
+    /** V57: on any failure save what MT5 showed (ids/text/bounds) — goes into 📤 Data export so the fix can be exact */
+    private fun dump(why: String) { try { val sb = StringBuilder("$why\n")
+        fun walk(n: AccessibilityNodeInfo?, d: Int) { if (n == null || d > 40 || sb.length > 20000) return; val r = Rect(); n.getBoundsInScreen(r)
+            sb.append("  ".repeat(d)).append(n.className?.toString()?.substringAfterLast('.') ?: "?"); n.viewIdResourceName?.substringAfter(":id/")?.let { sb.append(" #").append(it) }
+            n.text?.toString()?.take(50)?.let { if (it.isNotEmpty()) sb.append(" \"").append(it).append('"') }; sb.append(" ").append(r.toShortString()).append('\n')
+            for (i in 0 until n.childCount) walk(n.getChild(i), d + 1) }
+        for (r in roots()) walk(r, 0); Store.push(this, "dumps", JSONObject().put("t", System.currentTimeMillis()).put("x", sb.toString()), 4) } catch (_: Exception) { } }
     private fun backToApp() { packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }
 }
