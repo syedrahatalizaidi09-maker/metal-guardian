@@ -20,7 +20,7 @@ class MainActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         AriesService.start(this)
-        web = WebView(this); web.settings.javaScriptEnabled = true; web.settings.domStorageEnabled = true
+        web = WebView(this); web.webChromeClient = android.webkit.WebChromeClient() /* V55: without this JS alert/confirm never show (Test, Stop, Logout did nothing) */; web.settings.javaScriptEnabled = true; web.settings.domStorageEnabled = true
         web.addJavascriptInterface(Api(), "AR"); web.loadUrl("file:///android_asset/aries.html"); setContentView(web) }
     override fun onBackPressed() { moveTaskToBack(true) }
     inner class Api {
