@@ -5714,7 +5714,7 @@ RULES (strict):
   /* V51: bot step 1 — permission + MT5 screen map (no trading yet) */
   function vBot() { const A = window.MGAndroid; let ver = 0, ok = false, on = false, n = 0;
     try { ver = A.appVersion(); ok = !!A.botAccessOk(); on = !!A.botMapOn(); n = A.botMapCount(); } catch { }
-    if (!A || ver < 51) return `<div class="u-card"><h3>🤖 Bot</h3><p>Is ke liye nayi APK (V51) chahiye. S10 Plus par nayi Metal Guardian APK install karein.</p></div>`;
+    if (!A || ver < 52) return `<div class="u-card"><h3>🤖 Bot</h3><p>Is ke liye nayi APK (V52) chahiye. S10 Plus par nayi Metal Guardian APK install karein.</p></div>`;
     return `<div class="u-card hl"><h3>🤖 Bot — Qadam 1: MT5 ka naqsha</h3><p class="t">Abhi bot <b>koi trade nahi lagata</b>. Sirf MT5 ki screens ka naqsha (kaunsa button kahan) save karta hai, taake agle qadam mein sahi jagah tap kare. <b>Sirf demo account</b> mein karein.</p></div>
       <div class="u-card"><div class="sb"><b>1. Ijazat (Accessibility)</b><b class="${ok ? 'up' : 'dn'}">${ok ? '✓ ON' : '✗ band'}</b></div>
         ${ok ? '' : `<p class="t" style="margin-top:6px">Button dabayein → <b>Installed apps</b> (ya Downloaded apps) → <b>Metal Guardian Bot</b> → ON → Allow. Phir wapas aa kar ⟳ dabayein.</p><button class="u-btn" data-act="botacc">Ijazat dein ›</button>`}</div>
@@ -5723,8 +5723,23 @@ RULES (strict):
           <div class="g2" style="margin-top:8px"><button class="u-btn" data-act="botmt5">MT5 kholein ›</button><button class="u-btn" data-act="botmap0">⏹ STOP</button></div>`
         : `<button class="u-btn" data-act="botmap1" ${ok ? '' : 'disabled'} style="margin-top:8px">▶ Naqsha START</button>`}
         ${!on && n ? `<button class="u-btn" data-act="botshare" style="margin-top:8px">📤 File bhejein (${n} screen)</button><p class="t mut" style="margin-top:6px">WhatsApp/Files mein save karein aur yahan chat mein bhej dein.</p>` : ''}</div>
-      <div class="u-card"><b>Agle qadam (baad mein)</b><p class="t" style="margin-top:6px">Bot settings: ON/OFF, priority (Scalp / Intraday / Long), lot, SL/TP, ek waqt mein ek trade, behtar signal par switch, din ki nuksaan ki had, 🛑 band button, har trade ka record.</p></div>`; }
+      ${botPanel()}`; }
+  function botPanel() { let B = null; try { B = JSON.parse(window.MGAndroid.botState()); } catch { } if (!B) return '';
+    const S = B.s, O = B.open, T = B.trades || [], E = (B.ev || []).slice(-12).reverse(), w = T.filter(x => x.pnl > 0).length, pnl = T.reduce((a, x) => a + (x.pnl || 0), 0);
+    const pr = [['scalp', '⚡ Scalp'], ['intra', '🎯 Intraday'], ['long', '⭐ Long']];
+    return `<div class="u-card hl"><div class="sb"><h3 style="margin:0">🤖 Bot — Qadam 2: trading (DEMO)</h3><button class="u-tg ${S.on ? 'on' : ''}" data-act="botset" data-v="on">${S.on ? 'ON' : 'OFF'}</button></div>
+        <label class="sb s" style="margin-top:10px"><span>✅ Ye MT5 <b>DEMO</b> account hai</span><input type="checkbox" data-act="botset" data-v="demo" ${S.demo ? 'checked' : ''}></label>
+        <div class="t mut" style="margin-top:10px">Priority (pehli pasand — baqi signal bhi liye jate hain)</div><div class="g3" style="margin-top:6px">${pr.map(([k, t]) => `<button class="u-btn ${S.prio === k ? 'on' : ''}" data-act="botset" data-v="prio:${k}">${t}</button>`).join('')}</div>
+        <div class="sb s" style="margin-top:10px"><span>Lot</span><span><button class="u-btn" data-act="botset" data-v="lot:-">−</button> <b>${fx(S.lot, 2)}</b> <button class="u-btn" data-act="botset" data-v="lot:+">+</button></span></div>
+        <div class="sb s" style="margin-top:8px"><span>Din mein itne SL ke baad bot band (0 = had nahi)</span><span><button class="u-btn" data-act="botset" data-v="maxSL:-">−</button> <b>${S.maxSL}</b> <button class="u-btn" data-act="botset" data-v="maxSL:+">+</button></span></div>
+        <p class="t mut" style="margin-top:8px">Rules: har signal · ek waqt mein ek trade · SL hamesha · price entry se $${fx(S.drift, 1)} se zyada door ho to nahi · naya signal tab hi switch jab us ka tested faida chalti trade ke bache faide se $0.60 zyada ho (ya priority type ho) · LIMIT (🚀) signal nahi.</p>
+        <button class="u-btn" data-act="botstop" style="margin-top:8px;background:#5a1d22">🛑 Bot band + trade band</button></div>
+      <div class="u-card"><b>Chalti trade</b>${O ? `<p class="t" style="margin-top:6px">${esc(O.name)} · #${esc(O.ticket || '')}<br>SL ${UFMT(O.sl, 2)} · TP ${UFMT(O.tp, 2)} · lot ${O.lot} · ${O.slSet ? '✓ SL laga' : '⚠ SL check'}${isNum(B.px) ? `<br>Abhi ${UFMT(B.px, 2)} · ${sgnUsd((B.px - O.entry) * (O.side === 'BUY' ? 1 : -1) * O.lot, 2)}` : ''}</p>` : '<p class="t mut">Koi nahi.</p>'}
+        <p class="t" style="margin-top:6px">Record: <b>${T.length}</b> trades · jeet <b>${T.length ? fx(w / T.length * 100, 0) : 0}%</b> · kul <b class="${pnl >= 0 ? 'up' : 'dn'}">${sgnUsd(pnl, 2)}</b>/oz×lot</p></div>
+      <div class="u-card"><b>Bot log</b>${E.length ? E.map(x => `<div class="u-row"><span>${pkt(x.t)}</span><span>${esc(x.x)}</span></div>`).join('') : '<p class="t mut">Abhi kuch nahi.</p>'}</div>
+      <div class="u-card"><b>⚠ S10 tayyari</b><p class="t" style="margin-top:6px">Bot MT5 ko khud kholta hai, is liye phone <b>unlock</b> aur screen <b>on</b> rehni chahiye: Settings → Lock screen → Screen lock type → <b>None</b> · Display → Screen timeout → sab se zyada · charger lagayein · Metal Guardian mein ☀ ON · Battery → Unrestricted.</p></div>`; }
   document.addEventListener('visibilitychange', () => { try { if (!document.hidden && U.view === 'bot') go('bot', null, false); } catch { } });
+  setInterval(() => { try { if (!document.hidden && U.view === 'bot' && !document.querySelector('.u-sheet.open')) go('bot', null, false); } catch { } }, 5000);
   function vHealth() { let nat = [], ok = null, bat = null, ver = 0;
     try { nat = JSON.parse(window.MGAndroid.health()); } catch { } try { ok = !!window.MGAndroid.nativeOk(); } catch { } try { bat = !!window.MGAndroid.batteryOk(); } catch { } try { ver = window.MGAndroid.appVersion(); } catch { }
     const rows = [...nat.map(x => ({ t: x.t, k: x.k === 'native' ? '🛡️' : x.k === 'web' ? '🌐' : '📱', x: x.x })), ...U.sleeps.map(x => ({ t: x.to, k: '😴', x: `Page ${dur(x.to - x.from)} so gaya tha (${pkt(x.from)}–${pkt(x.to)})` }))].sort((a, b) => b.t - a.t).slice(0, 60);
@@ -5740,9 +5755,13 @@ RULES (strict):
     let ok = null; try { ok = window.MGAndroid && window.MGAndroid.batteryOk ? !!window.MGAndroid.batteryOk() : null; } catch { }
     return `<div class="u-ban gd" data-act="batt"><b>⚠ App ${dur(s.to - s.from)} so gayi thi (${pkt(s.from)}–${pkt(s.to)})</b><span>Is dauran ke signal der se milte hain. ${ok === false ? 'Phone battery bachane ke liye app rok raha hai — tap karein aur "Allow" dabayein.' : 'Settings → Apps → Metal Guardian → Battery → Unrestricted rakhein.'}</span></div>`; }
 
+  /* V52: every new active signal / opportunity also goes to the MT5 bot (Android decides take / skip / switch) */
+  const BOT_P = { sc15: 0.52, quality: 0.51, zone: 0.5, big: 0.55 };
+  function botFeed(r) { try { const A = window.MGAndroid; if (!A || !A.botSignal || r.flip || !oppState(r).active || !isNum(r.entry) || !isNum(r.sl) || !isNum(r.t1)) return;
+    A.botSignal(JSON.stringify({ id: r.id, cat: oppCat(r), label: CAT[oppCat(r)][0] + (r.type ? ' ' + r.type : ''), side: r.side, entry: r.entry, sl: r.sl, tp: r.t1, p: r.acc || BOT_P[r.kind] || 0.45, limit: !!r.limit, validUntil: r.validUntil, holdUntil: r.holdUntil })); } catch { } }
   function watchNew() { // scanner opportunities: phone notification + sound once per record
     const ids = new Set(HDB.cache.map(r => r.id)); if (!U.known) { U.known = ids; return; }
-    for (const r of HDB.cache) { if (U.known.has(r.id)) continue; U.known.add(r.id); if (r.src !== 'opp' || r.flip || !oppState(r).active) continue;
+    for (const r of HDB.cache) { if (U.known.has(r.id)) continue; U.known.add(r.id); botFeed(r); if (r.src !== 'opp' || r.flip || !oppState(r).active) continue;
       const late = justWoke(); if (late && !r.late) { r.late = true; try { hPut(r); } catch { } }
       const strong = r.acc && r.acc >= 0.5 && !r.weak, title = `${late ? '⏰ ' : ''}${CAT[oppCat(r)][0]} · ${r.side} Gold ${UFMT(r.entry, 1)}`;
       const lr = liveRec(r.type), hz = oppHorizon(r);
@@ -5896,6 +5915,12 @@ RULES (strict):
     else if (act === 'wk') { if (U.sheet) { U.sheet = { kind: 'wk' }; drawSheet(); } else openSheet('wk'); }
     else if (act === 'legacy') legacy(v);
     else if (act === 'wake') { try { $('wakeBtn').click(); } catch { } setTimeout(() => { const on = LS.get('wake', false); const w = document.getElementById('u2wake'); if (w) w.classList.toggle('on', !!on); if (!on) toast('Screen normal — phone ka timeout'); }, 300); }
+    else if (act === 'botset') { try { const B = JSON.parse(window.MGAndroid.botState()).s, o = {};
+        if (v === 'on') o.on = !B.on; else if (v === 'demo') o.demo = !B.demo; else if (v.startsWith('prio:')) o.prio = v.slice(5);
+        else if (v.startsWith('lot:')) o.lot = Math.round((B.lot + (v.endsWith('+') ? 0.01 * (B.lot >= 1 ? 100 : 10) : -0.01 * (B.lot > 1 ? 100 : 10))) * 100) / 100;
+        else if (v.startsWith('maxSL:')) o.maxSL = B.maxSL + (v.endsWith('+') ? 1 : -1);
+        if (o.on && !B.demo) { toast('Pehle DEMO ka tick lagayein'); return; } window.MGAndroid.botSave(JSON.stringify(o)); } catch { } go('bot'); }
+    else if (act === 'botstop') { try { window.MGAndroid.botStop(); } catch { } toast('🛑 Bot band — chalti trade band ki ja rahi hai'); go('bot'); }
     else if (act === 'botacc') { try { window.MGAndroid.botOpenAccess(); } catch { } }
     else if (act === 'botmap1') { try { window.MGAndroid.botMap(true); } catch { } go('bot'); toast('Naqsha shuru — ab MT5 kholein'); }
     else if (act === 'botmap0') { try { window.MGAndroid.botMap(false); } catch { } go('bot'); }
