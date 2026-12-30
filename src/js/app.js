@@ -2367,7 +2367,8 @@ RULES (strict):
     nav('overview'); risk(); renderJournal(); renderFeed(); renderTradeBar();
     load(); pollSpot(); refreshNews();
     const refreshMacro = async () => { try { await M.refresh(); st.macro = M.summarize(st.sym, st.data && st.data.bars['5m']); renderMacro(); if (st.data && st.data.provider !== 'spot') analyzeNow(); } catch { } };
-    if (LS.get('wake', false) && 'wakeLock' in navigator) document.addEventListener('pointerdown', () => { if (!st.wake) wakeOn(); }, { once: true });
+    if (LS.get('wake', false) && NAT && NAT.keepScreen) wakeOn(); // V50: Android remembers ☀ — on at every open
+    else if (LS.get('wake', false) && 'wakeLock' in navigator) document.addEventListener('pointerdown', () => { if (!st.wake) wakeOn(); }, { once: true });
     /* V11.3: one scheduler. Browser timers drive it, and inside the Android app the native service also calls __mgPulse()
        every few seconds, so analysis + alerts keep running with the screen off even if the WebView throttles timers. */
     const JOBS = [['loop', 2000, loop], ['session', 30000, renderSession], ['spot', 15000, pollSpot],

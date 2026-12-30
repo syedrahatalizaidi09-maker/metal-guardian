@@ -16,12 +16,13 @@ import java.io.File
 /** window.MGAndroid inside the web app. */
 class Bridge(private val ctx: Context) {
     @JavascriptInterface fun isApp(): Boolean = true
-    @JavascriptInterface fun notify(level: String, title: String, body: String, tag: String) = Notifier.post(ctx, level, title, body, tag)
+    @JavascriptInterface fun notify(level: String, title: String, body: String, tag: String) { NativeEngine.fromWebNotify(title); Notifier.post(ctx, level, title, body, tag) }
     @JavascriptInterface fun status(text: String) { MonitorService.updateStatus(text); try { WatchLink.status(ctx, text) } catch (_: Throwable) { } }
     /** 🎤 in the AI chat: phone's speech-to-text, result goes back to the page. */
     @JavascriptInterface fun voice() { val a = WebHolder.activity ?: return; a.runOnUiThread { a.startVoice() } }
     /** ☀ button: keep the screen on while the app is open (off = phone's normal screen timeout). */
     @JavascriptInterface fun keepScreen(on: Boolean) {
+        ctx.getSharedPreferences("mg_ui", android.content.Context.MODE_PRIVATE).edit().putBoolean("keepOn", on).apply()
         val a = WebHolder.activity ?: return
         a.runOnUiThread { if (on) a.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else a.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
@@ -31,7 +32,7 @@ class Bridge(private val ctx: Context) {
     /** V41: background log for the 🩺 Health screen */
     @JavascriptInterface fun health(): String = Health.json(ctx)
     @JavascriptInterface fun nativeOk(): Boolean = MonitorService.running
-    @JavascriptInterface fun appVersion(): Int = 43
+    @JavascriptInterface fun appVersion(): Int = 50
     /** V27: is the app allowed to run in the background without battery limits? */
     @JavascriptInterface fun batteryOk(): Boolean = try {
         Build.VERSION.SDK_INT < 23 || (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName)

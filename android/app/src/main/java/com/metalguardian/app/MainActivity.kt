@@ -104,6 +104,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         Notifier.silenceAll(this) // opening the app stops every ringing alert
+        if (getSharedPreferences("mg_ui", MODE_PRIVATE).getBoolean("keepOn", false)) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) // V50: ☀ remembered
         WebHolder.web?.let { it.onResume(); it.resumeTimers(); it.evaluateJavascript("window.__mgSilence&&window.__mgSilence()", null) }
         askFullScreen()
         askBattery()

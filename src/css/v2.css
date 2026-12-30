@@ -163,3 +163,4 @@ body.v2{zoom:var(--uz,1.12)}
 /* V47 compact boxes */
 .u-card.u-bx{position:relative;padding:12px 13px}.u-bx1{margin-top:6px;font-size:16px;line-height:1.35}.u-bx2{margin-top:5px;line-height:1.4}.u-bxs{position:absolute;right:10px;bottom:8px;font-size:13px}
 .g2 .u-card.u-bx .u-bx1{font-size:14px}
+.u-ib.on{background:rgba(245,196,81,.22);border-color:#f5c451}

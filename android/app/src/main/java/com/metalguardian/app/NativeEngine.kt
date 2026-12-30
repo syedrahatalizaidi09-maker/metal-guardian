@@ -26,6 +26,12 @@ object NativeEngine {
     @Volatile private var busy = false
     @Volatile private var lastRun = 0L
     private var last15 = 0L; private var lastNews = 0L
+    /* V50: the page's own alerts (by kind) — native rings unless the page already rang the same thing */
+    private val webAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    fun fromWebNotify(title: String) { val t = title.uppercase(Locale.ENGLISH); val now = System.currentTimeMillis()
+        if ("BARA MOVE" in t) webAt["big"] = now; if ("SCALP" in t) webAt["sc"] = now; if ("TREND" in t) webAt["trend"] = now }
+    private fun webRang(k: String, ms: Long) = System.currentTimeMillis() - (webAt[k] ?: 0L) < ms
+    @Volatile private var stPx = Double.NaN; @Volatile private var stPxAt = 0L; @Volatile private var lastStaleReload = 0L
     private var events: List<Pair<Long, String>> = emptyList()
     @Volatile var lastPrice = Double.NaN; @Volatile var lastPriceAt = 0L
     /** PMEX offset learned from the web app's status line ("Gold 3,681.40 …") */
@@ -63,6 +69,7 @@ object NativeEngine {
     /** web app status line → remember the PMEX difference */
     fun fromStatus(text: String) { val m = Regex("gold\\s+([0-9][0-9,]*\\.?[0-9]*)", RegexOption.IGNORE_CASE).find(text) ?: return
         val px = m.groupValues[1].replace(",", "").toDoubleOrNull() ?: return
+        if (px != stPx) { stPx = px; stPxAt = System.currentTimeMillis() }
         if (!lastPrice.isNaN() && System.currentTimeMillis() - lastPriceAt < 120_000) { off = px - lastPrice; offAt = System.currentTimeMillis() } }
     private fun offNow() = if (!off.isNaN() && System.currentTimeMillis() - offAt < 12 * 3600_000L && abs(off) < 60) off else 0.0
 
@@ -75,20 +82,32 @@ object NativeEngine {
 
     private fun run(ctx: Context) {
         val now = System.currentTimeMillis(); if (!goldOpen(now)) return
-        val webAsleep = now - MonitorService.lastBeat > 45_000
+        // V50: the page counts as asleep when it is silent OR its price has not moved for 90 s (page alive but price stream dead)
+        val pxStuck = stPxAt > 0 && now - stPxAt > 90_000
+        val webAsleep = now - MonitorService.lastBeat > 45_000 || pxStuck
+        if (pxStuck && now - lastStaleReload > 5 * 60_000L) { lastStaleReload = now; Health.log(ctx, "web", "Page ka price ${(now - stPxAt) / 1000} s se ruka — reload kiya")
+            try { android.os.Handler(android.os.Looper.getMainLooper()).post { WebHolder.reload() } } catch (_: Throwable) { } }
         // price + 5m candles
-        val c5 = try { klines("5m", 30) } catch (_: Exception) { emptyList() }
+        val c5 = try { klines("5m", 40) } catch (_: Exception) { emptyList() }
         if (c5.isNotEmpty()) { lastPrice = c5.last().c; lastPriceAt = now }
         val o = offNow()
-        if (webAsleep && c5.size >= 23) { // big move: closed 5m candle ≥ $12 (or 2.5× normal), or ≥ $15 in 15 min
+        if (c5.size >= 23) { // big move: closed 5m candle ≥ $12 (or 2.5× normal), or ≥ $15 in 15 min
             val k = c5[c5.size - 2]; val avg = c5.subList(c5.size - 22, c5.size - 2).map { it.h - it.l }.average(); val rng = k.h - k.l
             val mv15 = k.c - c5[c5.size - 5].c
-            if (now - k.t < 15 * 60_000L && (rng >= 12 || (avg > 0 && rng > 2.5 * avg) || abs(mv15) >= 15) && first(ctx, "big:${k.t}")) {
+            if (now - k.t < 15 * 60_000L && now - (k.t + 300_000L) > 45_000 && !webRang("big", 10 * 60_000L) && (rng >= 12 || (avg > 0 && rng > 2.5 * avg) || abs(mv15) >= 15) && first(ctx, "big:${k.t}")) {
                 val up = if (abs(mv15) >= 15) mv15 > 0 else k.c > k.o
                 Notifier.post(ctx, "loud", "🚨 GOLD BARA MOVE ${if (up) "▲ UPAR" else "▼ NEECHE"}",
-                    "5-min candle \$${"%.1f".format(rng)} · 15 min ${if (mv15 >= 0) "+" else ""}${"%.1f".format(mv15)} · abhi ${f(k.c + o)}. Peeche mat bhaagein — pullback ka intezar.\n(App ka background engine — page so raha tha)", "native-big")
-                Health.log(ctx, "native", "Bara move alert bheja (page so raha tha)") }
+                    "5-min candle \$${"%.1f".format(rng)} · 15 min ${if (mv15 >= 0) "+" else ""}${"%.1f".format(mv15)} · abhi ${f(k.c + o)}. Peeche mat bhaagein — pullback ka intezar.\n(App ka background engine)", "native-big")
+                Health.log(ctx, "native", "Bara move alert bheja") }
         }
+        // V50: slow one-way move — \$20 in 1 h or \$30 in 2 h (closed 5m candles). Information, not a trade signal.
+        if (c5.size >= 26) { val k = c5[c5.size - 2]; val m1 = k.c - c5[c5.size - 14].c; val m2 = k.c - c5[c5.size - 26].c
+            val hit = if (abs(m1) >= 20) m1 else if (abs(m2) >= 30) m2 else 0.0
+            if (hit != 0.0) { val up = hit > 0; val p = sp(ctx); val key = if (up) "slowU" else "slowD"
+                if (now - p.getLong(key, 0L) > 60 * 60_000L) { p.edit().putLong(key, now).apply()
+                    Notifier.post(ctx, "loud", if (up) "📈 GOLD LAMBI CHARHAI" else "📉 GOLD LAMBI GIRAWAT",
+                        "1 ghante mein ${if (m1 >= 0) "+" else ""}${"%.1f".format(m1)} · 2 ghante mein ${if (m2 >= 0) "+" else ""}${"%.1f".format(m2)} · abhi ${f(k.c + o)}.\nMarket ek taraf chal rahi hai. ${if (up) "SELL" else "BUY"} trade ho to SL check karein. Maloomat — signal nahi.", "native-slow")
+                    Health.log(ctx, "native", "Lambi ${if (up) "charhai" else "girawat"} alert bheja") } } }
         // 15m: scalp rule + trend, once per closed candle
         val closed = now / 900_000L * 900_000L - 900_000L
         if (closed != last15 && now - (closed + 900_000L) < 5 * 60_000L) try {
@@ -102,12 +121,14 @@ object NativeEngine {
                 val need = if (nyOpen(b.t)) 25.0 else 30.0
                 val slopeOk = d != 0 && sign(e80[i] - e80[i - 4]).toInt() == d // V42: 1h trend line still moving our way
                 val tier = if (!slopeOk) 0 else if (ax[i] > need) 1 else if (ax[i] > need - 5) 2 else 0
-                if (webAsleep && tier > 0 && first(ctx, "sc:${b.t}")) {
+                // V50: page gets 60 s to ring first; if it did not, native rings
+                val scOk = tier > 0 && (webAsleep || (!webRang("sc", 10 * 60_000L) && run { Thread.sleep(60_000); !webRang("sc", 10 * 60_000L) }))
+                if (scOk && first(ctx, "sc:${b.t}")) {
                     val dv = posDv()?.times(d); val aplus = tier == 1 && dv != null && dv > 1
                     val e = b.c + o; val buy = d > 0; val t2 = tier == 2 || (tier == 1 && dv != null && !aplus)
                     Notifier.post(ctx, if (t2) "alert" else "loud", "🟣 ${if (aplus) "A+ " else if (t2) "HALKA " else ""}SCALP ${if (buy) "BUY" else "SELL"} Gold ${f(e)}",
                         "ENTRY ${f(e)} · SL ${f(e - d * 10)} · TP1 ${f(e + d * 15)} · TP2 ${f(e + d * 30)}\nM15 pullback trend ke saath · ADX ${ax[i].toInt()} · entry \$2 se zyada door ho to na lein · max 3 ghante · test ~${if (aplus) "58" else if (t2) "46" else "52"}%${if (dv != null) " · bheed farq ${"%.1f".format(dv)}σ" else ""}\n(App ka background engine — page so raha tha)", "opp-native-sc-${b.t}")
-                    Health.log(ctx, "native", "🟣 Scalp ${if (buy) "BUY" else "SELL"} alert bheja (page so raha tha)") }
+                    Health.log(ctx, "native", "🟣 Scalp ${if (buy) "BUY" else "SELL"} alert bheja") }
                 val dir = sign(e20[i] - e50[i]).toInt(); val prev = sign(e20[i - 1] - e50[i - 1]).toInt(); val p = sp(ctx); val saved = p.getInt("trDir", 0)
                 if (dir != 0 && dir == prev && dir != saved) { p.edit().putInt("trDir", dir).apply()
                     if (webAsleep && saved != 0 && ax[i] >= 20) Notifier.post(ctx, "alert", "📈 Naya trend: ${if (dir > 0) "UPAR ▲" else "NEECHE ▼"} (M15)",

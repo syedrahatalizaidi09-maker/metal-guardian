@@ -607,6 +607,7 @@ body.v2{zoom:var(--uz,1.12)}
 /* V47 compact boxes */
 .u-card.u-bx{position:relative;padding:12px 13px}.u-bx1{margin-top:6px;font-size:16px;line-height:1.35}.u-bx2{margin-top:5px;line-height:1.4}.u-bxs{position:absolute;right:10px;bottom:8px;font-size:13px}
 .g2 .u-card.u-bx .u-bx1{font-size:14px}
+.u-ib.on{background:rgba(245,196,81,.22);border-color:#f5c451}
 
 </style>
 </head>
@@ -5014,7 +5015,8 @@ RULES (strict):
     nav('overview'); risk(); renderJournal(); renderFeed(); renderTradeBar();
     load(); pollSpot(); refreshNews();
     const refreshMacro = async () => { try { await M.refresh(); st.macro = M.summarize(st.sym, st.data && st.data.bars['5m']); renderMacro(); if (st.data && st.data.provider !== 'spot') analyzeNow(); } catch { } };
-    if (LS.get('wake', false) && 'wakeLock' in navigator) document.addEventListener('pointerdown', () => { if (!st.wake) wakeOn(); }, { once: true });
+    if (LS.get('wake', false) && NAT && NAT.keepScreen) wakeOn(); // V50: Android remembers ☀ — on at every open
+    else if (LS.get('wake', false) && 'wakeLock' in navigator) document.addEventListener('pointerdown', () => { if (!st.wake) wakeOn(); }, { once: true });
     /* V11.3: one scheduler. Browser timers drive it, and inside the Android app the native service also calls __mgPulse()
        every few seconds, so analysis + alerts keep running with the screen off even if the WebView throttles timers. */
     const JOBS = [['loop', 2000, loop], ['session', 30000, renderSession], ['spot', 15000, pollSpot],
@@ -5818,7 +5820,7 @@ RULES (strict):
   function shell() {
     document.body.classList.add('v2');
     const root = document.createElement('div'); root.id = 'u2';
-    root.innerHTML = `<header class="u-top"><button class="u-back" data-act="back" aria-label="Back">‹</button><div class="u-title" id="u2t"></div><div class="u-tr"><button class="u-ib" data-act="go" data-v="inbox" aria-label="Inbox">🔔<i id="u2bd"></i></button><button class="u-ib" data-act="go" data-v="ai" aria-label="AI">✦</button><button class="u-ib" data-act="refresh" aria-label="Refresh">⟳</button></div></header>
+    root.innerHTML = `<header class="u-top"><button class="u-back" data-act="back" aria-label="Back">‹</button><div class="u-title" id="u2t"></div><div class="u-tr"><button class="u-ib" data-act="go" data-v="inbox" aria-label="Inbox">🔔<i id="u2bd"></i></button><button class="u-ib" data-act="go" data-v="ai" aria-label="AI">✦</button><button class="u-ib${LS.get('wake', false) ? ' on' : ''}" id="u2wake" data-act="wake" aria-label="Screen on">☀</button><button class="u-ib" data-act="refresh" aria-label="Refresh">⟳</button></div></header>
       <main id="u2v"></main><nav class="u-nav">${[['home', 'Home'], ['opp', 'Opportunity'], ['trend', 'Trend'], ['ai', 'AI'], ['more', 'More']].map(([k, l]) => `<button data-act="nav" data-v="${k}" id="u2n-${k}"><span class="i">${ico[k]}</span>${l}<em></em></button>`).join('')}</nav>
       <div class="u-sh" id="u2s"><div class="u-dim" data-act="close"></div><div class="u-sheet"><div class="u-grab"></div><button class="u-x" data-act="close" aria-label="Band">✕</button><div id="u2sb"></div></div></div>`;
     document.body.appendChild(root);
@@ -5879,6 +5881,7 @@ RULES (strict):
     else if (act === 'fs' || act === 'fn') { const k = 'u_' + act, x = Math.max(0.85, Math.min(1.8, +LS.get(k, 1) + 0.15 * +v)); LS.set(k, x); drawSheet(); }
     else if (act === 'wk') { if (U.sheet) { U.sheet = { kind: 'wk' }; drawSheet(); } else openSheet('wk'); }
     else if (act === 'legacy') legacy(v);
+    else if (act === 'wake') { try { $('wakeBtn').click(); } catch { } setTimeout(() => { const on = LS.get('wake', false); const w = document.getElementById('u2wake'); if (w) w.classList.toggle('on', !!on); if (!on) toast('Screen normal — phone ka timeout'); }, 300); }
     else if (act === 'refresh') { try { load(); pollSpot(); refreshNews(); } catch { } toast('⟳ Data dobara load ho raha hai'); }
     else if (act === 'where') openSheet('where');
     else if (act === 'gonow') { closeSheet(); setTimeout(() => go('now'), 30); }
