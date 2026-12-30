@@ -777,7 +777,7 @@
   function shell() {
     document.body.classList.add('v2');
     const root = document.createElement('div'); root.id = 'u2';
-    root.innerHTML = `<header class="u-top"><button class="u-back" data-act="back" aria-label="Back">‹</button><div class="u-title" id="u2t"></div><div class="u-tr"><button class="u-ib" data-act="go" data-v="inbox" aria-label="Inbox">🔔<i id="u2bd"></i></button><button class="u-ib" data-act="go" data-v="ai" aria-label="AI">✦</button><button class="u-ib" data-act="refresh" aria-label="Refresh">⟳</button></div></header>
+    root.innerHTML = `<header class="u-top"><button class="u-back" data-act="back" aria-label="Back">‹</button><div class="u-title" id="u2t"></div><div class="u-tr"><button class="u-ib" data-act="go" data-v="inbox" aria-label="Inbox">🔔<i id="u2bd"></i></button><button class="u-ib" data-act="go" data-v="ai" aria-label="AI">✦</button><button class="u-ib${LS.get('wake', false) ? ' on' : ''}" id="u2wake" data-act="wake" aria-label="Screen on">☀</button><button class="u-ib" data-act="refresh" aria-label="Refresh">⟳</button></div></header>
       <main id="u2v"></main><nav class="u-nav">${[['home', 'Home'], ['opp', 'Opportunity'], ['trend', 'Trend'], ['ai', 'AI'], ['more', 'More']].map(([k, l]) => `<button data-act="nav" data-v="${k}" id="u2n-${k}"><span class="i">${ico[k]}</span>${l}<em></em></button>`).join('')}</nav>
       <div class="u-sh" id="u2s"><div class="u-dim" data-act="close"></div><div class="u-sheet"><div class="u-grab"></div><button class="u-x" data-act="close" aria-label="Band">✕</button><div id="u2sb"></div></div></div>`;
     document.body.appendChild(root);
@@ -838,6 +838,7 @@
     else if (act === 'fs' || act === 'fn') { const k = 'u_' + act, x = Math.max(0.85, Math.min(1.8, +LS.get(k, 1) + 0.15 * +v)); LS.set(k, x); drawSheet(); }
     else if (act === 'wk') { if (U.sheet) { U.sheet = { kind: 'wk' }; drawSheet(); } else openSheet('wk'); }
     else if (act === 'legacy') legacy(v);
+    else if (act === 'wake') { try { $('wakeBtn').click(); } catch { } setTimeout(() => { const on = LS.get('wake', false); const w = document.getElementById('u2wake'); if (w) w.classList.toggle('on', !!on); if (!on) toast('Screen normal — phone ka timeout'); }, 300); }
     else if (act === 'refresh') { try { load(); pollSpot(); refreshNews(); } catch { } toast('⟳ Data dobara load ho raha hai'); }
     else if (act === 'where') openSheet('where');
     else if (act === 'gonow') { closeSheet(); setTimeout(() => go('now'), 30); }
