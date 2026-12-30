@@ -30,6 +30,11 @@ class MainActivity : Activity() {
         @JavascriptInterface fun openAccess() { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         @JavascriptInterface fun batteryOk(): Boolean = (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
         @SuppressLint("BatteryLife") @JavascriptInterface fun askBattery() { try { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { } }
+        @JavascriptInterface fun login(e: String, p: String): String = Auth.login(this@MainActivity, e, p) ?: ""
+        @JavascriptInterface fun logout() = Auth.logout(this@MainActivity)
+        @JavascriptInterface fun keepOn(on: Boolean) { Store.sp(this@MainActivity).edit().putBoolean("keepOn", on).apply() }
+        @JavascriptInterface fun test(): String = Brain.testCycle(this@MainActivity)
+        @JavascriptInterface fun export(): String = Export.run(this@MainActivity)
         @JavascriptInterface fun openMt5() { packageManager.getLaunchIntentForPackage(Hands.MT5)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     }
 }

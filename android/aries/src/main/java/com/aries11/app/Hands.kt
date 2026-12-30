@@ -24,7 +24,7 @@ class Hands : AccessibilityService() {
     private val worker = Thread {
         while (true) { val j = try { q.take() } catch (_: InterruptedException) { break }
             running = true
-            try { when (j.kind) { "open" -> doOpen(j.data); "close" -> doClose(j.data); "check" -> doCheck(j.data); "modify" -> doModify(j.data) } }
+            try { when (j.kind) { "open" -> doOpen(j.data); "close" -> doClose(j.data); "check" -> doCheck(j.data); "modify" -> doModify(j.data); "test" -> doTest(j.data) } }
             catch (e: Exception) { Brain.failed(this, j.data, j.kind, "Ghalti: ${e.message ?: e.javaClass.simpleName}") }
             finally { running = false; try { backToApp() } catch (_: Exception) { } }
         }
@@ -137,5 +137,10 @@ class Hands : AccessibilityService() {
             val d = o.getInt("d"); val pm = Engine.pmex(); val res = if (!pm.isNaN() && (pm - o.optDouble("tpPx")) * d >= -0.5) "TP" else "SL"
             Brain.closed(this, res, Double.NaN, if (res == "TP") "MT5 ne TP par band ki" else "MT5 ne SL par band ki") } }
         catch (e: Stop) { Store.log(this, "Check nahi ho saka: ${e.message}") } }
+    private fun doTest(s: JSONObject) { doOpen(s); val o = Brain.open(this) ?: run { Store.log(this, "🧪 Test: order wala qadam nakam (upar log dekhein)"); return }
+        Store.log(this, "🧪 1/3 ✅ order + SL/TP + fill price"); nap(2000)
+        doModify(JSONObject(o.toString()).put("newSl", o.getDouble("curSl") + 1.0)); val o2 = Brain.open(this)
+        Store.log(this, if (o2 != null && abs(o2.getDouble("curSl") - (o.getDouble("curSl") + 1.0)) < 0.05) "🧪 2/3 ✅ SL \$1 khiska" else "🧪 2/3 ⚠️ SL khiskana nakam"); nap(2000)
+        doClose(Brain.open(this) ?: o); Store.log(this, if (Brain.open(this) == null) "🧪 3/3 ✅ band — TEST KAMYAB" else "🧪 3/3 ⚠️ band nahi hui — MT5 mein khud band karein") }
     private fun backToApp() { packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }
 }

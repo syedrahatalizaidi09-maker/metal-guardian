@@ -50,9 +50,7 @@ object Engine {
         val e9 = Ind.ema(cl, 9); val e21 = Ind.ema(cl, 21); val e80 = Ind.ema(cl, 80); val e320 = Ind.ema(cl, 320); val ax = Ind.adx(B15)
         atr15 = Ind.atr(B15, i, 14); atr5 = Ind.atr(B5, B5.size - 1, 20)
         val trd = sign(e80[i] - e320[i]).toInt(); val slope = sign(e80[i] - e80[i - 4]).toInt()
-        // Market Mode (tested V44): ATR16 quintile × NY hour → expected 2 h range
-        val a16 = B15.takeLast(16).map { it.h - it.l }.average(); val q = Ind.VM_EDGES.count { a16 > it }; val pred = Ind.VM_TAB[q][T.nyHour(now)]
-        val mode = if (pred >= 35) "VOLATILE" else if (pred >= 25) "ACTIVE" else if (pred >= 15) "NORMAL" else "QUIET"
+        val (mode, pred) = Rules.mode(B15, T.nyHour(now))
         // levels (context): today / yesterday high-low from 1h bars (PKT day)
         val today = T.day(now); val yd = T.day(now - 86400_000L)
         val tH = H1.filter { T.day(it.t) == today }; val yH = H1.filter { T.day(it.t) == yd }
@@ -73,23 +71,17 @@ object Engine {
         val blocked = if (mode == "QUIET") "QUIET market" else if (nb != null) "news: $nb" else null
         // 🟣 SCALP — once per closed 15m candle (same rule as Metal Guardian E.scalp15, tier 1 only)
         if (b.t != last15 && now - (b.t + 900_000L) < 4 * 60_000L) { last15 = b.t
-            val d = if (trd > 0 && e9[i] > e21[i] && b.l <= e21[i] && b.c > e9[i]) 1 else if (trd < 0 && e9[i] < e21[i] && b.h >= e21[i] && b.c < e9[i]) -1 else 0
-            val need = if (T.nyOpen(b.t)) 25.0 else 30.0
-            if (d != 0 && slope == d && ax[i] > need) { val ap = dv != null && dv!! * d > 1
-                val s = JSONObject().put("id", "SC:${b.t}").put("model", "SCALP").put("side", if (d > 0) "BUY" else "SELL").put("d", d).put("entry", b.c + o)
-                    .put("sl", 10.0).put("aplus", ap).put("why", "15m pullback trend ke saath · ADX ${ax[i].toInt()}${if (ap) " · 🏅 A+ bheed" else ""}").put("ev", if (ap) 3.5 else 1.5)
+            Rules.scalp(B15, T.nyOpen(b.t), dv)?.let { g -> val s = sigJson(g, "SC:${b.t}", o).put("aplus", g.ev > 2)
                 if (blocked != null) Store.log(c, "⏭ 🟣 ${s.getString("side")} — $blocked") else Brain.signal(c, s) } }
         // 🧪 BURST — once per closed 5m candle
         val k = B5.last()
         if (k.t != last5 && now - (k.t + 300_000L) < 2 * 60_000L) { last5 = k.t
-            val n = B5.size - 1; val a20 = Ind.atr(B5, n - 1, 20); val v20 = B5.subList(n - 20, n).map { it.v }.average(); val rng = k.h - k.l
-            if (a20 > 0 && v20 > 0 && rng >= 2 * a20 && k.v >= 2 * v20) { val pos = (k.c - k.l) / rng; val d = if (pos >= 0.75) 1 else if (pos <= 0.25) -1 else 0
-                if (d != 0 && slope == d && ax[i] > 25) { val sl = ((if (d > 0) k.c - k.l else k.h - k.c) + 0.5).coerceIn(3.0, 15.0)
-                    val s = JSONObject().put("id", "BU:${k.t}").put("model", "BURST").put("side", if (d > 0) "BUY" else "SELL").put("d", d).put("entry", k.c + o)
-                        .put("sl", sl).put("why", "5m candle ${"%.1f".format(rng / a20)}× bari · volume ${"%.1f".format(k.v / v20)}× · trend ke saath · ADX ${ax[i].toInt()}").put("ev", 0.7)
-                    if (blocked != null) Store.log(c, "⏭ 🧪 ${s.getString("side")} — $blocked") else Brain.signal(c, s) } } }
+            Rules.burst(B5, B15.filter { it.t + 900_000L <= k.t + 300_000L })?.let { g -> val s = sigJson(g, "BU:${k.t}", o)
+                if (blocked != null) Store.log(c, "⏭ 🧪 ${s.getString("side")} — $blocked") else Brain.signal(c, s) } }
     }
 
+    private fun sigJson(g: Rules.Sig, id: String, o: Double) = JSONObject().put("id", id).put("model", g.model).put("side", if (g.d > 0) "BUY" else "SELL").put("d", g.d)
+        .put("entry", g.entry + o).put("sl", g.sl).put("why", g.why).put("ev", g.ev)
     private fun mk(now: Long) {
         val m = JSONObject(Net.get("https://syedrahatalizaidi09-maker.github.io/metal-guardian/data/market.json?t=" + now / 600000))
         val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.ENGLISH); val cal = m.optJSONArray("calendar") ?: JSONArray()
