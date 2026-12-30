@@ -71,6 +71,7 @@ object NativeEngine {
         val px = m.groupValues[1].replace(",", "").toDoubleOrNull() ?: return
         if (px != stPx) { stPx = px; stPxAt = System.currentTimeMillis() }
         if (!lastPrice.isNaN() && System.currentTimeMillis() - lastPriceAt < 120_000) { off = px - lastPrice; offAt = System.currentTimeMillis() } }
+    fun pmexPrice(): Double = if (!lastPrice.isNaN() && System.currentTimeMillis() - lastPriceAt < 120_000) lastPrice + offNow() else Double.NaN
     private fun offNow() = if (!off.isNaN() && System.currentTimeMillis() - offAt < 12 * 3600_000L && abs(off) < 60) off else 0.0
 
     /** called from the service pulse (every 5 s); runs every 20 s on a background thread */
@@ -91,6 +92,7 @@ object NativeEngine {
         val c5 = try { klines("5m", 40) } catch (_: Exception) { emptyList() }
         if (c5.isNotEmpty()) { lastPrice = c5.last().c; lastPriceAt = now }
         val o = offNow()
+        try { Bot.tick(ctx) } catch (_: Throwable) { }
         if (c5.size >= 23) { // big move: closed 5m candle ≥ $12 (or 2.5× normal), or ≥ $15 in 15 min
             val k = c5[c5.size - 2]; val avg = c5.subList(c5.size - 22, c5.size - 2).map { it.h - it.l }.average(); val rng = k.h - k.l
             val mv15 = k.c - c5[c5.size - 5].c
@@ -128,6 +130,7 @@ object NativeEngine {
                     val e = b.c + o; val buy = d > 0; val t2 = tier == 2 || (tier == 1 && dv != null && !aplus)
                     Notifier.post(ctx, if (t2) "alert" else "loud", "🟣 ${if (aplus) "A+ " else if (t2) "HALKA " else ""}SCALP ${if (buy) "BUY" else "SELL"} Gold ${f(e)}",
                         "ENTRY ${f(e)} · SL ${f(e - d * 10)} · TP1 ${f(e + d * 15)} · TP2 ${f(e + d * 30)}\nM15 pullback trend ke saath · ADX ${ax[i].toInt()} · entry \$2 se zyada door ho to na lein · max 3 ghante · test ~${if (aplus) "58" else if (t2) "46" else "52"}%${if (dv != null) " · bheed farq ${"%.1f".format(dv)}σ" else ""}\n(App ka background engine — page so raha tha)", "opp-native-sc-${b.t}")
+                    try { Bot.signal(ctx, org.json.JSONObject().put("id", "N:SC:${b.t}").put("cat", "scalp").put("label", "🟣 Scalp").put("side", if (buy) "BUY" else "SELL").put("entry", e).put("sl", e - d * 10).put("tp", e + d * 15).put("p", if (aplus) 0.58 else if (t2) 0.47 else 0.52).put("validUntil", b.t + 900_000L + 5 * 60_000L).put("holdUntil", b.t + 900_000L + 3 * 3600_000L)) } catch (_: Throwable) { }
                     Health.log(ctx, "native", "🟣 Scalp ${if (buy) "BUY" else "SELL"} alert bheja") }
                 val dir = sign(e20[i] - e50[i]).toInt(); val prev = sign(e20[i - 1] - e50[i - 1]).toInt(); val p = sp(ctx); val saved = p.getInt("trDir", 0)
                 if (dir != 0 && dir == prev && dir != saved) { p.edit().putInt("trDir", dir).apply()
