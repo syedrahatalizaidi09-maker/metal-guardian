@@ -21,6 +21,7 @@
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
+        <package android:name="net.metaquotes.metatrader5" />
     </queries>
 
     <application
@@ -69,6 +70,15 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+
+        <service
+            android:name=".MgAccess"
+            android:exported="true"
+            android:label="Metal Guardian Bot"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/mg_access" />
+        </service>
 
         <receiver android:name=".KeepAlive" android:exported="false" />
         <receiver android:name=".BootReceiver" android:exported="true">
