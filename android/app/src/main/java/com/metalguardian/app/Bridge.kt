@@ -32,7 +32,15 @@ class Bridge(private val ctx: Context) {
     /** V41: background log for the 🩺 Health screen */
     @JavascriptInterface fun health(): String = Health.json(ctx)
     @JavascriptInterface fun nativeOk(): Boolean = MonitorService.running
-    @JavascriptInterface fun appVersion(): Int = 50
+    @JavascriptInterface fun appVersion(): Int = 51
+    /* V51 bot step 1: MT5 screen map */
+    @JavascriptInterface fun botAccessOk(): Boolean = MgAccess.instance != null
+    @JavascriptInterface fun botOpenAccess() { try { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { } }
+    @JavascriptInterface fun botMap(on: Boolean) = MgAccess.setMap(ctx, on)
+    @JavascriptInterface fun botMapOn(): Boolean = MgAccess.mapOn(ctx)
+    @JavascriptInterface fun botMapCount(): Int = MgAccess.count(ctx)
+    @JavascriptInterface fun botMapText(): String = MgAccess.text(ctx)
+    @JavascriptInterface fun botOpenMt5() { try { ctx.packageManager.getLaunchIntentForPackage(MgAccess.MT5)?.let { ctx.startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } } catch (_: Exception) { } }
     /** V27: is the app allowed to run in the background without battery limits? */
     @JavascriptInterface fun batteryOk(): Boolean = try {
         Build.VERSION.SDK_INT < 23 || (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName)

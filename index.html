@@ -5687,7 +5687,7 @@ RULES (strict):
   }
 
   function vMore() {
-    const it = [['wk', '🗞️', 'Weekend Bulletin (hafte ka khulasa)'], ['flow', '🌊', 'Order flow (bare orders)'], ['hist', '📜', 'History (saare signals)'], ['scalpwin', '🟣', 'Scalp window (M1/M5/M15)'], ['chartwin', '📈', 'MT5 jaisa chart'], ['report', '📊', 'Signal report'], ['journal', '▤', 'Trade journal'], ['risk', '⛨', 'Risk calculator'], ['inbox', '🔔', 'Alerts inbox'], ['aikey', '🔑', 'AI key'], ['size', '🔠', `Size: ${(SIZES.find(x => x[0] === uiZ()) || SIZES[1])[1]} (tap = badlein)`], ['sci', '🔬', 'Summary & Rules (har box)'], ['health', '🩺', 'App ki sehat (background)'], ['settings', '⚙', 'Data, PMEX aur settings'], ['logout', '🔒', 'Logout']];
+    const it = [['wk', '🗞️', 'Weekend Bulletin (hafte ka khulasa)'], ['flow', '🌊', 'Order flow (bare orders)'], ['hist', '📜', 'History (saare signals)'], ['scalpwin', '🟣', 'Scalp window (M1/M5/M15)'], ['chartwin', '📈', 'MT5 jaisa chart'], ['report', '📊', 'Signal report'], ['journal', '▤', 'Trade journal'], ['risk', '⛨', 'Risk calculator'], ['inbox', '🔔', 'Alerts inbox'], ['aikey', '🔑', 'AI key'], ['size', '🔠', `Size: ${(SIZES.find(x => x[0] === uiZ()) || SIZES[1])[1]} (tap = badlein)`], ['sci', '🔬', 'Summary & Rules (har box)'], ['bot', '🤖', 'Bot (MT5) — setup'], ['health', '🩺', 'App ki sehat (background)'], ['settings', '⚙', 'Data, PMEX aur settings'], ['logout', '🔒', 'Logout']];
     return `<div class="u-list">${it.map(([v, i, t]) => `<button class="u-li" data-act="${['aikey', 'logout', 'wk', 'scalpwin', 'chartwin', 'size'].includes(v) ? v : 'go'}" data-v="${v}"><span>${i}</span>${t}<em>›</em></button>`).join('')}</div>
       <div class="u-card"><div class="sb s"><span>Popup alarm</span><button class="u-tg ${st.popOn ? 'on' : ''}" data-act="popon">${st.popOn ? 'ON' : 'OFF'}</button></div><div class="sb s" style="margin-top:8px"><span>Sound</span><button class="u-tg ${st.sound ? 'on' : ''}" data-act="sound">${st.sound ? 'ON' : 'OFF'}</button></div><div class="sb s" style="margin-top:8px"><span>PMEX price</span><button class="u-tg ${st.pmMode ? 'on' : ''}" data-act="pm">${st.pmMode ? 'ON' : 'OFF'}</button></div></div>
       <div class="t mut" style="padding:4px">Metal Guardian V41 · faisla aap ka — app sirf maloomat deti hai, order nahi lagati.</div>`;
@@ -5711,6 +5711,20 @@ RULES (strict):
   function staleWatch() { const a = staleAge(); if (a < 60e3 || document.hidden) return; const last = +(sessionStorage.getItem('mgStaleRl') || 0);
     if (Date.now() - last < 5 * 60e3) return; sessionStorage.setItem('mgStaleRl', Date.now()); location.reload(); }
   setInterval(staleWatch, 10e3);
+  /* V51: bot step 1 — permission + MT5 screen map (no trading yet) */
+  function vBot() { const A = window.MGAndroid; let ver = 0, ok = false, on = false, n = 0;
+    try { ver = A.appVersion(); ok = !!A.botAccessOk(); on = !!A.botMapOn(); n = A.botMapCount(); } catch { }
+    if (!A || ver < 51) return `<div class="u-card"><h3>🤖 Bot</h3><p>Is ke liye nayi APK (V51) chahiye. S10 Plus par nayi Metal Guardian APK install karein.</p></div>`;
+    return `<div class="u-card hl"><h3>🤖 Bot — Qadam 1: MT5 ka naqsha</h3><p class="t">Abhi bot <b>koi trade nahi lagata</b>. Sirf MT5 ki screens ka naqsha (kaunsa button kahan) save karta hai, taake agle qadam mein sahi jagah tap kare. <b>Sirf demo account</b> mein karein.</p></div>
+      <div class="u-card"><div class="sb"><b>1. Ijazat (Accessibility)</b><b class="${ok ? 'up' : 'dn'}">${ok ? '✓ ON' : '✗ band'}</b></div>
+        ${ok ? '' : `<p class="t" style="margin-top:6px">Button dabayein → <b>Installed apps</b> (ya Downloaded apps) → <b>Metal Guardian Bot</b> → ON → Allow. Phir wapas aa kar ⟳ dabayein.</p><button class="u-btn" data-act="botacc">Ijazat dein ›</button>`}</div>
+      <div class="u-card"><div class="sb"><b>2. Naqsha</b><b class="${on ? 'up' : ''}">${on ? '● chal raha · ' + n + ' screen' : n ? n + ' screen save' : 'band'}</b></div>
+        ${on ? `<ol class="k" style="margin-top:6px"><li>MT5 kholein (neeche button)</li><li>Ye screens ek ek kar ke kholein, har screen par 2 second rukein:<br>Quotes → XAUUSD/gold par tap → <b>New Order</b> (Buy/Sell wala page) → Volume, SL, TP ke khanay par tap → wapas → <b>Trade</b> tab → chalti trade par lamba tap (Modify / Close) → <b>History</b></li><li><b>Koi order mat lagayein</b> — sirf screens kholein</li><li>Wapas aa kar STOP → File bhejein</li></ol>
+          <div class="g2" style="margin-top:8px"><button class="u-btn" data-act="botmt5">MT5 kholein ›</button><button class="u-btn" data-act="botmap0">⏹ STOP</button></div>`
+        : `<button class="u-btn" data-act="botmap1" ${ok ? '' : 'disabled'} style="margin-top:8px">▶ Naqsha START</button>`}
+        ${!on && n ? `<button class="u-btn" data-act="botshare" style="margin-top:8px">📤 File bhejein (${n} screen)</button><p class="t mut" style="margin-top:6px">WhatsApp/Files mein save karein aur yahan chat mein bhej dein.</p>` : ''}</div>
+      <div class="u-card"><b>Agle qadam (baad mein)</b><p class="t" style="margin-top:6px">Bot settings: ON/OFF, priority (Scalp / Intraday / Long), lot, SL/TP, ek waqt mein ek trade, behtar signal par switch, din ki nuksaan ki had, 🛑 band button, har trade ka record.</p></div>`; }
+  document.addEventListener('visibilitychange', () => { try { if (!document.hidden && U.view === 'bot') go('bot', null, false); } catch { } });
   function vHealth() { let nat = [], ok = null, bat = null, ver = 0;
     try { nat = JSON.parse(window.MGAndroid.health()); } catch { } try { ok = !!window.MGAndroid.nativeOk(); } catch { } try { bat = !!window.MGAndroid.batteryOk(); } catch { } try { ver = window.MGAndroid.appVersion(); } catch { }
     const rows = [...nat.map(x => ({ t: x.t, k: x.k === 'native' ? '🛡️' : x.k === 'web' ? '🌐' : '📱', x: x.x })), ...U.sleeps.map(x => ({ t: x.to, k: '😴', x: `Page ${dur(x.to - x.from)} so gaya tha (${pkt(x.from)}–${pkt(x.to)})` }))].sort((a, b) => b.t - a.t).slice(0, 60);
@@ -5814,7 +5828,7 @@ RULES (strict):
   const hostView = v => () => `<div class="u-host" id="u2host" data-host="${v}"></div>`;
 
   /* =============================== SHELL =============================== */
-  const VIEWS = { home: ['Metal Guardian', vHome, 1], opp: ['🎯 Opportunity', vOpp, 1], news: ['📰 News', vNews, 1], newsd: ['📰 News', vNewsD, 1], levels: ['🧱 Levels', vLevels, 1], trend: ['📈 Trend', vTrend, 1], plan: ['📅 Aaj ka Plan', vPlan, 1], now: ['🔍 Abhi ka jaiza', vNow, 1], flow: ['🌊 Order flow', vFlow, 1], trade: ['📌 Meri trade', vTrade, 1], ai: ['✦ Guardian AI', vAI, 0], more: ['☰ More', vMore, 0], hist: ['📜 History', vHist, 1], health: ['🩺 Health', vHealth, 1], sci: ['🔬 Summary & Rules', vSci, 1] };
+  const VIEWS = { home: ['Metal Guardian', vHome, 1], opp: ['🎯 Opportunity', vOpp, 1], news: ['📰 News', vNews, 1], newsd: ['📰 News', vNewsD, 1], levels: ['🧱 Levels', vLevels, 1], trend: ['📈 Trend', vTrend, 1], plan: ['📅 Aaj ka Plan', vPlan, 1], now: ['🔍 Abhi ka jaiza', vNow, 1], flow: ['🌊 Order flow', vFlow, 1], trade: ['📌 Meri trade', vTrade, 1], ai: ['✦ Guardian AI', vAI, 0], more: ['☰ More', vMore, 0], hist: ['📜 History', vHist, 1], health: ['🩺 Health', vHealth, 1], bot: ['🤖 Bot', vBot, 1], sci: ['🔬 Summary & Rules', vSci, 1] };
   for (const k in HOSTS) VIEWS[k] = [HOSTS[k], hostView(k), 0];
   const NAVV = { home: 'home', opp: 'opp', hist: 'opp', trend: 'trend', ai: 'ai' };
   function shell() {
@@ -5882,7 +5896,12 @@ RULES (strict):
     else if (act === 'wk') { if (U.sheet) { U.sheet = { kind: 'wk' }; drawSheet(); } else openSheet('wk'); }
     else if (act === 'legacy') legacy(v);
     else if (act === 'wake') { try { $('wakeBtn').click(); } catch { } setTimeout(() => { const on = LS.get('wake', false); const w = document.getElementById('u2wake'); if (w) w.classList.toggle('on', !!on); if (!on) toast('Screen normal — phone ka timeout'); }, 300); }
-    else if (act === 'refresh') { try { load(); pollSpot(); refreshNews(); } catch { } toast('⟳ Data dobara load ho raha hai'); }
+    else if (act === 'botacc') { try { window.MGAndroid.botOpenAccess(); } catch { } }
+    else if (act === 'botmap1') { try { window.MGAndroid.botMap(true); } catch { } go('bot'); toast('Naqsha shuru — ab MT5 kholein'); }
+    else if (act === 'botmap0') { try { window.MGAndroid.botMap(false); } catch { } go('bot'); }
+    else if (act === 'botmt5') { try { window.MGAndroid.botOpenMt5(); } catch { } }
+    else if (act === 'botshare') { try { const t = window.MGAndroid.botMapText(); window.MGAndroid.shareFile('mt5_naqsha.txt', 'text/plain', t); } catch (e) { toast('File nahi bani'); } }
+    else if (act === 'refresh') { if (U.view === 'bot') { go('bot'); return; } try { load(); pollSpot(); refreshNews(); } catch { } toast('⟳ Data dobara load ho raha hai'); }
     else if (act === 'where') openSheet('where');
     else if (act === 'gonow') { closeSheet(); setTimeout(() => go('now'), 30); }
     else if (act === 'scalpwin') { U.overlay = true; openScalpWin(); }
