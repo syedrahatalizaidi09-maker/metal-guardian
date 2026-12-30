@@ -101,6 +101,9 @@ class MgAccess : AccessibilityService() {
         n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, v) }) }
     private fun num(s: String) = s.replace(" ", "").replace(",", "").replace("\u00a0", "").toDoubleOrNull()
     private fun f2(v: Double) = String.format(Locale.ENGLISH, "%.2f", v)
+    /** V56: GO1OZ price tick is 0.1 — MT5 rounds what we type (3559.88 → 3559.8), so round first and compare to the rounded value */
+    private fun tk(v: Double) = Math.round(v * 10) / 10.0
+    private fun fp(v: Double) = String.format(Locale.ENGLISH, "%.1f", tk(v))
 
     private fun launchMt5() { val i = packageManager.getLaunchIntentForPackage(MT5) ?: throw Stop("MT5 install nahi")
         startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); waitFor(10_000, "MT5 screen") { roots().isNotEmpty() && byId("bottom_bar").isNotEmpty() || byId("nav_order").isNotEmpty() }
@@ -134,10 +137,10 @@ class MgAccess : AccessibilityService() {
             val amt = byId("amount_edit").firstOrNull() ?: throw Stop("Volume ka khana nahi"); setText(amt, f2(lot)); nap(300)
             val slE = byId("price_edit").firstOrNull { e -> byId("sl").any { isInside(e, it) } } ?: throw Stop("SL ka khana nahi")
             val tpE = byId("price_edit").firstOrNull { e -> byId("tp").any { isInside(e, it) } } ?: throw Stop("TP ka khana nahi")
-            setText(slE, f2(sl)); nap(250); setText(tpE, f2(tp)); nap(400)
+            setText(slE, fp(sl)); nap(250); setText(tpE, fp(tp)); nap(400)
             val vLot = num(txt(byId("amount_edit").firstOrNull())); val vSl = num(txt(byId("price_edit").firstOrNull { e -> byId("sl").any { isInside(e, it) } }))
             if (vLot == null || abs(vLot - lot) > 0.001) throw Stop("lot sahi nahi bhara (${vLot})")
-            if (vSl == null || abs(vSl - sl) > 0.05) throw Stop("SL sahi nahi bhara (${vSl}) — order nahi lagaya")
+            if (vSl == null || abs(vSl - tk(sl)) > 0.06) throw Stop("SL sahi nahi bhara (${vSl}) — order nahi lagaya")
             val px = Bot.priceNow(); if (!px.isNaN() && abs(px - s.getDouble("entry")) > s.optDouble("drift", 2.0)) throw Stop("price \$${"%.1f".format(abs(px - s.getDouble("entry")))} hil gayi — order nahi lagaya")
             byId(if (buy) "button_buy" else "button_sell").firstOrNull()?.let { tap(it) } ?: throw Stop("$side button nahi")
             var res = ""; waitFor(15_000, "order ka jawab") { val ok = byText(Regex("^Done$")).isNotEmpty(); val bad = byText(Regex("(?i)invalid|reject|no money|not enough|market (is )?closed|off quotes|requote|disabled|timeout|error"))
@@ -151,7 +154,7 @@ class MgAccess : AccessibilityService() {
             val modify = byText(Regex("^Modify position$")).firstOrNull(); if (modify != null) { tap(modify); nap(1200)
                 val slIn = byId("sl_input").firstOrNull(); val cur = num(txt(slIn)) ?: 0.0
                 if (cur > 0 && abs(cur - sl) < 0.5) slOk = true else if (slIn != null) { byId("stops_mode_price").firstOrNull()?.let { tap(it); nap(300) }
-                    setText(slIn, f2(sl)); byId("tp_input").firstOrNull()?.let { setText(it, f2(tp)) }; nap(300); byId("sltp_modify_btn").firstOrNull()?.let { tap(it) }
+                    setText(slIn, fp(sl)); byId("tp_input").firstOrNull()?.let { setText(it, fp(tp)) }; nap(300); byId("sltp_modify_btn").firstOrNull()?.let { tap(it) }
                     waitFor(10_000, "SL modify ka jawab") { byText(Regex("^Done$")).isNotEmpty() }; slOk = true } }
             Bot.opened(this, s, mine.first, slOk)
             if (!slOk) Bot.failed(this, s, "SL check", "Trade lag gayi magar SL pakka nahi kar saka — MT5 mein SL foran check karein")

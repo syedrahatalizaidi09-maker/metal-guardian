@@ -55,6 +55,9 @@ class Hands : AccessibilityService() {
         n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, v) }) }
     private fun num(s: String) = s.replace(" ", "").replace(",", "").replace("\u00a0", "").toDoubleOrNull()
     private fun f2(v: Double) = String.format(Locale.ENGLISH, "%.2f", v)
+    /** V56: GO1OZ price tick is 0.1 — MT5 rounds what we type (3559.88 → 3559.8), so round first and compare to the rounded value */
+    private fun tk(v: Double) = Math.round(v * 10) / 10.0
+    private fun fp(v: Double) = String.format(Locale.ENGLISH, "%.1f", tk(v))
 
     private fun launchMt5() { val i = packageManager.getLaunchIntentForPackage(MT5) ?: throw Stop("MT5 install nahi")
         startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); waitFor(10_000, "MT5 screen") { roots().isNotEmpty() && byId("bottom_bar").isNotEmpty() || byId("nav_order").isNotEmpty() }
@@ -79,9 +82,9 @@ class Hands : AccessibilityService() {
         var err = ""; waitFor(12_000, "modify ka jawab") { val bad = byText(Regex("(?i)invalid|reject|error|disabled|off quotes")); if (bad.isNotEmpty()) { err = txt(bad.first()); true } else byText(Regex("^Done$")).isNotEmpty() }
         if (err.isNotEmpty()) throw Stop("MT5 ne SL/TP mana kiya: ${err.take(80)}"); nap(600); byId("process_close_btn").firstOrNull()?.let { tap(it); nap(400) } }
     private fun setStops(sl: Double, tp: Double?) { byId("stops_mode_price").firstOrNull()?.let { tap(it); nap(400) }
-        val s = byId("sl_input").firstOrNull() ?: throw Stop("SL input nahi"); setText(s, f2(sl)); nap(250)
-        if (tp != null) byId("tp_input").firstOrNull()?.let { setText(it, f2(tp)); nap(250) }
-        val v = num(txt(byId("sl_input").firstOrNull())); if (v == null || abs(v - sl) > 0.05) throw Stop("SL sahi nahi bhara ($v)") }
+        val s = byId("sl_input").firstOrNull() ?: throw Stop("SL input nahi"); setText(s, fp(sl)); nap(250)
+        if (tp != null) byId("tp_input").firstOrNull()?.let { setText(it, fp(tp)); nap(250) }
+        val v = num(txt(byId("sl_input").firstOrNull())); if (v == null || abs(v - tk(sl)) > 0.06) throw Stop("SL sahi nahi bhara ($v)") }
 
     private fun doOpen(s: JSONObject) {
         val buy = s.getString("side") == "BUY"; val d = if (buy) 1 else -1; val lot = s.optDouble("lot", 1.0); val sym = s.optString("sym", "GO1OZ-")
@@ -97,10 +100,10 @@ class Hands : AccessibilityService() {
             val amt = byId("amount_edit").firstOrNull() ?: throw Stop("Volume khana nahi"); setText(amt, f2(lot)); nap(300)
             val slE = byId("price_edit").firstOrNull { e -> byId("sl").any { isInside(e, it) } } ?: throw Stop("SL khana nahi")
             val tpE = byId("price_edit").firstOrNull { e -> byId("tp").any { isInside(e, it) } } ?: throw Stop("TP khana nahi")
-            setText(slE, f2(s.getDouble("slPx"))); nap(250); setText(tpE, f2(s.getDouble("tpPx"))); nap(400)
+            setText(slE, fp(s.getDouble("slPx"))); nap(250); setText(tpE, fp(s.getDouble("tpPx"))); nap(400)
             val vLot = num(txt(byId("amount_edit").firstOrNull())); val vSl = num(txt(byId("price_edit").firstOrNull { e -> byId("sl").any { isInside(e, it) } }))
             if (vLot == null || abs(vLot - lot) > 0.001) throw Stop("lot sahi nahi bhara ($vLot)")
-            if (vSl == null || abs(vSl - s.getDouble("slPx")) > 0.05) throw Stop("SL sahi nahi bhara ($vSl) — order nahi lagaya")
+            if (vSl == null || abs(vSl - tk(s.getDouble("slPx"))) > 0.06) throw Stop("SL sahi nahi bhara ($vSl) — order nahi lagaya")
             val pm = Engine.pmex(); if (!pm.isNaN() && abs(pm - s.getDouble("entry")) > 2) throw Stop("price \$${"%.1f".format(abs(pm - s.getDouble("entry")))} hil gayi — order nahi lagaya")
             byId(if (buy) "button_buy" else "button_sell").firstOrNull()?.let { tap(it) } ?: throw Stop("BUY/SELL button nahi")
             var res = ""; waitFor(15_000, "order ka jawab") { val ok = byText(Regex("^Done$")).isNotEmpty(); val bad = byText(Regex("(?i)invalid|reject|no money|not enough|market (is )?closed|off quotes|requote|disabled|timeout|error"))
