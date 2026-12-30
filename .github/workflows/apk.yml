@@ -29,12 +29,13 @@ jobs:
           MG_KS_PASS: ${{ secrets.MG_KEY_PASS }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease :wear:assembleRelease :face:assembleRelease --no-daemon
+          ./gradlew :app:assembleRelease :wear:assembleRelease :face:assembleRelease :aries:assembleRelease --no-daemon
       - name: Rename
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk MetalGuardian.apk
           cp android/wear/build/outputs/apk/release/wear-release.apk MetalGuardian-WATCH.apk
           cp android/face/build/outputs/apk/release/face-release.apk MetalGuardian-FACE.apk
+          cp android/aries/build/outputs/apk/release/aries-release.apk Aries11.apk
       - uses: actions/upload-artifact@v4
         with:
           name: MetalGuardian-apk
@@ -59,6 +60,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete app-latest --yes --cleanup-tag || true
-          gh release create app-latest MetalGuardian.apk MetalGuardian-WATCH.apk MetalGuardian-FACE.apk --target "${GITHUB_SHA}" --latest \
+          gh release create app-latest MetalGuardian.apk MetalGuardian-WATCH.apk MetalGuardian-FACE.apk Aries11.apk --target "${GITHUB_SHA}" --latest \
             --title "Metal Guardian Android app — build ${{ github.run_number }}" \
-            --notes "MetalGuardian.apk = PHONE app (phone par install karein). MetalGuardian-WATCH.apk = sirf Galaxy Watch ke liye (phone par install NA karein). MetalGuardian-FACE.apk = watch face MG Trader Grid (watch par, WATCH.apk ke baad)."
+            --notes "MetalGuardian.apk = PHONE app (phone par install karein). MetalGuardian-WATCH.apk = sirf Galaxy Watch ke liye (phone par install NA karein). MetalGuardian-FACE.apk = watch face MG Trader Grid (watch par, WATCH.apk ke baad). Aries11.apk = S10 scalper bot (sirf demo phone par)."

@@ -9,3 +9,4 @@ rootProject.name = "MetalGuardian"
 include(":app")
 include(":wear")
 include(":face")
+include(":aries")
