@@ -18,9 +18,14 @@ class AriesService : Service() {
         val n = Notif.service(this, "Market dekh raha hai")
         if (Build.VERSION.SDK_INT >= 34) startForeground(11, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(11, n)
         wl = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aries:engine").apply { setReferenceCounted(false); acquire() }
-        Thread { while (alive) { try { Engine.tick(this) } catch (_: Throwable) { }; try { Thread.sleep(5000) } catch (_: InterruptedException) { break } } }.apply { isDaemon = true }.start() }
+        Thread { while (alive) { try { Engine.tick(this); Auth.recheck(this); screen() } catch (_: Throwable) { }; try { Thread.sleep(5000) } catch (_: InterruptedException) { break } } }.apply { isDaemon = true }.start() }
+    private var sw: PowerManager.WakeLock? = null
+    /** ☀ always-on: a screen wake lock held by the service, so the screen stays on even while MT5 is in front */
+    @Suppress("DEPRECATION") private fun screen() { val on = Store.sp(this).getBoolean("keepOn", true)
+        if (on && sw?.isHeld != true) sw = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "aries:screen").apply { setReferenceCounted(false); acquire() }
+        else if (!on && sw?.isHeld == true) { sw?.release(); sw = null } }
     override fun onStartCommand(i: Intent?, f: Int, id: Int) = START_STICKY
-    override fun onDestroy() { alive = false; try { wl?.release() } catch (_: Exception) { }; super.onDestroy() }
+    override fun onDestroy() { alive = false; try { sw?.release() } catch (_: Exception) { }; try { wl?.release() } catch (_: Exception) { }; super.onDestroy() }
 }
 
 class Boot : android.content.BroadcastReceiver() { override fun onReceive(c: Context, i: Intent?) { try { AriesService.start(c) } catch (_: Exception) { } } }

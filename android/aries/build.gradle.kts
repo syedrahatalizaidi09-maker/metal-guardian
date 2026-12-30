@@ -24,3 +24,5 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies { implementation("androidx.core:core-ktx:1.15.0") }
+dependencies { testImplementation("junit:junit:4.13.2") }
+tasks.withType<Test> { testLogging { showStandardStreams = true; events("passed", "failed") }; environment("XAU_CSV", System.getenv("XAU_CSV") ?: "") }

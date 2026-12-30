@@ -31,6 +31,7 @@ object Brain {
         val st = settings(c); val name = "${if (s.getString("model") == "SCALP") "🟣" else "🧪"} ${s.getString("model")} ${s.getString("side")} @ ${T.f(s.getDouble("entry"))}"
         fun skip(why: String) { Store.log(c, "⏭ $name — $why") }
         Notif.post(c, false, "Aries11 signal: $name", s.optString("why"))
+        if (!Auth.ok(c)) return skip("login nahi")
         if (!st.getBoolean("on")) return skip("Aries11 OFF")
         if (!st.getBoolean("demo")) return skip("DEMO ka tick nahi")
         if (Hands.inst == null) return skip("Accessibility ijazat band")
@@ -72,33 +73,38 @@ object Brain {
 
     /** every 20 s: manage the open trade */
     fun tick(c: Context) {
-        val o = open(c) ?: return; val h = Hands.inst ?: return; if (h.busy()) return
+        val o = open(c) ?: return; val h = Hands.inst ?: return; if (h.busy() || o.optString("model") == "TEST") return
         val now = System.currentTimeMillis(); val pm = Engine.pmex(); if (pm.isNaN()) return
         val d = o.getInt("d"); val fill = o.getDouble("fill"); val slD = o.getDouble("slD"); var best = o.optDouble("best", 0.0)
         best = max(best, (pm - fill) * d); o.put("best", best)
-        val cur = o.getDouble("curSl"); val scalp = o.getString("model") == "SCALP"; var target = cur
-        if (scalp) { if (!o.optBoolean("ext") && best >= 15) { o.put("ext", true); Store.log(c, "🎯 +\$15 pahuncha — trade band nahi, faida lock (${o.optString("name")})") }
-            if (o.optBoolean("ext")) target = fill + d * max(13.5, best - max(1.5, 0.5 * Engine.atr15)) }
-        else { if (!o.optBoolean("be") && best >= 0.6 * slD) o.put("be", true)
-            if (o.optBoolean("be")) target = fill + d * max(0.3, best - max(1.0, Engine.atr5)) }
+        val cur = o.getDouble("curSl"); val scalp = o.getString("model") == "SCALP"
+        if (scalp && !o.optBoolean("ext") && best >= 15) { o.put("ext", true); Store.log(c, "🎯 +\$15 pahuncha — trade band nahi, faida lock (${o.optString("name")})") }
+        if (!scalp && !o.optBoolean("be") && best >= 0.6 * slD) o.put("be", true)
+        val target = Rules.stopTarget(o.getString("model"), d, fill, slD, cur, best, Engine.atr5, Engine.atr15)
         setOpen(c, o)
         val age = now - o.getLong("openAt"); val news = Engine.newsBlock(now, 5 * 60_000L, 0)
         when {
             (pm - cur) * d <= 0.2 || (pm - o.getDouble("tpPx")) * d >= 0 -> if (now - o.optLong("chkAt") > 60_000L) { o.put("chkAt", now); setOpen(c, o); h.enqueue("check", o) }
             news != null -> h.enqueue("close", o.put("why", "news aa rahi: $news"))
-            (scalp && !o.optBoolean("ext") && age > o.getLong("hold")) || age > 6 * 3600_000L || (!scalp && age > o.getLong("hold")) -> h.enqueue("close", o.put("why", "waqt khatam"))
+            age > Rules.maxHoldMs(o.getString("model"), o.optBoolean("ext")) -> h.enqueue("close", o.put("why", "waqt khatam"))
             (target - cur) * d >= 1.0 && now - o.optLong("modAt") >= 60_000L -> h.enqueue("modify", JSONObject(o.toString()).put("newSl", target))
             now - o.optLong("chkAt") > 15 * 60_000L -> { o.put("chkAt", now); setOpen(c, o); h.enqueue("check", o) }
         }
     }
+    /** 🧪 hands test on DEMO: BUY 1 order with SL/TP → move SL $1 → close. Every step logged. */
+    fun testCycle(c: Context): String { if (!Auth.ok(c)) return "Pehle login"; if (!settings(c).getBoolean("demo")) return "Pehle DEMO ka tick"; if (Hands.inst == null) return "Accessibility ijazat band"
+        if (open(c) != null) return "Pehle chalti trade band ho"; val pm = Engine.pmex(); if (pm.isNaN()) return "Price abhi nahi mili — 1 min baad"
+        val st = settings(c); val s = JSONObject().put("id", "TEST:${System.currentTimeMillis()}").put("model", "TEST").put("side", "BUY").put("d", 1).put("entry", pm).put("why", "Hands test")
+            .put("name", "🧪 TEST BUY @ ${T.f(pm)}").put("lot", st.getDouble("lot")).put("sym", st.getString("sym")).put("slD", 10.0).put("tpD", 30.0).put("slPx", pm - 10).put("tpPx", pm + 30).put("hold", 600_000L)
+        Store.log(c, "🧪 Test shuru: BUY → SL khiskana → band"); Hands.inst?.enqueue("test", s); return "Test shuru — MT5 khulega, haath mat lagayein" }
     fun stopAll(c: Context) { save(c, JSONObject().put("on", false)); open(c)?.let { Hands.inst?.enqueue("close", it.put("why", "🛑 aap ne band kiya")) } }
 
     fun state(c: Context): String { val tr = Store.arr(c, "trades"); val today = T.day(System.currentTimeMillis())
-        val L = (0 until tr.length()).map { tr.getJSONObject(it) }
+        val L = (0 until tr.length()).map { tr.getJSONObject(it) }.filter { it.optString("model") != "TEST" }
         fun rec(f: (JSONObject) -> Boolean): JSONObject { val x = L.filter(f); return JSONObject().put("n", x.size).put("w", x.count { it.optDouble("pnl") > 0 }).put("pnl", x.sumOf { it.optDouble("pnl") }) }
         val o = open(c); val pm = Engine.pmex()
         return JSONObject().put("s", settings(c)).put("ctx", Engine.ctx).put("open", o ?: JSONObject.NULL).put("pm", if (pm.isNaN()) JSONObject.NULL else pm)
             .put("today", rec { T.day(it.optLong("closeAt")) == today }).put("all", rec { true }).put("sc", rec { it.optString("model") == "SCALP" }).put("bu", rec { it.optString("model") == "BURST" })
             .put("trades", JSONArray(L.takeLast(20).reversed())).put("log", Store.arr(c, "log").let { lg -> JSONArray((0 until lg.length()).map { lg.get(it) }.takeLast(40).reversed()) })
-            .put("acc", Hands.inst != null).put("busy", Hands.inst?.busy() ?: false).toString() }
+            .put("auth", Auth.ok(c)).put("email", Auth.email(c)).put("keepOn", sp(c).getBoolean("keepOn", true)).put("acc", Hands.inst != null).put("busy", Hands.inst?.busy() ?: false).toString() }
 }

@@ -11,11 +11,15 @@ button{background:#232a3a;color:var(--tx);border:1px solid var(--line);border-ra
 #onb{font-size:18px;font-weight:800;padding:10px 22px}#onb.on{background:var(--up);color:#06140e}
 .box{background:#10141d;border:1px solid var(--line);border-radius:10px;padding:8px}.box .v{font-weight:700;font-size:15px;margin-top:2px}
 .lg{font-size:13px;border-top:1px solid var(--line);padding:6px 0}.lg span{color:var(--mut);margin-right:6px}
-.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#232a3a}
+.row>span:last-child{white-space:nowrap}.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#232a3a}
 .warn{border-color:var(--dn)}#stop{background:#5a1d22;border-color:var(--dn);width:100%;font-weight:800;padding:12px}
 </style></head><body>
 <div class="row"><div><h1>♈ Aries11</h1><div class="k">Gold scalper · sirf DEMO · MT5 bot</div></div><button id="onb">OFF</button></div>
-<div class="card" id="setup"></div>
+<div class="card" id="login" style="display:none"><h3>🔐 Login</h3><div class="k">Wohi email aur password jo Metal Guardian mein hai.</div>
+  <input id="em" type="email" placeholder="Email" autocomplete="username" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#10141d;color:var(--tx)">
+  <input id="pw" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#10141d;color:var(--tx)">
+  <button id="lgb" style="width:100%;margin-top:10px;background:var(--up);color:#06140e;font-weight:800">Login</button><div class="k" id="lgm" style="margin-top:6px"></div></div>
+<div id="main"><div class="card" id="setup"></div>
 <div class="card"><div class="row"><h3>📊 Market — har angle</h3><span class="k" id="upd"></span></div>
   <div class="row"><div><div class="k">PMEX GOLD</div><div class="big" id="px">—</div><div class="k" id="off"></div></div><div style="text-align:right"><span class="pill" id="mode">—</span><div class="k" id="pred"></div><div class="k" id="sess"></div></div></div>
   <div class="g3" style="margin-top:10px" id="g1"></div><div class="g3" style="margin-top:6px" id="g2"></div>
@@ -31,7 +35,9 @@ button{background:#232a3a;color:var(--tx);border:1px solid var(--line);border-ra
 <b class="gd">🧪 BURST (5m):</b> candle aam se 2× bari aur volume 2× · band upar ke 25% mein (SELL neeche 25%) · 1h trend usi taraf · ADX&gt;25. SL candle ke peeche ($3–15) · +60% par SL entry par · phir trailing (1 ATR) · 2 ghante max. Test: ~64% jeet, patla faida.<br>
 <b>Sab par:</b> ek waqt ek trade · ulta tested signal = band + palat · signal ke baad price $2 hile to nahi · news se 5 min pehle khuli trade band · aakhri 15 live trade ghaate mein to wo model khud band.</div></div>
 <div class="card"><h3>🧾 Log</h3><div id="log"></div></div>
-<button id="stop">🛑 Sab band (bot OFF + chalti trade band)</button>
+<div class="g2"><button id="tst">🧪 Test: BUY → SL → band (demo)</button><button id="exp">📤 Data export</button></div>
+<button id="stop" style="margin-top:10px">🛑 Sab band (bot OFF + chalti trade band)</button>
+<div class="row" style="margin-top:12px"><span class="k" id="who"></span><button id="lo" style="padding:5px 10px">Logout</button></div></div>
 <script>
 const $ = id => document.getElementById(id), F = (v, d = 2) => v == null || isNaN(v) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const usd = v => v == null || isNaN(v) ? '—' : (v >= 0 ? '+$' : '−$') + Math.abs(v).toFixed(2);
@@ -42,16 +48,22 @@ function save(o) { AR.save(JSON.stringify(o)); draw(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, s = S && S.s; if (!s) return;
   if (a === 'lot+') save({ lot: Math.round((s.lot + (s.lot >= 1 ? 1 : 0.1)) * 100) / 100 }); else if (a === 'lot-') save({ lot: Math.max(0.01, Math.round((s.lot - (s.lot > 1 ? 1 : 0.1)) * 100) / 100) });
   else if (a === 'sl+') save({ maxSL: s.maxSL + 1 }); else if (a === 'sl-') save({ maxSL: Math.max(0, s.maxSL - 1) });
-  else if (a === 'demo') save({ demo: !s.demo }); else if (a === 'acc') AR.openAccess(); else if (a === 'bat') AR.askBattery(); else if (a === 'mt5') AR.openMt5();
+  else if (a === 'demo') save({ demo: !s.demo }); else if (a === 'acc') AR.openAccess(); else if (a === 'bat') AR.askBattery(); else if (a === 'mt5') AR.openMt5(); else if (a === 'keep') { AR.keepOn(!S.keepOn); draw(); }
   else if (a === 'm-scalp') save({ scalp: !s.scalp }); else if (a === 'm-burst') save({ burst: !s.burst }); });
 $('onb').onclick = () => { if (!S) return; if (!S.s.on && !S.s.demo) { alert('Pehle "Ye DEMO account hai" par tick lagayein.'); return; } if (!S.s.on && !S.acc) { alert('Pehle Accessibility ijazat ON karein.'); return; } save({ on: !S.s.on }); };
+$('lgb').onclick = () => { $('lgm').textContent = 'Check ho raha hai…'; setTimeout(() => { const r = AR.login($('em').value, $('pw').value); $('lgm').textContent = r || '✅ Login ho gaya'; $('pw').value = ''; draw(); }, 50); };
+$('lo').onclick = () => { if (confirm('Logout? Bot band ho jayega.')) { AR.logout(); draw(); } };
+$('tst').onclick = () => { if (confirm('DEMO par 1 BUY order lagega, SL $1 khiskega, phir band hoga. Phone ko haath na lagayein. Shuru karein?')) alert(AR.test()); };
+$('exp').onclick = () => alert(AR.export());
 $('stop').onclick = () => { if (confirm('Bot OFF aur chalti trade band karein?')) { AR.stop(); draw(); } };
 function draw() { try { S = JSON.parse(AR.state()); } catch (e) { return; } const s = S.s, c = S.ctx || {}, o = S.open, now = Date.now();
+  $('login').style.display = S.auth ? 'none' : ''; $('main').style.display = S.auth ? '' : 'none'; $('onb').style.visibility = S.auth ? '' : 'hidden'; $('who').textContent = S.auth ? '🔐 ' + S.email : '';
   $('onb').textContent = s.on ? 'ON' : 'OFF'; $('onb').className = s.on ? 'on' : '';
   const bat = AR.batteryOk();
   $('setup').innerHTML = `<div class="row"><span>${S.acc ? '✅' : '❌'} Accessibility ijazat</span>${S.acc ? '' : '<button data-a="acc">Ijazat dein ›</button>'}</div>
     <div class="row" style="margin-top:6px"><span>${s.demo ? '✅' : '⬜'} Ye MT5 <b>DEMO</b> account hai</span><button data-a="demo">${s.demo ? 'Tick hatayein' : 'Tick lagayein'}</button></div>
     <div class="row" style="margin-top:6px"><span>${bat ? '✅' : '⚠️'} Battery unrestricted</span>${bat ? '' : '<button data-a="bat">Allow ›</button>'}</div>
+    <div class="row" style="margin-top:6px"><span>☀ Screen hamesha ON</span><button data-a="keep" class="${S.keepOn ? 'on' : ''}">${S.keepOn ? 'ON' : 'OFF'}</button></div>
     <div class="k" style="margin-top:6px">Phone unlock + charger par rahe. ${S.busy ? '<b class="gd">🤖 Bot abhi MT5 mein kaam kar raha hai…</b>' : ''} <button data-a="mt5" style="padding:4px 8px">MT5 ›</button></div>`;
   $('px').textContent = F(c.px); $('off').textContent = `PMEX farq ${c.off >= 0 ? '+' : ''}${F(c.off)} (${c.offSrc || '—'})`; $('upd').textContent = c.t ? tm(c.t) : '';
   const mc = { VOLATILE: 'dn', ACTIVE: 'gd', NORMAL: '', QUIET: 'up' }[c.mode] || ''; $('mode').className = 'pill ' + mc; $('mode').textContent = c.mode || '—';
