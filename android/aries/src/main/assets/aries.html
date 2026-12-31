@@ -14,7 +14,7 @@ button{background:#232a3a;color:var(--tx);border:1px solid var(--line);border-ra
 .row>span:last-child{white-space:nowrap}.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#232a3a}
 .warn{border-color:var(--dn)}#stop{background:#5a1d22;border-color:var(--dn);width:100%;font-weight:800;padding:12px}
 </style></head><body>
-<div class="row"><div><h1>♈ Aries11</h1><div class="k">Gold scalper · sirf DEMO · MT5 bot · V61</div></div><button id="onb">OFF</button></div>
+<div class="row"><div><h1>♈ Aries11</h1><div class="k">Gold scalper · sirf DEMO · MT5 bot · V62</div></div><button id="onb">OFF</button></div>
 <div class="card" id="login" style="display:none"><h3>🔐 Login</h3><div class="k">Wohi email aur password jo Metal Guardian mein hai.</div>
   <input id="em" type="email" placeholder="Email" autocomplete="username" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#10141d;color:var(--tx)">
   <input id="pw" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#10141d;color:var(--tx)">
@@ -94,7 +94,7 @@ function draw() { try { S = JSON.parse(AR.state()); } catch (e) { return; } cons
   const tg = s.tgt || 0, tp = S.todayPkr || 0;
   $('today').innerHTML = `<div class="row"><div><div class="k">Aaj (${S.nowSess || ''} session)</div><div class="big ${tp >= 0 ? 'up' : 'dn'}">${pk(tp)}</div></div><div style="text-align:right"><div class="k">🎯 Target</div><b>${tg ? tg.toLocaleString('en-US') + ' PKR' : 'band'}</b><div class="k">${tg ? Math.max(0, Math.round(tp / tg * 100)) + '%' : ''}${tg && tp >= tg ? ' · ✅ poora' : ''}</div></div></div>
     <div style="height:6px;background:#232a3a;border-radius:9px;margin-top:8px"><div style="height:6px;border-radius:9px;background:var(--up);width:${tg ? Math.min(100, Math.max(0, tp / tg * 100)) : 0}%"></div></div>
-    <div class="k" style="margin-top:6px">${s.test ? '✅ Is build ka test pass' : '⛔ Is build ka 🧪 Test 3/3 abhi baqi — ON nahi hoga'} · tested system ka andaza ~300–1,100 PKR/din fi lot</div>`;
+    <div class="k" style="margin-top:6px">${s.test ? (s.noMod ? '⚠️ Test pass (order + band) — SL trailing band, MT5 ka SL/TP chalega' : '✅ Is build ka test pass') : '⛔ Is build ka 🧪 Test abhi baqi — ON nahi hoga'} · tested system ka andaza ~300–1,100 PKR/din fi lot</div>`;
   if (o && o.doubt) { $('trade').className = 'card warn'; $('trade').innerHTML = `<h3>⏳ Tasdeeq baqi</h3><b>${o.name}</b><div class="k" style="margin-top:6px">${o.doubtWhy || ''}<br>Naye order band · har 30 s MT5 Trade page check (${o.vFail || 0}/3 khaali mila). MT5 khud bhi dekh lein.</div>`; }
   else if (o && o.model === 'EXTERNAL') { $('trade').className = 'card warn'; $('trade').innerHTML = `<h3>✋ MT5 mein pehle se position</h3><b>${o.name}</b> ${o.ticket ? '#' + o.ticket : ''}<div class="k" style="margin-top:6px">Ye Aries11 ki nahi — bot is ko haath nahi lagata. Jab tak band nahi hoti, nayi trade nahi lagegi (har 2 min check).</div>`; }
   else if (o) { const d = o.d, pl = S.pm != null && o.fill ? (S.pm - o.fill) * d * o.lot : null, age = Math.round((now - o.openAt) / 60e3);
