@@ -18,7 +18,7 @@ import kotlin.math.max
  */
 object Brain {
     private fun sp(c: Context) = Store.sp(c)
-    const val VER = 63
+    const val VER = 64
     fun settings(c: Context): JSONObject { val p = sp(c); return JSONObject().put("on", p.getBoolean("on", false)).put("demo", p.getBoolean("demo", false))
         .put("lot", p.getFloat("lot", 1f).toDouble()).put("maxSL", p.getInt("maxSL", 5)).put("sym", p.getString("sym", "GO1OZ-"))
         .put("scalp", p.getBoolean("m_scalp", true)).put("burst", p.getBoolean("m_burst", true))
@@ -48,7 +48,7 @@ object Brain {
 
     fun signal(c: Context, s: JSONObject) {
         val st = settings(c); val m = s.getString("model"); val r1 = Rules.isR1(m)
-        val name = "${when (m) { "SCALP" -> "🟣"; "R1", "R1B" -> "🔶"; else -> "🧪" }} ${if (m == "R1B") "R1-Burst" else m} ${s.getString("side")} @ ${T.f(s.getDouble("entry"))}"
+        val name = "${when (m) { "SCALP" -> "🟣"; "R1", "R1B" -> "🔶"; else -> "🧪" }} ${when (m) { "R1B" -> "R1-Burst"; "R15" -> "R1-15m"; else -> m }} ${s.getString("side")} @ ${T.f(s.getDouble("entry"))}"
         val sess = Rules.sess(System.currentTimeMillis()); s.put("sess", sess)
         fun skip(why: String) { Store.log(c, "⏭ $name — $why") }
         Notif.post(c, false, "Aries11 signal: $name", s.optString("why"))
@@ -221,7 +221,7 @@ object Brain {
         when {
             (pm - cur) * d <= 0.2 || (pm - o.getDouble("tpPx")) * d >= 0 -> if (now - o.optLong("chkAt") > 20_000L) { o.put("chkAt", now); setOpen(c, o); h.enqueue("check", o) }
             news != null -> closeNow(c, o, "news aa rahi: $news", snap)
-            o.getString("model") == "R1" && (target - cur) * d > 0 && (pm - target) * d <= 0.3 -> closeNow(c, o, "R1: price lock level (${T.f(target)}) tak wapas — faida bachane ke liye band", snap)
+            (o.getString("model") == "R1" || o.getString("model") == "R15") && (target - cur) * d > 0 && (pm - target) * d <= 0.3 -> closeNow(c, o, "R1: price lock level (${T.f(target)}) tak wapas — faida bachane ke liye band", snap)
             eeHit -> closeNow(c, o, "ghalat trade: 5m close EMA21 ke ulti taraf aur nuksaan mein", snap)
             age > Rules.maxHoldMs(o.getString("model"), o.optBoolean("ext")) -> closeNow(c, o, "waqt khatam", snap)
             (target - cur) * d >= 1.0 && now - o.optLong("modAt") >= 60_000L && !sp(c).getBoolean("noMod", false) -> h.enqueue("modify", JSONObject(o.toString()).put("newSl", target))
@@ -249,7 +249,7 @@ object Brain {
         val o = open(c); val pm = Engine.pmex()
         return JSONObject().put("s", settings(c)).put("ctx", Engine.ctx).put("open", o ?: JSONObject.NULL).put("pm", if (pm.isNaN()) JSONObject.NULL else pm)
             .put("today", rec { T.day(it.optLong("closeAt")) == today }).put("all", rec { true }).put("sc", rec { it.optString("model") == "SCALP" }).put("bu", rec { it.optString("model") == "BURST" })
-            .put("r1", rec { it.optString("model") == "R1" }).put("r1b", rec { it.optString("model") == "R1B" }).put("core", rec { !Rules.isR1(it.optString("model")) })
+            .put("r1", rec { it.optString("model") == "R1" }).put("r1b", rec { it.optString("model") == "R1B" }).put("r15", rec { it.optString("model") == "R15" }).put("core", rec { !Rules.isR1(it.optString("model")) })
             .put("sess", ss).put("nowSess", Rules.sess(System.currentTimeMillis())).put("todayPkr", todayPkr(c)).put("ver", VER)
             .put("trades", JSONArray(L.takeLast(20).reversed())).put("log", Store.arr(c, "log").let { lg -> JSONArray((0 until lg.length()).map { lg.get(it) }.takeLast(40).reversed()) })
             .put("auth", Auth.ok(c)).put("email", Auth.email(c)).put("keepOn", sp(c).getBoolean("keepOn", true)).put("acc", Hands.inst != null).put("busy", Hands.inst?.busy() ?: false).toString() }

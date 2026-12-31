@@ -89,7 +89,10 @@ object Engine {
         val blocked = if (mode == "QUIET") "QUIET market" else if (nb != null) "news: $nb" else null
         // 🟣 SCALP — once per closed 15m candle (same rule as Metal Guardian E.scalp15, tier 1 only)
         if (b.t != last15 && now - (b.t + 900_000L) < 4 * 60_000L) { last15 = b.t
-            Rules.scalp(B15, T.nyOpen(b.t), dv)?.let { g -> val s = sigJson(g, "SC:${b.t}", o).put("aplus", g.ev > 2)
+            val sc = Rules.scalp(B15, T.nyOpen(b.t), dv)
+            if (sc == null && Brain.settings(c).optBoolean("r1")) Rules.r15(B15)?.let { g -> val s = sigJson(g, "R15:${b.t}", o); val nb15 = newsBlock(now, 15 * 60_000L, 15 * 60_000L)
+                if (nb15 != null) Store.log(c, "⏭ 🔶 R1-15m ${s.getString("side")} — news: $nb15") else Brain.signal(c, s) }
+            sc?.let { g -> val s = sigJson(g, "SC:${b.t}", o).put("aplus", g.ev > 2)
                 val ss = Rules.sess(now)
                 if (blocked != null) Store.log(c, "⏭ 🟣 ${s.getString("side")} — $blocked") else if (!Rules.allowed("SCALP", ss)) Store.log(c, "⏭ 🟣 ${s.getString("side")} — $ss mein SCALP band (test: dono hisson mein ghaata)") else Brain.signal(c, s) } }
         // 🧪 BURST — once per closed 5m candle. V63: with 🔶 R1 ON the burst goes to R1 as "R1B" (own record) and R1's own rule runs too.
