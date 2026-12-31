@@ -16,7 +16,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 
-data class C(val t: Long, val o: Double, val h: Double, val l: Double, val c: Double, val v: Double)
+data class C(val t: Long, val o: Double, val h: Double, val l: Double, val c: Double, val v: Double, val tb: Double = 0.0)
 
 object Net {
     fun get(url: String): String { val c = URL(url).openConnection() as HttpURLConnection
@@ -24,7 +24,8 @@ object Net {
         try { if (c.responseCode !in 200..299) throw Exception("HTTP ${c.responseCode}"); return c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() } }
     fun klines(iv: String, n: Int, start: Long? = null): List<C> {
         val k = JSONArray(get("https://fapi.binance.com/fapi/v1/klines?symbol=XAUUSDT&interval=$iv&limit=$n" + (if (start != null) "&startTime=$start" else "")))
-        return (0 until k.length()).map { i -> val a = k.getJSONArray(i); C(a.getLong(0), a.getString(1).toDouble(), a.getString(2).toDouble(), a.getString(3).toDouble(), a.getString(4).toDouble(), a.getString(5).toDouble()) } }
+        return (0 until k.length()).map { i -> val a = k.getJSONArray(i); C(a.getLong(0), a.getString(1).toDouble(), a.getString(2).toDouble(), a.getString(3).toDouble(), a.getString(4).toDouble(), a.getString(5).toDouble(), if (a.length() > 9) a.getString(9).toDouble() else 0.0) } }
+    fun price(): Double = JSONObject(get("https://fapi.binance.com/fapi/v1/ticker/price?symbol=XAUUSDT")).getString("price").toDouble()
 }
 
 object Ind {

@@ -32,6 +32,11 @@ object Rules {
     fun mode(B15: List<C>, nyHour: Int): Pair<String, Int> { val a16 = B15.takeLast(16).map { it.h - it.l }.average(); val q = Ind.VM_EDGES.count { a16 > it }; val p = Ind.VM_TAB[q][nyHour]
         return (if (p >= 35) "VOLATILE" else if (p >= 25) "ACTIVE" else if (p >= 15) "NORMAL" else "QUIET") to p }
 
+    /** V58 Auto: sessions exactly as in the 31 Dec test (UTC): ASIA 22–07, LONDON 07–12:30, NY 12:30–22 */
+    fun sess(t: Long): String { val z = java.time.Instant.ofEpochMilli(t).atZone(java.time.ZoneOffset.UTC); val h = z.hour + z.minute / 60.0
+        return if (h < 7 || h >= 22) "ASIA" else if (h < 12.5) "LONDON" else "NY" }
+    /** tested 1m, Feb–Dec 2026: SCALP in Asia lost in both halves (−$1.95 / −$2.44 per trade) → not traded */
+    fun allowed(model: String, sess: String) = !(model == "SCALP" && sess == "ASIA")
     const val SC_TP = 30.0; const val BU_TP = 40.0
     /** where the stop should be now (never behind the current one). best = best favourable move since fill ($). */
     fun stopTarget(model: String, d: Int, fill: Double, slD: Double, cur: Double, best: Double, atr5: Double, atr15: Double): Double {
