@@ -27,7 +27,7 @@ class Hands : AccessibilityService() {
             running = true
             try { when (j.kind) { "open" -> doOpen(j.data); "close" -> doClose(j.data); "check" -> doCheck(j.data); "modify" -> doModify(j.data); "test" -> doTest(j.data); "verify" -> doVerify(j.data); "scan" -> doScan(j.data) } }
             catch (e: Exception) { Brain.failed(this, j.data, j.kind, "Ghalti: ${e.message ?: e.javaClass.simpleName}") }
-            finally { running = false; try { val o = Brain.open(this); if (o == null || o.optString("model") == "EXTERNAL") backToApp() } catch (_: Exception) { } }   // V59: with a trade open MT5 stays on Charts (the sheet lives there)
+            finally { running = false; try { backToApp() } catch (_: Exception) { } }
         }
     }.apply { isDaemon = true; name = "aries-hands" }
     override fun onServiceConnected() { inst = this; Store.log(this, "🤖 Accessibility ijazat ON"); worker.start() }
@@ -92,30 +92,40 @@ class Hands : AccessibilityService() {
     private fun labelVal(): Double? { val t = byId("bottom_bar_trade").firstOrNull() ?: return null
         return num(txt(sub(t, "navigation_bar_item_small_label_view") ?: sub(t, "navigation_bar_item_large_label_view"))) }
     /** true = open, false = flat (label = balance), null = can't tell. Never leaves Charts. */
-    private fun chartOpen(bal: Double): Boolean? { onCharts(); val end = System.currentTimeMillis() + 1500; while (byId("position_id").isEmpty() && System.currentTimeMillis() < end) nap(250)
+    /** true = open, false = flat (label = balance), null = can't tell. Works on any main tab (bottom bar label). */
+    private fun chartOpen(bal: Double): Boolean? { ensureMain(); nap(500)
         if (byId("position_id").isNotEmpty()) return true; val v = labelVal() ?: return null
         if (bal > 1000 && abs(v - bal) < 0.2 * bal) return false; if (bal > 1000 && abs(v) < 0.2 * bal) return true; return null }
     private fun longPress(n: AccessibilityNodeInfo) { val r = Rect(); n.getBoundsInScreen(r)
         dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(Path().apply { moveTo(r.exactCenterX(), r.exactCenterY()) }, 0, 1000)).build(), null, null) }
-    /** make sure the sheet (with Close/Modify) is on screen; tries every known way, saves the screen after each failed try */
-    private fun ensureSheet(): Boolean {
-        onCharts(); var end = System.currentTimeMillis() + 2500; while (byId("position_id").isEmpty() && System.currentTimeMillis() < end) nap(250); if (byId("position_id").isNotEmpty()) return true
-        dump("Sheet: Charts par nahi")
-        try { ensureMain(); byId("bottom_bar_trade").firstOrNull()?.let { tap(it) }; waitFor(5000, "Trade page") { byId("balance").isNotEmpty() || byId("position_id").isNotEmpty() }; nap(700)
-            byId("trade_record").firstOrNull()?.let { gtap(it) }; end = System.currentTimeMillis() + 2500; while (byId("position_id").isEmpty() && System.currentTimeMillis() < end) nap(250)
-            if (byId("position_id").isNotEmpty()) return true; dump("Sheet: Trade row tap ke baad")
-            byId("trade_record").firstOrNull()?.let { longPress(it) }; nap(2000); dump("Sheet: Trade row lamba dabane ke baad")
-            if (byId("position_id").isNotEmpty()) return true; back()
-            onCharts(); end = System.currentTimeMillis() + 2500; while (byId("position_id").isEmpty() && System.currentTimeMillis() < end) nap(250)
-        } catch (_: Stop) { }
-        return byId("position_id").isNotEmpty() }
-    private fun details(): Pos? = if (ensureSheet()) readSheet() else null
+    /** V61: reach "Modify position" / "Close position" for the open trade. 1) sheet already on screen → its tab;
+     *  2) Trade page → LONG-PRESS the row (real touch) → menu (his 31 Dec video: Close position / Modify position / New order / Chart)
+     *  → tap the item → wait for its screen. Every failed try saves the screen (📤 export). */
+    private fun hasScreen(action: String) = if (action.startsWith("Modify")) byId("sl_input").isNotEmpty() || byId("add_stops_btn").isNotEmpty()
+        else byId("close_btn").isNotEmpty() || byId("btn_header_close").isNotEmpty() || byText(Regex("(?i)^close (with|by)")).isNotEmpty()
+    private fun openFor(action: String): Boolean {
+        ensureMain()
+        if (byId("position_id").isNotEmpty()) { byText(Regex("^$action$")).firstOrNull()?.let { tap(it); nap(1000) }; if (hasScreen(action)) return true }
+        for (k in 1..2) { try {
+            byId("bottom_bar_trade").firstOrNull()?.let { tap(it) }; waitFor(5000, "Trade page") { byId("balance").isNotEmpty() }; nap(800)
+            val row = byId("trade_record").firstOrNull() ?: throw Stop("Trade page par position ki row nahi")
+            longPress(row); var end = System.currentTimeMillis() + 3000
+            while (byText(Regex("^$action$")).isEmpty() && System.currentTimeMillis() < end) nap(250)
+            val item = byText(Regex("^$action$")).firstOrNull() ?: run { dump("Menu: '$action' nahi aaya (koshish $k)"); back(); null } ?: continue
+            gtap(item); end = System.currentTimeMillis() + 5000
+            while (!hasScreen(action) && System.currentTimeMillis() < end) nap(250)
+            if (byId("position_id").isNotEmpty() && !hasScreen(action)) { byText(Regex("^$action$")).firstOrNull()?.let { tap(it); nap(1000) } }
+            if (hasScreen(action)) return true
+            dump("Menu: '$action' dabaya, screen nahi pehchani (koshish $k)"); back()
+        } catch (e: Stop) { dump("Menu: ${e.message}") } }
+        return false }
+    private fun ensureSheet(): Boolean = byId("position_id").isNotEmpty()
+    private fun details(): Pos? = readSheet()
     private fun isInside(n: AccessibilityNodeInfo, box: AccessibilityNodeInfo): Boolean { val a = Rect(); val b = Rect(); n.getBoundsInScreen(a); box.getBoundsInScreen(b); return b.contains(a.centerX(), a.centerY()) }
     private fun closeOverlay() { nap(400); byId("process_close_btn").firstOrNull()?.let { tap(it); nap(500) } }
 
-    /** sheet → Modify position (→ Add Stop Levels) → Price mode. Returns when the SL/TP inputs exist. */
-    private fun openModify() { if (!ensureSheet()) throw Stop("position ki patti nahi khuli")
-        byText(Regex("^Modify position$")).firstOrNull()?.let { tap(it) } ?: throw Stop("Modify position nahi mila"); nap(1000); quote()
+    /** → Modify position (→ Add Stop Levels) → Price mode. Returns when the SL/TP inputs exist. */
+    private fun openModify() { if (!openFor("Modify position")) throw Stop("Modify position ki screen nahi khuli"); quote()
         byId("add_stops_btn").firstOrNull()?.let { tap(it); nap(900) }
         waitFor(5000, "SL ka khana") { byId("sl_input").isNotEmpty() }
         byId("stops_mode_price").firstOrNull()?.let { if (!it.isChecked) { tap(it); nap(500) } } }
@@ -128,49 +138,50 @@ class Hands : AccessibilityService() {
         val v = num(txt(byId("sl_input").firstOrNull())); if (v == null || abs(v - tk(sl)) > 0.06) throw Stop("SL sahi nahi bhara ($v)") }
     private fun statusPrice(): Double? = Regex("at ([0-9  ,]+\\.[0-9]+)").find(txt(byId("process_status_text").firstOrNull()))?.groupValues?.get(1)?.let { num(it) }
 
-    /** V59 order: one-click on Charts (sheet opens by itself) → SL/TP set at once from MT5's own bid/ask → exact fill from Pips distance */
+    /** V61 order: New Order page with SL + TP typed INTO the order (never a trade without SL) → confirm on the Trade page */
     private fun doOpen(s: JSONObject) {
         val buy = s.getString("side") == "BUY"; val d = if (buy) 1 else -1; val lot = s.optDouble("lot", 1.0); val sym = s.optString("sym", "GO1OZ-")
-        val slD = s.getDouble("slD"); val tpD = s.getDouble("tpD"); var sent = false
+        var sent = false
         try {
             launchMt5(); val a0 = acct()
             if (a0.n > 0) { val p = details(); Brain.foundOpen(this, p, a0, "nayi trade se pehle"); return }   // never stack a second position
-            onCharts()
-            val ci = txt(byId("chart_info").firstOrNull()); if (!ci.startsWith(sym)) throw Stop("Charts par $sym nahi khula (\"${ci.take(20)}\") — MT5 mein GO1OZ ka chart kholein")
-            if (byId("buy_button_bg").isEmpty()) { byId("menu_chart_one_click_order").firstOrNull()?.let { tap(it); nap(1000) } }
-            if (byId("buy_button_bg").isEmpty()) throw Stop("One-click BUY/SELL nahi mila")
-            val ve = byId("volume_edit").firstOrNull() ?: throw Stop("lot ka khana nahi"); if (num(txt(ve)) != lot) { setText(ve, if (lot == Math.floor(lot)) lot.toInt().toString() else f2(lot)); nap(400) }
-            val vl = num(txt(byId("volume_edit").firstOrNull())); if (vl == null || abs(vl - lot) > 0.001) throw Stop("lot sahi nahi bhara ($vl)")
+            back(); ensureMain()
+            byId("bottom_bar_quotes").firstOrNull()?.let { tap(it) } ?: throw Stop("Quotes tab nahi mila")
+            waitFor(5000, "Quotes list") { byId("symbolName").isNotEmpty() }
+            val row = byId("symbolName").firstOrNull { txt(it).startsWith(sym) } ?: throw Stop("$sym Quotes mein nahi"); tap(row); nap(1200)
+            if (byId("nav_order").isEmpty()) byText(Regex("^(New [Oo]rder|Trade)$")).firstOrNull()?.let { tap(it) }
+            waitFor(5000, "New Order page") { byId("nav_order").isNotEmpty() && byId("button_buy").isNotEmpty() }
+            val title = txt(byId("left_title").firstOrNull()); if (!title.startsWith(sym)) throw Stop("galat symbol: $title")
+            if (!txt(byId("param_title").firstOrNull()).contains("Execution")) throw Stop("market order nahi")
+            val amt = byId("amount_edit").firstOrNull() ?: throw Stop("Volume khana nahi"); setText(amt, f2(lot)); nap(300)
+            val slE = byId("price_edit").firstOrNull { e -> byId("sl").any { isInside(e, it) } } ?: throw Stop("SL khana nahi")
+            val tpE = byId("price_edit").firstOrNull { e -> byId("tp").any { isInside(e, it) } } ?: throw Stop("TP khana nahi")
+            setText(slE, fp(s.getDouble("slPx"))); nap(250); setText(tpE, fp(s.getDouble("tpPx"))); nap(400)
+            val vLot = num(txt(byId("amount_edit").firstOrNull())); val vSl = num(txt(byId("price_edit").firstOrNull { e -> byId("sl").any { isInside(e, it) } }))
+            if (vLot == null || abs(vLot - lot) > 0.001) throw Stop("lot sahi nahi bhara ($vLot)")
+            if (vSl == null || abs(vSl - tk(s.getDouble("slPx"))) > 0.06) throw Stop("SL sahi nahi bhara ($vSl)")
             val pm = Engine.pmex(); if (!pm.isNaN() && abs(pm - s.getDouble("entry")) > 2) throw Stop("price \$${"%.1f".format(abs(pm - s.getDouble("entry")))} hil gayi")
-            val btn = byId(if (buy) "buy_button_bg" else "sell_button_bg").firstOrNull() ?: throw Stop("BUY/SELL button nahi")
+            val btn = byId(if (buy) "button_buy" else "button_sell").firstOrNull() ?: throw Stop("BUY/SELL button nahi")
             Brain.sending(this, s); sent = true; tap(btn)
-            var err = ""; try { waitFor(12_000, "order ka jawab") { val bad = byText(Regex("(?i)invalid|reject|no money|not enough|market (is )?closed|off quotes|requote|disabled|timeout"))
-                    if (bad.isNotEmpty()) { err = txt(bad.first()); true } else byId("position_id").isNotEmpty() } } catch (_: Stop) { }
-            if (err.isNotEmpty() && byId("position_id").isEmpty()) { nap(1500); if (chartOpen(a0.bal) != true) { Brain.rejected(this, s, "MT5 ne mana kiya: ${err.take(80)} (koi position nahi)"); return } }
-            if (byId("position_id").isEmpty() && chartOpen(a0.bal) != true) { dump("Order: tasdeeq nahi"); Brain.doubt(this, s, "order bheja, Charts par patti / P&L nahi dikhi"); return }
-            val p = readSheet()
-            // SL/TP right away (one-click has none): price mode from MT5's own bid/ask in the expanded sheet
-            var fill = s.getDouble("entry"); var sl = Double.NaN; var tp = Double.NaN; var note = ""
-            for (k in 1..2) { try { openModify()
-                    quote(); val px = num(txt(byId(if (buy) "ask_price" else "bid_price").firstOrNull())); if (px != null && abs(px - fill) < 5) fill = px
-                    sl = fill - d * slD; tp = fill + d * tpD; setStops(sl, tp); submitModify(); break
-                } catch (e: Stop) { note = "SL lagane ki koshish $k nakam: ${e.message}"; sl = Double.NaN; nap(800) } }
-            if (sl.isNaN()) { dump("Order: SL nahi laga")   // no SL in MT5 → never keep the trade
-                Store.log(this, "⛔ SL nahi lag saka — trade foran band kar raha hun"); val px = closeOnSheet()
-                Brain.opened(this, s, p?.ticket ?: "", fill, fill - d * slD, fill + d * tpD, a0, note)
-                Brain.closed(this, "CLOSE", px ?: Engine.pmex(), "SL nahi lag saka — hifazat ke liye band", px != null, labelVal() ?: Double.NaN); return }
-            // exact fill: Pips mode shows the SL distance from the open price (1 point = $0.01); used only if it makes sense
-            try { openModify(); byId("stops_mode_pips").firstOrNull()?.let { tap(it); nap(700); val pips = num(txt(byId("sl_input").firstOrNull()))
-                    if (pips != null && abs(pips / 100.0 - slD) < 3) fill = sl + d * pips / 100.0 }
-                byId("stops_mode_price").firstOrNull()?.let { tap(it); nap(300) } } catch (_: Stop) { }   // no BACK: it can close the sheet
-            Brain.opened(this, s, p?.ticket ?: "", fill, sl, tp, a0, note)
+            var res = ""; try { waitFor(15_000, "order ka jawab") { val ok = byText(Regex("^Done$")).isNotEmpty(); val bad = byText(Regex("(?i)invalid|reject|no money|not enough|market (is )?closed|off quotes|requote|disabled|timeout|error"))
+                if (bad.isNotEmpty()) { res = "ERR:" + txt(bad.first()); true } else ok } } catch (_: Stop) { res = "?" }
+            val fillTxt = statusPrice()   // "BUY 1.00 / 1.00 GO1OZ-FE27 at 3 577.60 #…"
+            nap(500); closeOverlay(); back()
+            if (res.startsWith("ERR:")) { val a1 = acct(); if (a1.n <= a0.n) { Brain.rejected(this, s, "MT5 ne mana kiya: ${res.removePrefix("ERR:").take(80)} (Trade page: koi nayi position nahi)"); return } }
+            var a1 = acct(); var k = 0; while (a1.n <= a0.n && a1.margin <= a0.margin + 1000 && k++ < 3) { nap(2000); a1 = acct() }
+            if (a1.n <= a0.n && a1.margin <= a0.margin + 1000) { dump("Order: tasdeeq nahi"); Brain.doubt(this, s, "order bheja, Trade page par abhi nayi position nahi dikhi (margin ${a1.margin})"); return }
+            val fill = if (fillTxt != null && abs(fillTxt - s.getDouble("entry")) < 5) fillTxt else s.getDouble("entry")
+            // SL/TP were typed into the order itself; re-centre them on the real fill only if it moved ≥ $0.3 (best effort)
+            var sl = s.getDouble("slPx"); var tp = s.getDouble("tpPx"); var note = ""
+            if (abs(fill - s.getDouble("entry")) >= 0.3) try { openModify(); sl = fill - d * s.getDouble("slD"); tp = fill + d * s.getDouble("tpD"); setStops(sl, tp); submitModify() }
+                catch (e: Stop) { sl = s.getDouble("slPx"); tp = s.getDouble("tpPx"); note = "SL/TP fill par dobara nahi set hue (${e.message}) — order wala SL laga hai" }
+            Brain.opened(this, s, "", fill, sl, tp, a1, note)
         } catch (e: Stop) { dump("Order: ${e.message}")
             if (sent) Brain.doubt(this, s, "order bhejne ke baad: ${e.message}") else Brain.notSent(this, s, e.message ?: "") }
     }
-    /** on the sheet: Close position → CLOSE button → Done; returns MT5's close price (or null) */
-    private fun closeOnSheet(): Double? { if (!ensureSheet()) throw Stop("position ki patti nahi khuli")
-        byText(Regex("^Close position$")).firstOrNull()?.let { tap(it); nap(900) }
-        (byId("close_btn").firstOrNull() ?: byId("btn_header_close").firstOrNull())?.let { tap(it) } ?: throw Stop("Close button nahi mila")
+    /** Close position → CLOSE button → Done; returns MT5's close price (or null) */
+    private fun closeOnSheet(): Double? { if (!openFor("Close position")) throw Stop("Close position ki screen nahi khuli")
+        (byId("close_btn").firstOrNull() ?: byId("btn_header_close").firstOrNull() ?: byText(Regex("(?i)^close (with|by)")).firstOrNull())?.let { tap(it) } ?: throw Stop("Close button nahi mila")
         waitFor(10_000, "band ka jawab") { byId("button1").isNotEmpty() || byText(Regex("^Done$")).isNotEmpty() || byId("process_status_text").isNotEmpty() }
         byId("button1").firstOrNull()?.let { if (txt(it) == "OK") tap(it) }
         try { waitFor(10_000, "Done") { byText(Regex("^Done$")).isNotEmpty() } } catch (_: Stop) { }
@@ -196,11 +207,11 @@ class Hands : AccessibilityService() {
             Brain.closed(this, "CLOSE", px ?: Engine.pmex(), o.optString("why", "band ki"), px != null, labelVal() ?: Double.NaN)
         } catch (e: Stop) { dump("Close: ${e.message}"); Brain.failed(this, o, "Band karna", "${e.message} — MT5 mein SL/TP lage hain; khud band kar sakte hain") } }
     private fun doCheck(o: JSONObject) { try { launchMt5(); when (chartOpen(o.optDouble("bal"))) { false -> Brain.closedByMt5(this, "", labelVal() ?: Double.NaN); true -> {}
-            null -> { if (!ensureSheet()) { val a = acct(); if (a.n == 0) Brain.closedByMt5(this, "", a.bal) } } } }
+            null -> { val a = acct(); if (a.n == 0) Brain.closedByMt5(this, "", a.bal) } } }
         catch (e: Stop) { Store.log(this, "Check nahi ho saka: ${e.message}") } }
     private fun doTest(s: JSONObject) { doOpen(s); val o = Brain.open(this)
         if (o == null || o.optBoolean("doubt") || o.optString("model") != "TEST") { Store.log(this, "🧪 Test: order wala qadam poora nahi hua (upar log dekhein)"); Brain.testDone(this, false); return }
-        Store.log(this, "🧪 1/3 ✅ one-click order + patti + SL/TP"); nap(2000)
+        Store.log(this, "🧪 1/3 ✅ order SL/TP ke saath + Trade page tasdeeq"); nap(2000)
         doModify(JSONObject(o.toString()).put("newSl", o.getDouble("curSl") + 1.0)); val o2 = Brain.open(this)
         val ok2 = o2 != null && abs(o2.getDouble("curSl") - (o.getDouble("curSl") + 1.0)) < 0.05
         Store.log(this, if (ok2) "🧪 2/3 ✅ SL \$1 khiska" else "🧪 2/3 ⚠️ SL khiskana nakam"); nap(2000)

@@ -18,7 +18,7 @@ import kotlin.math.max
  */
 object Brain {
     private fun sp(c: Context) = Store.sp(c)
-    const val VER = 60
+    const val VER = 61
     fun settings(c: Context): JSONObject { val p = sp(c); return JSONObject().put("on", p.getBoolean("on", false)).put("demo", p.getBoolean("demo", false))
         .put("lot", p.getFloat("lot", 1f).toDouble()).put("maxSL", p.getInt("maxSL", 5)).put("sym", p.getString("sym", "GO1OZ-"))
         .put("scalp", p.getBoolean("m_scalp", true)).put("burst", p.getBoolean("m_burst", true))
