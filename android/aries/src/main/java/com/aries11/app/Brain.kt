@@ -18,12 +18,13 @@ import kotlin.math.max
  */
 object Brain {
     private fun sp(c: Context) = Store.sp(c)
-    const val VER = 62
+    const val VER = 63
     fun settings(c: Context): JSONObject { val p = sp(c); return JSONObject().put("on", p.getBoolean("on", false)).put("demo", p.getBoolean("demo", false))
         .put("lot", p.getFloat("lot", 1f).toDouble()).put("maxSL", p.getInt("maxSL", 5)).put("sym", p.getString("sym", "GO1OZ-"))
         .put("scalp", p.getBoolean("m_scalp", true)).put("burst", p.getBoolean("m_burst", true))
         .put("pkr", p.getFloat("pkr", 276f).toDouble()).put("dpOn", p.getBoolean("dpOn", false)).put("dp", p.getInt("dp", 1800)).put("eeOn", p.getBoolean("eeOn", false))
-        .put("tgt", p.getInt("tgt", 15000)).put("tgtStop", p.getBoolean("tgtStop", false)).put("test", p.getInt("testOk", 0) >= VER).put("noMod", p.getBoolean("noMod", false)) }
+        .put("tgt", p.getInt("tgt", 15000)).put("tgtStop", p.getBoolean("tgtStop", false)).put("test", p.getInt("testOk", 0) >= VER).put("noMod", p.getBoolean("noMod", false))
+        .put("r1", p.getBoolean("r1", false)).put("costPkr", p.getInt("costPkr", 500)) }
     fun save(c: Context, j: JSONObject) { val e = sp(c).edit()
         if (j.has("on")) { if (j.getBoolean("on") && sp(c).getInt("testOk", 0) < VER) { Store.log(c, "⛔ ON nahi — pehle 🧪 Test 3/3 pass karein (naya build)"); return }; e.putBoolean("on", j.getBoolean("on")) }
         if (j.has("demo")) e.putBoolean("demo", j.getBoolean("demo"))
@@ -32,19 +33,22 @@ object Brain {
         if (j.has("dpOn")) e.putBoolean("dpOn", j.getBoolean("dpOn")); if (j.has("dp")) e.putInt("dp", j.getInt("dp").coerceIn(500, 10000))
         if (j.has("eeOn")) e.putBoolean("eeOn", j.getBoolean("eeOn")); if (j.has("tgt")) e.putInt("tgt", j.getInt("tgt").coerceIn(0, 500000))
         if (j.has("tgtStop")) e.putBoolean("tgtStop", j.getBoolean("tgtStop")); if (j.has("pkr")) e.putFloat("pkr", j.getDouble("pkr").toFloat().coerceIn(100f, 1000f))
+        if (j.has("r1")) e.putBoolean("r1", j.getBoolean("r1")); if (j.has("costPkr")) e.putInt("costPkr", j.getInt("costPkr").coerceIn(0, 5000))
         if (j.optBoolean("sessReset")) for (m in listOf("SCALP", "BURST")) for (s in listOf("ASIA", "LONDON", "NY")) e.remove("off_${m}_$s")
         e.apply()
-        if (j.has("on")) Store.log(c, if (j.getBoolean("on")) "▶ Aries11 ON" else "⏹ Aries11 OFF") }
+        if (j.has("on")) Store.log(c, if (j.getBoolean("on")) "▶ Aries11 ON" else "⏹ Aries11 OFF")
+        if (j.has("r1")) Store.log(c, if (j.getBoolean("r1")) "🔶 R1 ON — research: tested signal pehle, warna R1 zyada se zyada trades (DEMO)" else "🔶 R1 OFF — sirf tested models") }
     fun open(c: Context): JSONObject? = sp(c).getString("open", null)?.let { try { JSONObject(it) } catch (_: Exception) { null } }
     fun setOpen(c: Context, o: JSONObject?) { sp(c).edit().putString("open", o?.toString()).apply() }
     private fun list(c: Context) = Store.arr(c, "trades").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
-    private fun slToday(c: Context): Int { val d = T.day(System.currentTimeMillis()); return list(c).count { it.optDouble("pnl") < 0 && T.day(it.optLong("closeAt")) == d && it.optString("model") != "TEST" } }
+    private fun slToday(c: Context): Int { val d = T.day(System.currentTimeMillis()); return list(c).count { it.optDouble("pnl") < 0 && T.day(it.optLong("closeAt")) == d && it.optString("model") != "TEST" && !Rules.isR1(it.optString("model")) } }
     private fun pkr(c: Context) = sp(c).getFloat("pkr", 276f).toDouble()
     fun todayPkr(c: Context): Double { val d = T.day(System.currentTimeMillis()); return list(c).filter { T.day(it.optLong("closeAt")) == d && it.optString("model") != "TEST" }.sumOf { it.optDouble("pnl") } * pkr(c) }
     private fun sessOff(c: Context, model: String, sess: String) = sp(c).getBoolean("off_${model}_$sess", false)
 
     fun signal(c: Context, s: JSONObject) {
-        val st = settings(c); val name = "${if (s.getString("model") == "SCALP") "🟣" else "🧪"} ${s.getString("model")} ${s.getString("side")} @ ${T.f(s.getDouble("entry"))}"
+        val st = settings(c); val m = s.getString("model"); val r1 = Rules.isR1(m)
+        val name = "${when (m) { "SCALP" -> "🟣"; "R1", "R1B" -> "🔶"; else -> "🧪" }} ${if (m == "R1B") "R1-Burst" else m} ${s.getString("side")} @ ${T.f(s.getDouble("entry"))}"
         val sess = Rules.sess(System.currentTimeMillis()); s.put("sess", sess)
         fun skip(why: String) { Store.log(c, "⏭ $name — $why") }
         Notif.post(c, false, "Aries11 signal: $name", s.optString("why"))
@@ -53,10 +57,12 @@ object Brain {
         if (!st.getBoolean("demo")) return skip("DEMO ka tick nahi")
         if (!st.getBoolean("test")) return skip("naye build ka 🧪 Test 3/3 abhi pass nahi")
         val h = Hands.inst ?: return skip("Accessibility ijazat band")
-        if (!st.getBoolean(if (s.getString("model") == "SCALP") "scalp" else "burst")) return skip("ye model band hai")
-        if (sessOff(c, s.getString("model"), sess)) return skip("$sess mein ye model live record ki wajah se band")
-        val mx = st.getInt("maxSL"); if (mx > 0 && slToday(c) >= mx) return skip("aaj $mx nuksaan wali trade ho chuki — din ki had")
-        if (st.getBoolean("tgtStop") && st.getInt("tgt") > 0 && todayPkr(c) >= st.getInt("tgt")) return skip("🎯 aaj ka target poora — aap ki setting: ruk jao")
+        if (r1 && !st.getBoolean("r1")) return skip("🔶 R1 band")
+        if (m == "BURST" && st.getBoolean("r1")) return skip("🔶 R1 ON — Burst R1 ke andar alag hisaab mein")
+        if (!r1 && !st.getBoolean(if (m == "SCALP") "scalp" else "burst")) return skip("ye model band hai")
+        if (!r1 && sessOff(c, m, sess)) return skip("$sess mein ye model live record ki wajah se band")
+        val mx = st.getInt("maxSL"); if (!r1 && mx > 0 && slToday(c) >= mx) return skip("aaj $mx nuksaan wali trade ho chuki — din ki had")
+        if (!r1 && st.getBoolean("tgtStop") && st.getInt("tgt") > 0 && todayPkr(c) >= st.getInt("tgt")) return skip("🎯 aaj ka target poora — aap ki setting: ruk jao")
         val pm = Engine.pmex(); if (!pm.isNaN() && abs(pm - s.getDouble("entry")) > 2) return skip("price \$${"%.1f".format(abs(pm - s.getDouble("entry")))} hil gayi")
         if (h.queued("open")) return skip("pichla order abhi qatar mein")
         val cur = open(c)
@@ -64,9 +70,12 @@ object Brain {
             if (cur.optBoolean("doubt")) return skip("⏳ pichle order ki tasdeeq baqi — naya order band")
             if (cur.optString("model") == "EXTERNAL") return skip("✋ MT5 mein pehle se ek position khuli hai — nayi nahi")
             if (cur.optString("model") == "TEST") return skip("🧪 test chal raha hai")
-            if (cur.getInt("d") == s.getInt("d")) return skip("usi taraf trade pehle se chal rahi")
-            Store.log(c, "🔁 Ulta tested signal — ${cur.optString("name")} band karke $name"); closeNow(c, cur, "ulta signal", "naya ulta signal: ${s.optString("why")}") }
-        val d = s.getInt("d"); val e = s.getDouble("entry"); val sl = s.getDouble("sl"); val tpD = if (s.getString("model") == "SCALP") Rules.SC_TP else Rules.BU_TP
+            val curR1 = Rules.isR1(cur.optString("model"))
+            if (r1 && !curR1) return skip("tested trade (${cur.optString("name")}) chal rahi — R1 intezar karega")
+            if (!r1 && curR1) { Store.log(c, "🔁 Tested signal ko tarjeeh — ${cur.optString("name")} (R1) band karke $name"); closeNow(c, cur, "tested signal aaya", "tested: ${s.optString("why")}") }
+            else { if (cur.getInt("d") == s.getInt("d")) return skip("usi taraf trade pehle se chal rahi")
+            Store.log(c, "🔁 Ulta tested signal — ${cur.optString("name")} band karke $name"); closeNow(c, cur, "ulta signal", "naya ulta signal: ${s.optString("why")}") } }
+        val d = s.getInt("d"); val e = s.getDouble("entry"); val sl = s.getDouble("sl"); val tpD = Rules.tpOf(m)
         s.put("name", name).put("lot", st.getDouble("lot")).put("sym", st.getString("sym")).put("slD", sl).put("tpD", tpD)
             .put("slPx", e - d * sl).put("tpPx", e + d * tpD).put("sigAt", System.currentTimeMillis())
         h.enqueue("open", s)
@@ -169,12 +178,12 @@ object Brain {
             Notif.post(c, true, "🎯 Aries11: aaj ka target poora", "${"%,.0f".format(todayPkr(c))} PKR · ${if (st.getBoolean("tgtStop")) "aaj nayi trade nahi" else "bot chalta rahega"}") }
     }
     /** model watchdog: last 15 live trades losing (< −$15 total and < 40 % wins) → switch that model off */
-    private fun decay(c: Context, model: String) { val L = list(c).filter { it.optString("model") == model }.takeLast(15)
+    private fun decay(c: Context, model: String) { if (Rules.isR1(model)) return; val L = list(c).filter { it.optString("model") == model }.takeLast(15)
         if (L.size < 15) return; val sum = L.sumOf { it.optDouble("pnl") }; val w = L.count { it.optDouble("pnl") > 0 }
         if (sum < -15 && w < 6) { save(c, JSONObject().put(if (model == "SCALP") "scalp" else "burst", false)); Store.log(c, "🛑 $model khud band — aakhri 15 trade: ${"%.0f".format(sum)}\$, jeet $w/15")
             Notif.post(c, true, "🛑 Aries11: $model band", "Aakhri 15 live trade ghaate mein (\$${"%.0f".format(sum)}, jeet $w/15). Test se bohat neeche — model khud band kiya.") } }
     /** V58 Auto: model × session watchdog — last 12 live trades in that session < −$12 and < 40 % wins → off in that session only */
-    private fun decaySess(c: Context, model: String, sess: String) { if (sess.isEmpty()) return
+    private fun decaySess(c: Context, model: String, sess: String) { if (sess.isEmpty() || Rules.isR1(model)) return
         val L = list(c).filter { it.optString("model") == model && it.optString("sess") == sess }.takeLast(12); if (L.size < 12) return
         val sum = L.sumOf { it.optDouble("pnl") }; val w = L.count { it.optDouble("pnl") > 0 }
         if (sum < -12 && w < 5) { sp(c).edit().putBoolean("off_${model}_$sess", true).apply(); Store.log(c, "🛑 $model sirf $sess mein band — aakhri 12: ${"%.0f".format(sum)}\$, jeet $w/12")
@@ -195,7 +204,8 @@ object Brain {
         val cur = o.getDouble("curSl"); val scalp = o.getString("model") == "SCALP"
         if (scalp && !o.optBoolean("ext") && best >= 15) { o.put("ext", true); Store.log(c, "🎯 +\$15 pahuncha — trade band nahi, faida lock (${o.optString("name")})") }
         if (!scalp && !o.optBoolean("be") && best >= 0.6 * slD) o.put("be", true)
-        var target = Rules.stopTarget(o.getString("model"), d, fill, slD, cur, best, Engine.atr5, Engine.atr15)
+        val strong = Engine.sl21 * d > 0.35 * Engine.atr5 && (Engine.tbr - 0.5) * d > 0
+        var target = Rules.stopTarget(o.getString("model"), d, fill, slD, cur, best, Engine.atr5, Engine.atr15, strong)
         // Hissa 2 (optional, default OFF — tested worse than the normal exit): decision point in PKR
         val snap = "5m EMA21 dhalwan ${"%.2f".format(Engine.sl21 * d)} (had ${"%.2f".format(0.35 * Engine.atr5)}) · taker flow ${"%.0f".format(Engine.tbr * 100)}% buyers · ADX ${"%.0f".format(Engine.adx15)} · best +\$${"%.2f".format(best)}"
         if (st.getBoolean("dpOn") && !o.optBoolean("dpDone") && best * lot * pkr(c) >= st.getInt("dp")) { o.put("dpDone", true).put("dpBest", best)
@@ -211,6 +221,7 @@ object Brain {
         when {
             (pm - cur) * d <= 0.2 || (pm - o.getDouble("tpPx")) * d >= 0 -> if (now - o.optLong("chkAt") > 20_000L) { o.put("chkAt", now); setOpen(c, o); h.enqueue("check", o) }
             news != null -> closeNow(c, o, "news aa rahi: $news", snap)
+            o.getString("model") == "R1" && (target - cur) * d > 0 && (pm - target) * d <= 0.3 -> closeNow(c, o, "R1: price lock level (${T.f(target)}) tak wapas — faida bachane ke liye band", snap)
             eeHit -> closeNow(c, o, "ghalat trade: 5m close EMA21 ke ulti taraf aur nuksaan mein", snap)
             age > Rules.maxHoldMs(o.getString("model"), o.optBoolean("ext")) -> closeNow(c, o, "waqt khatam", snap)
             (target - cur) * d >= 1.0 && now - o.optLong("modAt") >= 60_000L && !sp(c).getBoolean("noMod", false) -> h.enqueue("modify", JSONObject(o.toString()).put("newSl", target))
@@ -232,12 +243,13 @@ object Brain {
     fun state(c: Context): String { val today = T.day(System.currentTimeMillis()); val pk = pkr(c)
         val L = list(c).filter { it.optString("model") != "TEST" }
         fun rec(f: (JSONObject) -> Boolean): JSONObject { val x = L.filter(f); val lot = x.sumOf { it.optDouble("lot", 1.0) }
-            return JSONObject().put("n", x.size).put("w", x.count { it.optDouble("pnl") > 0 }).put("pnl", x.sumOf { it.optDouble("pnl") }).put("pkr", x.sumOf { it.optDouble("pnl") } * pk).put("cost", 0.60 * lot * pk) }
+            return JSONObject().put("n", x.size).put("w", x.count { it.optDouble("pnl") > 0 }).put("pnl", x.sumOf { it.optDouble("pnl") }).put("pkr", x.sumOf { it.optDouble("pnl") } * pk).put("cost", lot * sp(c).getInt("costPkr", 500)) }
         val ss = JSONObject(); for (m in listOf("SCALP", "BURST")) for (s in listOf("ASIA", "LONDON", "NY"))
             ss.put("${m}_$s", rec { it.optString("model") == m && it.optString("sess") == s }.put("off", sessOff(c, m, s)).put("rule", Rules.allowed(m, s)))
         val o = open(c); val pm = Engine.pmex()
         return JSONObject().put("s", settings(c)).put("ctx", Engine.ctx).put("open", o ?: JSONObject.NULL).put("pm", if (pm.isNaN()) JSONObject.NULL else pm)
             .put("today", rec { T.day(it.optLong("closeAt")) == today }).put("all", rec { true }).put("sc", rec { it.optString("model") == "SCALP" }).put("bu", rec { it.optString("model") == "BURST" })
+            .put("r1", rec { it.optString("model") == "R1" }).put("r1b", rec { it.optString("model") == "R1B" }).put("core", rec { !Rules.isR1(it.optString("model")) })
             .put("sess", ss).put("nowSess", Rules.sess(System.currentTimeMillis())).put("todayPkr", todayPkr(c)).put("ver", VER)
             .put("trades", JSONArray(L.takeLast(20).reversed())).put("log", Store.arr(c, "log").let { lg -> JSONArray((0 until lg.length()).map { lg.get(it) }.takeLast(40).reversed()) })
             .put("auth", Auth.ok(c)).put("email", Auth.email(c)).put("keepOn", sp(c).getBoolean("keepOn", true)).put("acc", Hands.inst != null).put("busy", Hands.inst?.busy() ?: false).toString() }

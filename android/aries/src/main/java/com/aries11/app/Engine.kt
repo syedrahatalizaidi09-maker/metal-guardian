@@ -92,11 +92,15 @@ object Engine {
             Rules.scalp(B15, T.nyOpen(b.t), dv)?.let { g -> val s = sigJson(g, "SC:${b.t}", o).put("aplus", g.ev > 2)
                 val ss = Rules.sess(now)
                 if (blocked != null) Store.log(c, "⏭ 🟣 ${s.getString("side")} — $blocked") else if (!Rules.allowed("SCALP", ss)) Store.log(c, "⏭ 🟣 ${s.getString("side")} — $ss mein SCALP band (test: dono hisson mein ghaata)") else Brain.signal(c, s) } }
-        // 🧪 BURST — once per closed 5m candle
+        // 🧪 BURST — once per closed 5m candle. V63: with 🔶 R1 ON the burst goes to R1 as "R1B" (own record) and R1's own rule runs too.
         val k = B5.last()
         if (k.t != last5 && now - (k.t + 300_000L) < 2 * 60_000L) { last5 = k.t
-            Rules.burst(B5, B15.filter { it.t + 900_000L <= k.t + 300_000L })?.let { g -> val s = sigJson(g, "BU:${k.t}", o)
-                if (blocked != null) Store.log(c, "⏭ 🧪 ${s.getString("side")} — $blocked") else Brain.signal(c, s) } }
+            val r1on = Brain.settings(c).optBoolean("r1"); val nb15 = newsBlock(now, 15 * 60_000L, 15 * 60_000L)   // R1 layer 1: ±15 min of US High news
+            Rules.burst(B5, B15.filter { it.t + 900_000L <= k.t + 300_000L })?.let { g ->
+                if (r1on) { val s = sigJson(g.copy(model = "R1B"), "R1B:${k.t}", o); if (nb15 != null) Store.log(c, "⏭ 🔶 R1-Burst ${s.getString("side")} — news: $nb15") else Brain.signal(c, s) }
+                else { val s = sigJson(g, "BU:${k.t}", o); if (blocked != null) Store.log(c, "⏭ 🧪 ${s.getString("side")} — $blocked") else Brain.signal(c, s) } }
+            if (r1on) Rules.r1(B5, Rules.sess(k.t + 300_000L), tilt)?.let { g -> val s = sigJson(g, "R1:${k.t}", o)
+                if (nb15 != null) Store.log(c, "⏭ 🔶 R1 ${s.getString("side")} — news: $nb15") else Brain.signal(c, s) } }
     }
 
     private fun sigJson(g: Rules.Sig, id: String, o: Double) = JSONObject().put("id", id).put("model", g.model).put("side", if (g.d > 0) "BUY" else "SELL").put("d", g.d)

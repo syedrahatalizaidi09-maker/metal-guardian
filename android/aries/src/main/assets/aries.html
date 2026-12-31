@@ -14,7 +14,7 @@ button{background:#232a3a;color:var(--tx);border:1px solid var(--line);border-ra
 .row>span:last-child{white-space:nowrap}.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#232a3a}
 .warn{border-color:var(--dn)}#stop{background:#5a1d22;border-color:var(--dn);width:100%;font-weight:800;padding:12px}
 </style></head><body>
-<div class="row"><div><h1>♈ Aries11</h1><div class="k">Gold scalper · sirf DEMO · MT5 bot · V62</div></div><button id="onb">OFF</button></div>
+<div class="row"><div><h1>♈ Aries11</h1><div class="k">Gold scalper · sirf DEMO · MT5 bot · V63</div></div><button id="onb">OFF</button></div>
 <div class="card" id="login" style="display:none"><h3>🔐 Login</h3><div class="k">Wohi email aur password jo Metal Guardian mein hai.</div>
   <input id="em" type="email" placeholder="Email" autocomplete="username" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#10141d;color:var(--tx)">
   <input id="pw" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#10141d;color:var(--tx)">
@@ -26,6 +26,7 @@ button{background:#232a3a;color:var(--tx);border:1px solid var(--line);border-ra
   <div class="g3" style="margin-top:10px" id="g1"></div><div class="g3" style="margin-top:6px" id="g2"></div>
   <div class="box" style="margin-top:8px" id="news"></div><div class="box" style="margin-top:6px" id="heads"></div>
   <div class="k" style="margin-top:8px">⚖️ Trade ka faisla sirf <b>tested</b> rules se hota hai (🟣 Scalp, 🧪 Burst). QUIET market aur US High news (±10 min) trade rokte hain. Baqi sab (dollar, yields, headlines, levels) sirf maloomat hai — untested.</div></div>
+<div class="card" id="r1c"></div>
 <div class="card" id="trade"></div>
 <div class="card"><h3>📒 Record</h3><div class="g3" id="rec"></div><div class="g2" style="margin-top:8px" id="models"></div>
   <h3 style="margin-top:12px">🕐 Session ke hisaab se (Auto)</h3><div id="sess"></div><button data-a="sessReset" style="margin-top:8px;padding:5px 10px">Session-band hatao</button></div>
@@ -37,10 +38,12 @@ button{background:#232a3a;color:var(--tx);border:1px solid var(--line);border-ra
   <div class="row" style="margin-top:10px"><span>⚖️ Faisle ka point<br><span class="k">Test mein maujooda exit se KHARAB (purane data mein −$0.30…−$0.73/trade)</span></span><button data-a="dpOn" id="dpb">OFF</button></div>
   <div class="row" style="margin-top:6px"><span>Point (PKR)</span><span><button data-a="dp-">−</button> <b id="dp">1,800</b> <button data-a="dp+">+</button></span></div>
   <div class="row" style="margin-top:10px"><span>🚪 Ghalat trade se jaldi exit<br><span class="k">Test mein nuksaan barha (−$0.64…−$0.98/trade)</span></span><button data-a="eeOn" id="eeb">OFF</button></div>
+  <div class="row" style="margin-top:10px"><span>Kharcha fi lot (PKR, taxes samet)</span><span><button data-a="cp-">−</button> <b id="cpk">500</b> <button data-a="cp+">+</button></span></div>
   <div class="row" style="margin-top:10px"><span>$1 = PKR (1 lot)</span><span><button data-a="pk-">−</button> <b id="pkr">276</b> <button data-a="pk+">+</button></span></div></div>
 <div class="card"><h3>📏 Rules</h3><div class="k" style="font-size:13px">
 <b class="pu">🟣 SCALP (15m):</b> EMA80&gt;EMA320 aur EMA80 4 candle pehle se upar (SELL ulta) · EMA9&gt;EMA21 · candle ka low EMA21 ko chhooye · close EMA9 se upar · ADX &gt;25 (NY) / &gt;30 (baqi waqt). SL $10 · MT5 TP $30 · +$15 par $13.5 lock, phir trailing · 3 ghante mein +$15 na ho to band. Test: ~53%, A+ bheed ke saath ~57%.<br>
 <b class="gd">🧪 BURST (5m):</b> candle aam se 2× bari aur volume 2× · band upar ke 25% mein (SELL neeche 25%) · 1h trend usi taraf · ADX&gt;25. SL candle ke peeche ($3–15) · +60% par SL entry par · phir trailing (1 ATR) · 2 ghante max. Test: ~64% jeet, patla faida.<br>
+<b style="color:#f59e0b">🔶 R1 (research, sirf DEMO):</b> aap ka 6-layer model + Burst, core se alag hisaab. ON par: tested 🟣 Scalp ko tarjeeh (R1 ki trade band karke bhi) · warna R1 har mauqa leta hai. Entry 5m: wick ≥40% + close mazboot (upar/neeche 30%) + is candle ke buyers saath + volume 1.3× · US High news ±15 min nahi · headlines ka jhukao zor se khilaf ho to nahi · SL 1.5 ATR × session (Asia 0.8, London 1, NY 1.2), $5–12 · TP $20 · +$3 (kharcha nikal kar) par SL entry+$2, phir market ke hisaab se trailing · +$15 par $13.5 lock · 3 ghante max. R1 par din ki had, QUIET block aur khud-band watchdog nahi. Test ($1.81 kharche par): −$1.2…−$2.4/trade.<br>
 <b>🕐 Auto (sessions):</b> Asia mein SCALP band (test: dono hisson mein ghaata) · baqi sab chalu · kisi session mein live record kharab (aakhri 12: −$12 se kam, jeet &lt;40%) to wo model sirf us session mein khud band.<br>
 <b>🛡 MT5 tasdeeq:</b> trade khuli hai ya nahi — sirf MT5 Trade page se (Margin line + trade rows). MT5 mein koi position khuli ho to nayi trade nahi. Order ke baad shak ho to ⏳: naye order band, zor ka alarm, har 30 s check. App dobara chale to khuli trade khud pehchanti hai.<br>
 <b>Sab par:</b> ek waqt ek trade · ulta tested signal = band + palat · signal ke baad price $2 hile to nahi · news se 5 min pehle khuli trade band · aakhri 15 live trade ghaate mein to wo model khud band.</div></div>
@@ -64,6 +67,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
   else if (a === 'dpOn') { if (!s.dpOn && !confirm('Test mein ye setting maujooda exit se kharab thi. Phir bhi ON karein?')) return; save({ dpOn: !s.dpOn }); }
   else if (a === 'dp+') save({ dp: s.dp + 100 }); else if (a === 'dp-') save({ dp: Math.max(500, s.dp - 100) });
   else if (a === 'eeOn') { if (!s.eeOn && !confirm('Test mein jaldi exit se nuksaan barha tha. Phir bhi ON karein?')) return; save({ eeOn: !s.eeOn }); }
+  else if (a === 'r1') { if (!s.r1 && !confirm('R1 test mein ghaate mein tha (har trade ~350–650 PKR minus). Sirf DEMO par research ke liye. ON karein?')) return; save({ r1: !s.r1 }); }
+  else if (a === 'cp+') save({ costPkr: s.costPkr + 50 }); else if (a === 'cp-') save({ costPkr: Math.max(0, s.costPkr - 50) });
   else if (a === 'pk+') save({ pkr: s.pkr + 1 }); else if (a === 'pk-') save({ pkr: s.pkr - 1 }); else if (a === 'sessReset') save({ sessReset: true }); });
 $('onb').onclick = () => { if (!S) return; if (!S.s.on && !S.s.demo) { alert('Pehle "Ye DEMO account hai" par tick lagayein.'); return; } if (!S.s.on && !S.acc) { alert('Pehle Accessibility ijazat ON karein.'); return; } if (!S.s.on && !S.s.test) { alert('Naya build: pehle 🧪 Test 3/3 pass karein, phir ON.'); return; } save({ on: !S.s.on }); };
 $('lgb').onclick = () => { $('lgm').textContent = 'Check ho raha hai…'; setTimeout(() => { const r = AR.login($('em').value, $('pw').value); $('lgm').textContent = r || '✅ Login ho gaya'; $('pw').value = ''; draw(); }, 50); };
@@ -98,7 +103,7 @@ function draw() { try { S = JSON.parse(AR.state()); } catch (e) { return; } cons
   if (o && o.doubt) { $('trade').className = 'card warn'; $('trade').innerHTML = `<h3>⏳ Tasdeeq baqi</h3><b>${o.name}</b><div class="k" style="margin-top:6px">${o.doubtWhy || ''}<br>Naye order band · har 30 s MT5 Trade page check (${o.vFail || 0}/3 khaali mila). MT5 khud bhi dekh lein.</div>`; }
   else if (o && o.model === 'EXTERNAL') { $('trade').className = 'card warn'; $('trade').innerHTML = `<h3>✋ MT5 mein pehle se position</h3><b>${o.name}</b> ${o.ticket ? '#' + o.ticket : ''}<div class="k" style="margin-top:6px">Ye Aries11 ki nahi — bot is ko haath nahi lagata. Jab tak band nahi hoti, nayi trade nahi lagegi (har 2 min check).</div>`; }
   else if (o) { const d = o.d, pl = S.pm != null && o.fill ? (S.pm - o.fill) * d * o.lot : null, age = Math.round((now - o.openAt) / 60e3);
-    const stage = o.model === 'SCALP' ? (o.ext ? '🎯 +$15 ke baad — faida lock, trailing' : 'TP +$15 ka intezar') : (o.be ? '🛡 SL entry par — trailing' : '+60% ka intezar');
+    const stage = o.model === 'R1' ? ((o.best || 0) >= 15 ? '🎯 +$15 — $13.5 lock, trailing' : (o.best || 0) >= 3 ? '🛡 kharcha nikla — SL entry+$2, market ke hisaab se trailing' : '+$3 (kharcha) ka intezar') : o.model === 'SCALP' ? (o.ext ? '🎯 +$15 ke baad — faida lock, trailing' : 'TP +$15 ka intezar') : (o.be ? '🛡 SL entry par — trailing' : '+60% ka intezar');
     $('trade').className = 'card ' + (pl != null && pl < 0 ? 'warn' : '');
     $('trade').innerHTML = `<h3>📌 Chalti trade</h3><div class="row"><b>${o.name}</b><b class="${pl >= 0 ? 'up' : 'dn'}">${usd(pl)}</b></div><div class="g3" style="margin-top:8px">${box('Fill', F(o.fill))}${box('SL ab', F(o.curSl))}${box('TP (MT5)', F(o.tpPx))}</div><div class="k" style="margin-top:6px">${stage} · best ${usd(o.best)} · ${age} min · #${o.ticket || ''}</div><div class="k">${o.why || ''}</div>${o.note ? `<div class="k gd">⚠ ${o.note}</div>` : ''}${o.dpDec ? `<div class="k">⚖️ ${o.dpDec}</div>` : ''}<div class="k">${pk(pl == null ? null : pl * s.pkr)} · ${o.sess || ''}</div>`;
   } else { $('trade').className = 'card'; $('trade').innerHTML = `<h3>📌 Chalti trade</h3><div class="k">Koi nahi. ${s.on ? 'Agle tested signal ka intezar…' : 'Bot OFF hai.'}</div>`; }
@@ -107,6 +112,11 @@ function draw() { try { S = JSON.parse(AR.state()); } catch (e) { return; } cons
     return `<span>${m === 'SCALP' ? '🟣' : '🧪'} ${st} · ${x.n || 0} · ${x.n ? Math.round(x.w / x.n * 100) : 0}% · ${pk(x.pkr)}</span>`; }).join('') + '</div>').join('');
   $('rec').innerHTML = box('Aaj', R(S.today)) + box('Kul', R(S.all)) + box('Lot', F(s.lot));
   $('models').innerHTML = `<div class="box"><div class="row"><b class="pu">🟣 Scalp</b><button data-a="m-scalp" class="${s.scalp ? 'on' : ''}">${s.scalp ? 'ON' : 'OFF'}</button></div><div class="k">${R(S.sc)}</div></div><div class="box"><div class="row"><b class="gd">🧪 Burst</b><button data-a="m-burst" class="${s.burst ? 'on' : ''}">${s.burst ? 'ON' : 'OFF'}</button></div><div class="k">${R(S.bu)}</div></div>`;
+  $('r1c').style.borderColor = s.r1 ? '#f59e0b' : '';
+  $('r1c').innerHTML = `<div class="row"><div><h3 style="margin:0">🔶 R1 research</h3><div class="k">Aap ka 6-layer model + Burst · alag hisaab · ⚠️ test mein minus</div></div><button data-a="r1" class="${s.r1 ? 'on' : ''}">${s.r1 ? 'ON' : 'OFF'}</button></div>
+    <div class="g3" style="margin-top:8px">${box('🔶 R1 (6-layer)', R(S.r1 || {n:0}))}${box('🔶 R1-Burst', R(S.r1b || {n:0}))}${box('Core (tested)', R(S.core || {n:0}))}</div>
+    <div class="k" style="margin-top:6px">${s.r1 ? 'ON: tested 🟣 Scalp pehle; warna R1 zyada se zyada trades (data ke liye). Core 🧪 Burst R1 ke andar chal raha hai.' : 'OFF: bot sirf tested models par.'}</div>`;
+  $('cpk').textContent = s.costPkr;
   $('lot').textContent = F(s.lot); $('maxsl').textContent = s.maxSL; $('tgt').textContent = (s.tgt || 0).toLocaleString('en-US'); $('tgs').textContent = s.tgtStop ? 'ruk jaye' : 'chalta rahe';
   $('dpb').textContent = s.dpOn ? 'ON' : 'OFF'; $('dpb').className = s.dpOn ? 'on' : ''; $('dp').textContent = (s.dp || 0).toLocaleString('en-US'); $('eeb').textContent = s.eeOn ? 'ON' : 'OFF'; $('eeb').className = s.eeOn ? 'on' : ''; $('pkr').textContent = s.pkr;
   $('log').innerHTML = (S.log || []).slice(0, 30).map(x => `<div class="lg"><span>${tm(x.t)}</span>${x.x}</div>`).join('') || '<div class="k">Abhi kuch nahi.</div>';
