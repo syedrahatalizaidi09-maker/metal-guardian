@@ -18,7 +18,7 @@ import kotlin.math.max
  */
 object Brain {
     private fun sp(c: Context) = Store.sp(c)
-    const val VER = 58
+    const val VER = 59
     fun settings(c: Context): JSONObject { val p = sp(c); return JSONObject().put("on", p.getBoolean("on", false)).put("demo", p.getBoolean("demo", false))
         .put("lot", p.getFloat("lot", 1f).toDouble()).put("maxSL", p.getInt("maxSL", 5)).put("sym", p.getString("sym", "GO1OZ-"))
         .put("scalp", p.getBoolean("m_scalp", true)).put("burst", p.getBoolean("m_burst", true))
@@ -84,6 +84,7 @@ object Brain {
         val now = System.currentTimeMillis(); if (!Engine.px.isNaN() && s.optString("model") != "EXTERNAL") { Engine.offF = fill - Engine.px; Engine.offFAt = now }
         s.put("ticket", ticket).put("fill", fill).put("curSl", slPx).put("tpPx", tpPx).put("openAt", now).put("best", 0.0).put("worst", 0.0).put("ext", false).put("be", false)
             .put("modAt", now).put("chkAt", now).put("doubt", false).put("margin", a.margin).put("note", note)
+        if (!a.bal.isNaN() && a.bal > 0) { s.put("bal", a.bal); sp(c).edit().putFloat("bal", a.bal.toFloat()).apply() }
         s.put("fillSec", (now - s.optLong("sigAt", now)) / 1000); setOpen(c, s)
         Store.log(c, "✅ Lagi (MT5 Trade page par tasdeeq): ${s.optString("name")} · fill ${T.f(fill)} · SL ${T.f(slPx)} · TP ${T.f(tpPx)}${if (ticket.isNotEmpty()) " · #$ticket" else " · ticket nahi parha"}${if (note.isNotEmpty()) " · ⚠ $note" else ""}")
         Notif.post(c, note.isNotEmpty(), "✅ Aries11: ${s.getString("side")} lagi @ ${T.f(fill)}", "${s.optString("name")}\nSL ${T.f(slPx)} · TP ${T.f(tpPx)} · lot ${s.optDouble("lot")}${if (note.isNotEmpty()) "\n⚠ $note" else ""}")
@@ -130,14 +131,17 @@ object Brain {
         Notif.post(c, true, "❌ Aries11: MT5 ne order mana kiya", "${s.optString("name")}\n$why") }
     fun moved(c: Context, newSl: Double) { val o = open(c) ?: return; o.put("curSl", newSl).put("modAt", System.currentTimeMillis()); setOpen(c, o); Store.log(c, "↗ SL khiska: ${T.f(newSl)} (${o.optString("name")})") }
     fun failed(c: Context, s: JSONObject, what: String, why: String) { Store.log(c, "⚠️ $what nahi ho saka: ${s.optString("name")} — $why (MT5 Trade page dekhein)"); Notif.post(c, true, "⚠️ Aries11: $what nahi hua", "${s.optString("name")}\n$why\nMT5 khud check karein.") }
-    fun closedByMt5(c: Context, why: String) { val o = open(c) ?: return
+    fun closedByMt5(c: Context, why: String, balAfter: Double = Double.NaN) { val o = open(c) ?: return
         when { o.optString("model") == "EXTERNAL" -> return scanEmpty(c); o.optBoolean("doubt") -> return }
         val d = o.getInt("d"); val pm = Engine.pmex(); val res = if (!pm.isNaN() && (pm - o.optDouble("tpPx")) * d >= -0.5) "TP" else "SL"
-        closed(c, res, Double.NaN, why.ifEmpty { if (res == "TP") "MT5 ne TP par band ki" else "MT5 ne SL par band ki (SL ${T.f(o.optDouble("curSl"))})" }, false) }
-    fun closed(c: Context, res: String, exitPx: Double, why: String, real: Boolean = false) {
-        val o = open(c) ?: return; val d = o.getInt("d"); val fill = o.optDouble("fill", o.optDouble("entry")); val now = System.currentTimeMillis()
-        val px = if (!exitPx.isNaN()) exitPx else if (res == "SL") o.optDouble("curSl") else if (res == "TP") o.optDouble("tpPx") else Engine.pmex().let { if (it.isNaN()) fill else it }
-        val pnl = (px - fill) * d * o.optDouble("lot", 1.0)
+        closed(c, res, Double.NaN, why.ifEmpty { if (res == "TP") "MT5 ne TP par band ki" else "MT5 ne band ki (SL ${T.f(o.optDouble("curSl"))} / ya haath se)" }, false, balAfter) }
+    fun closed(c: Context, res: String, exitPx: Double, why: String, real: Boolean = false, balAfter: Double = Double.NaN) {
+        val o = open(c) ?: return; val d = o.getInt("d"); val fill = o.optDouble("fill", o.optDouble("entry")); val now = System.currentTimeMillis(); val lot = o.optDouble("lot", 1.0)
+        // V59: real result from MT5's balance (before the order → after the close) when both are known
+        val b0 = o.optDouble("bal", Double.NaN); val balOk = !b0.isNaN() && !balAfter.isNaN() && b0 > 1000 && abs(balAfter - b0) < 0.2 * b0
+        var px = if (!exitPx.isNaN()) exitPx else if (res == "SL") o.optDouble("curSl") else if (res == "TP") o.optDouble("tpPx") else Engine.pmex().let { if (it.isNaN()) fill else it }
+        var pnl = (px - fill) * d * lot
+        if (balOk) { pnl = (balAfter - b0) / pkr(c); if (exitPx.isNaN()) px = fill + d * pnl / lot; o.put("balAfter", balAfter).put("pnlFromBalance", true); sp(c).edit().putFloat("bal", balAfter.toFloat()).apply() }
         o.put("closeAt", now).put("exit", px).put("exitReal", real).put("pnl", pnl).put("pkr", pnl * pkr(c)).put("res", res).put("why", why)
         if (real && o.has("decPx") && !o.isNull("decPx")) o.put("slip", (px - o.getDouble("decPx")) * d).put("closeSec", (now - o.optLong("decAt", now)) / 1000)
         Store.push(c, "trades", o, 400); setOpen(c, null); if (o.optString("model") != "TEST") sp(c).edit().remove("sent").apply()
@@ -171,7 +175,7 @@ object Brain {
         if (h.busy()) return
         if (o.optBoolean("doubt")) { if (now - o.optLong("vChk") >= 30_000L) { o.put("vChk", now); setOpen(c, o); h.enqueue("verify", JSONObject().put("id", "verify")) }; return }
         if (o.optString("model") == "EXTERNAL") { if (now - lastScan > 2 * 60_000L) { lastScan = now; h.enqueue("scan", JSONObject().put("id", "scan")) }; return }
-        if (o.optString("model") == "TEST") return
+        if (o.optString("model") == "TEST") { if (now - o.optLong("chkAt") > 30_000L) { o.put("chkAt", now); setOpen(c, o); h.enqueue("check", o) }; return }
         val pm = Engine.pmex(); if (pm.isNaN()) return
         val st = settings(c); val d = o.getInt("d"); val fill = o.getDouble("fill"); val slD = o.getDouble("slD"); val lot = o.optDouble("lot", 1.0)
         var best = max(o.optDouble("best", 0.0), (pm - fill) * d); o.put("best", best); o.put("worst", minOf(o.optDouble("worst", 0.0), (pm - fill) * d))
