@@ -86,13 +86,14 @@ class ReplayTest {
             var g: Rules.Sig? = null
             if (end % 900_000L == 0L) g = Rules.scalp(w15, Instant.ofEpochMilli(w15.last().t).atZone(ZoneId.of("America/New_York")).let { it.hour in 8..15 }, null)
             if (g != null && (quiet || !Rules.allowed("SCALP", Rules.sess(end)))) g = null
+            if (g == null && end % 900_000L == 0L) g = Rules.r15(w15)
             if (g == null && end % 300_000L == 0L && i5 >= 30) { val w5 = B5.subList(i5 - 30, i5); g = Rules.burst(w5, w15)?.copy(model = "R1B") ?: Rules.r1(w5, Rules.sess(end), 0.0) }
             if (g != null) { val cr = cur
                 if (cr == null || cr.d != g.d || (g.model == "SCALP" && Rules.isR1(cr.model))) { if (!(cr != null && !Rules.isR1(cr.model) && Rules.isR1(g.model))) pend = g } }
         }
         val split = Instant.parse("2026-09-01T00:00:00Z").toEpochMilli(); val days = { L: List<Triple<String, Long, Double>> -> L.map { it.second / 86400000 }.toSet().size.coerceAtLeast(1) }
         val sb = StringBuilder("ARIES11 R1-ON REPLAY (Binance 1m, \$1.81/trade = 500 PKR, 1 oz)\n")
-        for (mo in listOf("SCALP", "R1B", "R1", "ALL")) for ((nm, L) in listOf("Feb-Aug" to res.filter { it.second < split }, "Sep-Dec" to res.filter { it.second >= split })) {
+        for (mo in listOf("SCALP", "R15", "R1B", "R1", "ALL")) for ((nm, L) in listOf("Feb-Aug" to res.filter { it.second < split }, "Sep-Dec" to res.filter { it.second >= split })) {
             val x = if (mo == "ALL") L else L.filter { it.first == mo }; if (x.isEmpty()) continue
             sb.append("%-6s %-8s n=%4d  %.1f/din  jeet=%2.0f%%  \$/trade=%+.2f  kul=\$%+.0f\n".format(mo, nm, x.size, x.size.toDouble() / days(x), 100.0 * x.count { it.third > 0 } / x.size, x.map { it.third }.average(), x.sumOf { it.third })) }
         println(sb); File(System.getProperty("user.dir"), "build/replay_r1.txt").apply { parentFile.mkdirs() }.writeText(sb.toString())

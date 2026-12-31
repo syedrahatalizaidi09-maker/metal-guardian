@@ -43,6 +43,21 @@ object Rules {
         val sl = (1.5 * a * (if (sess == "ASIA") 0.8 else if (sess == "NY") 1.2 else 1.0)).coerceIn(5.0, 12.0)
         return Sig("R1", d, k.c, sl, "R1: 5m ${if (d > 0) "neeche" else "upar"} ki wick ${"%.0f".format(100 * (if (d > 0) lw else uw))}% · close ${"%.0f".format(100 * (if (d > 0) cp else 1 - cp))}% · buyers ${"%.0f".format(100 * t1)}% · volume ${"%.1f".format(k.v / v20)}× · $sess SL \$${"%.1f".format(sl)}", 0.0) }
 
+    /** 🔶 R1-15m (V64, his "every 15m candle" ask) — RESEARCH ONLY. Last CLOSED 15m: trend = EMA20 vs EMA50 (15m);
+     *  buyers/sellers momentum agrees (this candle's taker share AND last 4 candles' share on the trend side);
+     *  volume ≥ avg of 20; candle closes with the trend OR has a ≥ 40 % rejection wick against it. SL behind the candle + $0.5 ($5–12).
+     *  Test 1m Feb–Dec at $1.81: 7–10 trades/day, 70–74 % wins, −$1.0…−$1.4 per trade (lock+trail exit). */
+    fun r15(B15: List<C>): Sig? { if (B15.size < 60) return null
+        val cl = B15.map { it.c }.toDoubleArray(); val i = cl.size - 1; val k = B15[i]; val e20 = Ind.ema(cl, 20); val e50 = Ind.ema(cl, 50)
+        val d = if (e20[i] > e50[i]) 1 else -1; if (k.v <= 0) return null
+        val v20 = B15.subList(i - 20, i).map { it.v }.average(); val t1 = k.tb / k.v
+        val L4 = B15.subList(i - 3, i + 1); val vv = L4.sumOf { it.v }; val t4 = if (vv > 0) L4.sumOf { it.tb } / vv else 0.5
+        if ((t1 - 0.5) * d <= 0 || (t4 - 0.5) * d <= 0 || k.v < v20) return null
+        val rg = maxOf(k.h - k.l, 1e-6); val wick = (if (d > 0) minOf(k.o, k.c) - k.l else k.h - maxOf(k.o, k.c)) / rg
+        if (!((k.c - k.o) * d > 0 || wick >= 0.4)) return null
+        val sl = ((if (d > 0) k.c - k.l else k.h - k.c) + 0.5).coerceIn(5.0, 12.0)
+        return Sig("R15", d, k.c, sl, "R1-15m: trend ${if (d > 0) "upar" else "neeche"} (EMA20/50) · ${if (d > 0) "buyers" else "sellers"} ${"%.0f".format(100 * (if (d > 0) t1 else 1 - t1))}% (4 candle ${"%.0f".format(100 * (if (d > 0) t4 else 1 - t4))}%) · volume ${"%.1f".format(k.v / v20)}× · ${if ((k.c - k.o) * d > 0) "candle trend ki taraf band" else "wick ${"%.0f".format(wick * 100)}%"} · SL \$${"%.1f".format(sl)}", 0.0) }
+
     /** Market Mode from closed 15m candles (V44 table) */
     fun mode(B15: List<C>, nyHour: Int): Pair<String, Int> { val a16 = B15.takeLast(16).map { it.h - it.l }.average(); val q = Ind.VM_EDGES.count { a16 > it }; val p = Ind.VM_TAB[q][nyHour]
         return (if (p >= 35) "VOLATILE" else if (p >= 25) "ACTIVE" else if (p >= 15) "NORMAL" else "QUIET") to p }
@@ -55,7 +70,7 @@ object Rules {
     const val SC_TP = 30.0; const val BU_TP = 40.0; const val R1_TP = 20.0; const val R1_LOCK = 3.0
     /** where the stop should be now (never behind the current one). best = best favourable move since fill ($). */
     fun stopTarget(model: String, d: Int, fill: Double, slD: Double, cur: Double, best: Double, atr5: Double, atr15: Double, strong: Boolean = false): Double {
-        if (model == "R1") { var t = cur   // L5: +$3 (500 PKR cost covered) → SL entry+$2, then trail by market (strong 5m slope+flow = loose); +$15 → lock $13.5
+        if (model == "R1" || model == "R15") { var t = cur   // L5: +$3 (500 PKR cost covered) → SL entry+$2, then trail by market (strong 5m slope+flow = loose); +$15 → lock $13.5
             fun up(x: Double) { if ((x - t) * d > 0) t = x }
             if (best >= R1_LOCK) { up(fill + d * 2.0); up(fill + d * (best - (if (strong) max(2.0, atr5) else max(1.2, 0.4 * atr5)))) }
             if (best >= 15) up(fill + d * max(13.5, best - max(1.5, 0.5 * atr15)))
@@ -63,7 +78,7 @@ object Rules {
         val t = if (model == "SCALP") { if (best >= 15) fill + d * max(13.5, best - max(1.5, 0.5 * atr15)) else cur }
                 else { if (best >= 0.6 * slD) fill + d * max(0.3, best - max(1.0, atr5)) else cur }
         return if ((t - cur) * d > 0) t else cur }
-    fun maxHoldMs(model: String, extended: Boolean) = if (model == "R1") 3 * 3600_000L else if (model == "SCALP") (if (extended) 6 * 3600_000L else 3 * 3600_000L) else 2 * 3600_000L
-    fun tpOf(model: String) = when (model) { "SCALP" -> SC_TP; "R1" -> R1_TP; else -> BU_TP }
-    fun isR1(model: String) = model == "R1" || model == "R1B"
+    fun maxHoldMs(model: String, extended: Boolean) = if (model == "R1" || model == "R15") 3 * 3600_000L else if (model == "SCALP") (if (extended) 6 * 3600_000L else 3 * 3600_000L) else 2 * 3600_000L
+    fun tpOf(model: String) = when (model) { "SCALP" -> SC_TP; "R1", "R15" -> R1_TP; else -> BU_TP }
+    fun isR1(model: String) = model == "R1" || model == "R1B" || model == "R15"
 }
