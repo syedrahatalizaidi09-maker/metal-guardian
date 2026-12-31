@@ -14,7 +14,7 @@ button{background:#232a3a;color:var(--tx);border:1px solid var(--line);border-ra
 .row>span:last-child{white-space:nowrap}.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#232a3a}
 .warn{border-color:var(--dn)}#stop{background:#5a1d22;border-color:var(--dn);width:100%;font-weight:800;padding:12px}
 </style></head><body>
-<div class="row"><div><h1>♈ Aries11</h1><div class="k">Gold scalper · sirf DEMO · MT5 bot · V58</div></div><button id="onb">OFF</button></div>
+<div class="row"><div><h1>♈ Aries11</h1><div class="k">Gold scalper · sirf DEMO · MT5 bot · V59</div></div><button id="onb">OFF</button></div>
 <div class="card" id="login" style="display:none"><h3>🔐 Login</h3><div class="k">Wohi email aur password jo Metal Guardian mein hai.</div>
   <input id="em" type="email" placeholder="Email" autocomplete="username" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#10141d;color:var(--tx)">
   <input id="pw" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#10141d;color:var(--tx)">
@@ -68,7 +68,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
 $('onb').onclick = () => { if (!S) return; if (!S.s.on && !S.s.demo) { alert('Pehle "Ye DEMO account hai" par tick lagayein.'); return; } if (!S.s.on && !S.acc) { alert('Pehle Accessibility ijazat ON karein.'); return; } if (!S.s.on && !S.s.test) { alert('Naya build: pehle 🧪 Test 3/3 pass karein, phir ON.'); return; } save({ on: !S.s.on }); };
 $('lgb').onclick = () => { $('lgm').textContent = 'Check ho raha hai…'; setTimeout(() => { const r = AR.login($('em').value, $('pw').value); $('lgm').textContent = r || '✅ Login ho gaya'; $('pw').value = ''; draw(); }, 50); };
 $('lo').onclick = () => { if (confirm('Logout? Bot band ho jayega.')) { AR.logout(); draw(); } };
-$('tst').onclick = () => { if (confirm('DEMO par 1 BUY order lagega → MT5 Trade page par tasdeeq → SL $1 khiskega → band. MT5 mein koi aur trade khuli na ho. Phone ko haath na lagayein. Shuru karein?')) alert(AR.test()); };
+$('tst').onclick = () => { if (confirm('DEMO par 1 BUY lagega (Charts se one-click) → SL/TP foran → SL $1 khiskega → band. MT5 mein GO1OZ ka chart ho, One-Click ON ho, koi aur trade khuli na ho. Phone ko haath na lagayein. Shuru karein?')) alert(AR.test()); };
 $('exp').onclick = () => alert(AR.export());
 $('stop').onclick = () => { if (confirm('Bot OFF aur chalti trade band karein?')) { AR.stop(); draw(); } };
 function draw() { try { S = JSON.parse(AR.state()); } catch (e) { return; } const s = S.s, c = S.ctx || {}, o = S.open, now = Date.now();
