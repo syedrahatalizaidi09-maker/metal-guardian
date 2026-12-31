@@ -29,6 +29,7 @@ jobs:
           git fetch -q origin k1m-data:refs/remotes/origin/k1m-data && git show origin/k1m-data:of/xauusdt_1m.csv.gz > "$RUNNER_TEMP/xau.csv.gz" || true
           XAU_CSV="$RUNNER_TEMP/xau.csv.gz" ./gradlew :aries:testDebugUnitTest --no-daemon -q || (echo "REPLAY TEST FAILED"; exit 1)
           cat aries/build/replay.txt || true
+          cat aries/build/replay_r1.txt || true
       - name: Build APK
         working-directory: android
         env:
