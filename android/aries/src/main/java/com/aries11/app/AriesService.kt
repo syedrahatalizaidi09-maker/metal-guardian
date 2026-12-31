@@ -8,7 +8,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 
-/** keeps Aries11 alive: foreground + partial wake lock, Engine.tick every 5 s (Engine itself runs every 20 s) */
+/** keeps Aries11 alive: foreground + partial wake lock, loop every 1 s: Engine.tick (runs every 20 s) + Engine.fast (3 s price while a trade is open) */
 class AriesService : Service() {
     companion object { fun start(c: Context) { val i = Intent(c, AriesService::class.java); if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i) } }
     private var wl: PowerManager.WakeLock? = null
@@ -18,7 +18,7 @@ class AriesService : Service() {
         val n = Notif.service(this, "Market dekh raha hai")
         if (Build.VERSION.SDK_INT >= 34) startForeground(11, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(11, n)
         wl = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aries:engine").apply { setReferenceCounted(false); acquire() }
-        Thread { while (alive) { try { Engine.tick(this); Auth.recheck(this); screen() } catch (_: Throwable) { }; try { Thread.sleep(5000) } catch (_: InterruptedException) { break } } }.apply { isDaemon = true }.start() }
+        Thread { while (alive) { try { Engine.tick(this); Engine.fast(this); Auth.recheck(this); screen() } catch (_: Throwable) { }; try { Thread.sleep(1000) } catch (_: InterruptedException) { break } } }.apply { isDaemon = true }.start() }
     private var sw: PowerManager.WakeLock? = null
     /** ☀ always-on: a screen wake lock held by the service, so the screen stays on even while MT5 is in front */
     @Suppress("DEPRECATION") private fun screen() { val on = Store.sp(this).getBoolean("keepOn", true)

@@ -19,6 +19,13 @@ object Engine {
     @Volatile var ctx: JSONObject = JSONObject()
     @Volatile var px = Double.NaN; @Volatile var pxAt = 0L          // Binance last price
     @Volatile var atr5 = 3.0; @Volatile var atr15 = 6.0
+    // V58: what the bot looks at when it decides (5m EMA21 slope over 3 candles, 12-candle taker-buy share, last closed 5m close vs EMA21, 15m ADX)
+    @Volatile var sl21 = 0.0; @Volatile var tbr = 0.5; @Volatile var c5 = 0.0; @Volatile var e21v = 0.0; @Volatile var c5t = 0L; @Volatile var adx15 = 0.0
+    @Volatile private var fastBusy = false; private var lastFast = 0L
+    /** V58: while a trade is open, live price every 3 s → Brain.tick (SL/TP/news/time handled within seconds) */
+    fun fast(c: Context) { val now = System.currentTimeMillis(); if (fastBusy || now - lastFast < 3000 || now - lastRun < 2000) return
+        val o = Brain.open(c) ?: return; if (o.optBoolean("doubt") || o.optString("model") == "EXTERNAL") return; lastFast = now; fastBusy = true
+        Thread { try { px = Net.price(); pxAt = System.currentTimeMillis(); Brain.tick(c.applicationContext) } catch (_: Throwable) { } finally { fastBusy = false } }.start() }
     @Volatile private var offC = Double.NaN; @Volatile private var offCAt = 0L   // COMEX − Binance (robot data)
     @Volatile var offF = Double.NaN; @Volatile var offFAt = 0L                    // learned from a real MT5 fill
     private var last15 = 0L; private var last5 = 0L; private var lastMk = 0L; private var lastNw = 0L; private var lastPos = 0L
@@ -48,7 +55,9 @@ object Engine {
         if (B15.size < 330 || B5.size < 25) { Brain.tick(c); return }
         val cl = B15.map { it.c }.toDoubleArray(); val i = cl.size - 1; val b = B15[i]
         val e9 = Ind.ema(cl, 9); val e21 = Ind.ema(cl, 21); val e80 = Ind.ema(cl, 80); val e320 = Ind.ema(cl, 320); val ax = Ind.adx(B15)
-        atr15 = Ind.atr(B15, i, 14); atr5 = Ind.atr(B5, B5.size - 1, 20)
+        atr15 = Ind.atr(B15, i, 14); atr5 = Ind.atr(B5, B5.size - 1, 20); adx15 = ax[i]
+        run { val c5a = B5.map { it.c }.toDoubleArray(); val e = Ind.ema(c5a, 21); val n = e.size - 1; sl21 = e[n] - e[n - 3]; e21v = e[n]; c5 = c5a[n]; c5t = B5[n].t + 300_000L
+            val L = B5.takeLast(12); val v = L.sumOf { it.v }; tbr = if (v > 0) L.sumOf { it.tb } / v else 0.5 }
         val trd = sign(e80[i] - e320[i]).toInt(); val slope = sign(e80[i] - e80[i - 4]).toInt()
         val (mode, pred) = Rules.mode(B15, T.nyHour(now))
         // levels (context): today / yesterday high-low from 1h bars (PKT day)
@@ -59,7 +68,7 @@ object Engine {
         val tilt = heads.sumOf { it.optDouble("s", 0.0) }
         ctx = JSONObject().put("t", now).put("open", open).put("px", if (px.isNaN()) JSONObject.NULL else px + o).put("off", o).put("offSrc", offSrc())
             .put("mode", mode).put("pred", pred).put("adx", ax[i]).put("trend1h", trd * (if (slope == trd) 1 else 0)).put("slope", slope).put("h1", h1Trend)
-            .put("ema", if (e9[i] > e21[i]) 1 else -1).put("atr5", atr5).put("atr15", atr15).put("session", T.session(now)).put("ny", T.nyOpen(now))
+            .put("ema", if (e9[i] > e21[i]) 1 else -1).put("atr5", atr5).put("atr15", atr15).put("session", Rules.sess(now)).put("ny", T.nyOpen(now))
             .put("dv", dv ?: JSONObject.NULL).put("dxy4", if (dxy4.isNaN()) JSONObject.NULL else dxy4).put("tnx4", if (tnx4.isNaN()) JSONObject.NULL else tnx4)
             .put("news", nb ?: JSONObject.NULL).put("next", if (nx != null) JSONObject().put("t", nx.first).put("n", nx.second) else JSONObject.NULL)
             .put("tilt", tilt).put("heads", JSONArray(heads.take(4).map { JSONObject().put("x", it.optString("title")).put("s", it.optDouble("s")).put("t", it.optLong("t")) }))
@@ -72,7 +81,8 @@ object Engine {
         // 🟣 SCALP — once per closed 15m candle (same rule as Metal Guardian E.scalp15, tier 1 only)
         if (b.t != last15 && now - (b.t + 900_000L) < 4 * 60_000L) { last15 = b.t
             Rules.scalp(B15, T.nyOpen(b.t), dv)?.let { g -> val s = sigJson(g, "SC:${b.t}", o).put("aplus", g.ev > 2)
-                if (blocked != null) Store.log(c, "⏭ 🟣 ${s.getString("side")} — $blocked") else Brain.signal(c, s) } }
+                val ss = Rules.sess(now)
+                if (blocked != null) Store.log(c, "⏭ 🟣 ${s.getString("side")} — $blocked") else if (!Rules.allowed("SCALP", ss)) Store.log(c, "⏭ 🟣 ${s.getString("side")} — $ss mein SCALP band (test: dono hisson mein ghaata)") else Brain.signal(c, s) } }
         // 🧪 BURST — once per closed 5m candle
         val k = B5.last()
         if (k.t != last5 && now - (k.t + 300_000L) < 2 * 60_000L) { last5 = k.t

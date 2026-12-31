@@ -19,7 +19,7 @@ class ReplayTest {
         fun agg(ms: Long): List<C> { val out = ArrayList<C>(); for (x in m) { val t = x.t / ms * ms; val l = out.lastOrNull()
             if (l != null && l.t == t) out[out.size - 1] = C(t, l.o, maxOf(l.h, x.h), minOf(l.l, x.l), x.c, l.v + x.v) else out.add(C(t, x.o, x.h, x.l, x.c, x.v)) }; return out }
         val B15 = agg(900_000L); val B5 = agg(300_000L); var i15 = 0; var i5 = 0
-        val res = ArrayList<Triple<String, Long, Double>>(); var cur: Tr? = null; var pend: Pair<Rules.Sig, Long>? = null; var blocked = 0; var rev = 0
+        val res = ArrayList<Triple<String, Long, Double>>(); var cur: Tr? = null; var pend: Pair<Rules.Sig, Long>? = null; var blocked = 0; var rev = 0; var asia = 0
         fun close(px: Double, t: Long) { val c = cur ?: return; res.add(Triple(c.model, c.t, (px - c.fill) * c.d - 0.6)); cur = null }
         for (k in m.indices) { val b = m[k]
             // a signal from the previous candle close enters at this minute's open
@@ -41,6 +41,7 @@ class ReplayTest {
             var g: Rules.Sig? = null
             if (end % 900_000L == 0L) g = Rules.scalp(w15, Instant.ofEpochMilli(w15.last().t).atZone(ZoneId.of("America/New_York")).let { it.hour in 8..15 }, null)
             if (g == null && end % 300_000L == 0L && i5 >= 30) g = Rules.burst(B5.subList(i5 - 30, i5), w15)
+            if (g != null && !Rules.allowed(g.model, Rules.sess(end))) { g = null; asia++ }
             if (g != null) { if (quiet) blocked++ else if (cur == null || cur!!.d != g.d) pend = g to end }
         }
         val split = Instant.parse("2026-09-01T00:00:00Z").toEpochMilli(); val days = { L: List<Triple<String, Long, Double>> -> L.map { it.second / 86400000 }.toSet().size.coerceAtLeast(1) }
@@ -48,7 +49,7 @@ class ReplayTest {
         for (mo in listOf("SCALP", "BURST", "ALL")) for ((nm, L) in listOf("Feb-Aug" to res.filter { it.second < split }, "Sep-Dec" to res.filter { it.second >= split })) {
             val x = if (mo == "ALL") L else L.filter { it.first == mo }; if (x.isEmpty()) continue
             sb.append("%-6s %-8s n=%4d  %.1f/din  jeet=%2.0f%%  \$/trade=%+.2f  kul=\$%+.0f\n".format(mo, nm, x.size, x.size.toDouble() / days(x), 100.0 * x.count { it.third > 0 } / x.size, x.map { it.third }.average(), x.sumOf { it.third })) }
-        sb.append("QUIET ki wajah se roke: $blocked · ulte signal par palte: $rev\n")
+        sb.append("QUIET ki wajah se roke: $blocked · Asia SCALP roke: $asia · ulte signal par palte: $rev\n")
         println(sb); File(System.getProperty("user.dir"), "build/replay.txt").apply { parentFile.mkdirs() }.writeText(sb.toString())
         assertTrue("replay mein trade hi nahi", res.size > 50)
     }

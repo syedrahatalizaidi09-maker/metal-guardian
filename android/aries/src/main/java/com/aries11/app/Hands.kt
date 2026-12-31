@@ -21,10 +21,11 @@ class Hands : AccessibilityService() {
     @Volatile private var running = false
     fun busy() = running || q.isNotEmpty()
     fun enqueue(kind: String, data: JSONObject) { if (q.any { it.kind == kind && it.data.optString("id") == data.optString("id") }) return; q.put(Job(kind, data)) }
+    fun queued(kind: String) = q.any { it.kind == kind }
     private val worker = Thread {
         while (true) { val j = try { q.take() } catch (_: InterruptedException) { break }
             running = true
-            try { when (j.kind) { "open" -> doOpen(j.data); "close" -> doClose(j.data); "check" -> doCheck(j.data); "modify" -> doModify(j.data); "test" -> doTest(j.data) } }
+            try { when (j.kind) { "open" -> doOpen(j.data); "close" -> doClose(j.data); "check" -> doCheck(j.data); "modify" -> doModify(j.data); "test" -> doTest(j.data); "verify" -> doVerify(j.data); "scan" -> doScan(j.data) } }
             catch (e: Exception) { Brain.failed(this, j.data, j.kind, "Ghalti: ${e.message ?: e.javaClass.simpleName}") }
             finally { running = false; try { backToApp() } catch (_: Exception) { } }
         }
@@ -65,21 +66,35 @@ class Hands : AccessibilityService() {
     private fun back() { performGlobalAction(GLOBAL_ACTION_BACK); nap(700); if (roots().isEmpty()) launchMt5() }
     private fun ensureMain() { var k = 0; while (byId("bottom_bar").isEmpty() && k++ < 4) { if (roots().isEmpty()) launchMt5() else { performGlobalAction(GLOBAL_ACTION_BACK); nap(700) } }; if (byId("bottom_bar").isEmpty()) throw Stop("MT5 ka main page nahi khula") }
 
-    /** opens the Trade tab sheet and returns the position cards: (ticket, "Buy 1.00", card) */
-    private fun positions(): List<Triple<String, String, AccessibilityNodeInfo>> {
-        ensureMain(); byId("bottom_bar_trade").firstOrNull()?.let { tap(it) } ?: throw Stop("Trade tab nahi mila"); nap(1500)
-        // V57: wait up to 4 s for the sheet; read the card's own children (in the collapsed sheet they sit off-screen with zero height, so a bounds test missed them)
-        val end = System.currentTimeMillis() + 4000; while (byId("position_id").isEmpty() && System.currentTimeMillis() < end) nap(300)
-        fun sub(n: AccessibilityNodeInfo?, id: String, d: Int = 0): AccessibilityNodeInfo? { if (n == null || d > 12) return null; if (n.viewIdResourceName?.endsWith(":id/$id") == true) return n
-            for (i in 0 until n.childCount) sub(n.getChild(i), id, d + 1)?.let { return it }; return null }
-        return byId("position_id").map { idn -> val card = generateSequence(idn) { it.parent }.firstOrNull { it.viewIdResourceName?.endsWith(":id/position_card") == true } ?: idn
-            Triple(txt(idn).trim('#', ' '), txt(sub(card, "position_type_volume")), card) } }
+    /** V58: MT5 Trade page (full screen). His 31 Dec map: no position → no "Margin" line at all; 1 lot GO1OZ ≈ 62,300 PKR margin;
+     *  every position is a text-less View #trade_record. Three independent signs → count. Ticket/side/P&L come from the position sheet. */
+    data class Acct(val n: Int, val margin: Double, val bal: Double, val eq: Double)
+    data class Pos(val ticket: String, val d: Int, val vol: Double, val pkr: Double)
+    private fun gtap(n: AccessibilityNodeInfo) { val r = Rect(); n.getBoundsInScreen(r); val y = if (r.height() > 0) r.exactCenterY() else r.top + 40f
+        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(Path().apply { moveTo(r.exactCenterX(), y) }, 0, 80)).build(), null, null) }
+    private fun acct(): Acct { ensureMain(); byId("bottom_bar_trade").firstOrNull()?.let { tap(it) } ?: throw Stop("Trade tab nahi mila")
+        waitFor(6000, "Trade page (Balance)") { byId("balance").isNotEmpty() || byId("position_id").isNotEmpty() }; nap(900)
+        val m = byId("margin").firstOrNull()?.let { num(txt(it)) } ?: 0.0
+        val n = maxOf(byId("trade_record").size, if (byId("balance").isEmpty()) byId("position_id").size else 0, if (m > 1000) Math.round(m / 62300.0).toInt().coerceAtLeast(1) else 0)
+        return Acct(n, m, num(txt(byId("balance").firstOrNull())) ?: Double.NaN, num(txt(byId("equity").firstOrNull())) ?: Double.NaN) }
+    private fun sub(n: AccessibilityNodeInfo?, id: String, d: Int = 0): AccessibilityNodeInfo? { if (n == null || d > 12) return null; if (n.viewIdResourceName?.endsWith(":id/$id") == true) return n
+        for (i in 0 until n.childCount) sub(n.getChild(i), id, d + 1)?.let { return it }; return null }
+    private fun readSheet(): Pos? { val idn = byId("position_id").firstOrNull() ?: return null
+        val card = generateSequence(idn) { it.parent }.firstOrNull { it.viewIdResourceName?.endsWith(":id/position_card") == true } ?: idn.parent
+        val tv = txt(sub(card, "position_type_volume")); val d = if (tv.startsWith("Buy")) 1 else if (tv.startsWith("Sell")) -1 else 0
+        return Pos(txt(idn).trim('#', ' '), d, num(tv.substringAfter(' ', ""))?: 0.0, num(txt(sub(card, "position_profit")).replace("PKR", "")) ?: Double.NaN) }
+    /** position sheet with text: already open → tap the row on the Trade page → Charts tab (sheet shows there after a trade) */
+    private fun details(): Pos? { readSheet()?.let { return it }
+        byId("trade_record").firstOrNull()?.let { gtap(it); val end = System.currentTimeMillis() + 3500; while (byId("position_id").isEmpty() && System.currentTimeMillis() < end) nap(300) }
+        readSheet()?.let { return it }
+        byId("bottom_bar_chart").firstOrNull()?.let { tap(it); val end = System.currentTimeMillis() + 3500; while (byId("position_id").isEmpty() && System.currentTimeMillis() < end) nap(300) }
+        return readSheet() }
     private fun isInside(n: AccessibilityNodeInfo, box: AccessibilityNodeInfo): Boolean { val a = Rect(); val b = Rect(); n.getBoundsInScreen(a); box.getBoundsInScreen(b); return b.contains(a.centerX(), a.centerY()) }
 
-
-    /** Trade sheet → position card → Modify position. Returns when the SL/TP inputs are on screen. */
-    private fun openModify(ticket: String) { val mine = positions().firstOrNull { it.first == ticket } ?: throw Stop("position #$ticket nahi mili")
-        tap(mine.third); nap(1200); byText(Regex("^Modify position$")).firstOrNull()?.let { tap(it) } ?: throw Stop("Modify position nahi mila"); nap(1200)
+    /** sheet → Modify position (→ Add Stop Levels if no stops yet). Returns when the SL/TP inputs exist. */
+    private fun openModify() { if (details() == null) throw Stop("position ki sheet nahi khuli")
+        byText(Regex("^Modify position$")).firstOrNull()?.let { tap(it) } ?: throw Stop("Modify position nahi mila"); nap(1200)
+        byId("add_stops_btn").firstOrNull()?.let { tap(it); nap(1000) }
         waitFor(5000, "SL ka khana") { byId("sl_input").isNotEmpty() } }
     private fun submitModify() { byId("sltp_modify_btn").firstOrNull()?.let { tap(it) } ?: throw Stop("Modify button nahi")
         var err = ""; waitFor(12_000, "modify ka jawab") { val bad = byText(Regex("(?i)invalid|reject|error|disabled|off quotes")); if (bad.isNotEmpty()) { err = txt(bad.first()); true } else byText(Regex("^Done$")).isNotEmpty() }
@@ -88,11 +103,15 @@ class Hands : AccessibilityService() {
         val s = byId("sl_input").firstOrNull() ?: throw Stop("SL input nahi"); setText(s, fp(sl)); nap(250)
         if (tp != null) byId("tp_input").firstOrNull()?.let { setText(it, fp(tp)); nap(250) }
         val v = num(txt(byId("sl_input").firstOrNull())); if (v == null || abs(v - tk(sl)) > 0.06) throw Stop("SL sahi nahi bhara ($v)") }
+    private fun statusPrice(): Double? = Regex("at ([0-9  ,]+\\.[0-9]+)").find(txt(byId("process_status_text").firstOrNull()))?.groupValues?.get(1)?.let { num(it) }
 
     private fun doOpen(s: JSONObject) {
         val buy = s.getString("side") == "BUY"; val d = if (buy) 1 else -1; val lot = s.optDouble("lot", 1.0); val sym = s.optString("sym", "GO1OZ-")
+        var sent = false; val a0: Acct
         try {
-            launchMt5(); ensureMain(); val before = positions().map { it.first }.toSet(); back(); ensureMain()
+            launchMt5(); a0 = acct()
+            if (a0.n > 0) { val p = details(); back(); Brain.foundOpen(this, p, a0, "nayi trade se pehle"); return }   // never stack a second position
+            back(); ensureMain()
             byId("bottom_bar_quotes").firstOrNull()?.let { tap(it) } ?: throw Stop("Quotes tab nahi mila")
             waitFor(5000, "Quotes list") { byId("symbolName").isNotEmpty() }
             val row = byId("symbolName").firstOrNull { txt(it).startsWith(sym) } ?: throw Stop("$sym Quotes mein nahi"); tap(row); nap(1200)
@@ -106,48 +125,68 @@ class Hands : AccessibilityService() {
             setText(slE, fp(s.getDouble("slPx"))); nap(250); setText(tpE, fp(s.getDouble("tpPx"))); nap(400)
             val vLot = num(txt(byId("amount_edit").firstOrNull())); val vSl = num(txt(byId("price_edit").firstOrNull { e -> byId("sl").any { isInside(e, it) } }))
             if (vLot == null || abs(vLot - lot) > 0.001) throw Stop("lot sahi nahi bhara ($vLot)")
-            if (vSl == null || abs(vSl - tk(s.getDouble("slPx"))) > 0.06) throw Stop("SL sahi nahi bhara ($vSl) — order nahi lagaya")
-            val pm = Engine.pmex(); if (!pm.isNaN() && abs(pm - s.getDouble("entry")) > 2) throw Stop("price \$${"%.1f".format(abs(pm - s.getDouble("entry")))} hil gayi — order nahi lagaya")
-            byId(if (buy) "button_buy" else "button_sell").firstOrNull()?.let { tap(it) } ?: throw Stop("BUY/SELL button nahi")
-            var res = ""; waitFor(15_000, "order ka jawab") { val ok = byText(Regex("^Done$")).isNotEmpty(); val bad = byText(Regex("(?i)invalid|reject|no money|not enough|market (is )?closed|off quotes|requote|disabled|timeout|error"))
-                if (bad.isNotEmpty()) { res = "ERR:" + txt(bad.first()); true } else ok }
-            if (res.startsWith("ERR:")) throw Stop("MT5 ne mana kiya: ${res.removePrefix("ERR:").take(80)}")
-            nap(800); byId("process_close_btn").firstOrNull()?.let { tap(it); nap(500) }; back()
-            val mine = positions().firstOrNull { it.first !in before && (it.second.isEmpty() || it.second.startsWith(if (buy) "Buy" else "Sell")) } ?: throw Stop("order bheja, magar nayi position nazar nahi aayi")
-            // exact fill price: Modify sheet in Pips mode shows SL distance from the open price (1 pip = $0.01)
-            tap(mine.third); nap(1200); byText(Regex("^Modify position$")).firstOrNull()?.let { tap(it) } ?: throw Stop("Modify position nahi mila"); nap(1200)
-            var fill = s.getDouble("entry")
-            byId("stops_mode_pips").firstOrNull()?.let { tap(it); nap(700); val pips = num(txt(byId("sl_input").firstOrNull()))
-                if (pips != null && pips > 0) fill = s.getDouble("slPx") + d * pips / 100.0 }
-            val sl = fill - d * s.getDouble("slD"); val tp = fill + d * s.getDouble("tpD")
-            setStops(sl, tp); submitModify(); back()
-            Brain.opened(this, s, mine.first, fill, sl, tp)
-        } catch (e: Stop) { dump("Order: ${e.message}"); Brain.failed(this, s, "Order", e.message ?: "") }
+            if (vSl == null || abs(vSl - tk(s.getDouble("slPx"))) > 0.06) throw Stop("SL sahi nahi bhara ($vSl)")
+            val pm = Engine.pmex(); if (!pm.isNaN() && abs(pm - s.getDouble("entry")) > 2) throw Stop("price \$${"%.1f".format(abs(pm - s.getDouble("entry")))} hil gayi")
+            val btn = byId(if (buy) "button_buy" else "button_sell").firstOrNull() ?: throw Stop("BUY/SELL button nahi")
+            Brain.sending(this, s); sent = true; tap(btn)
+            var res = ""; try { waitFor(15_000, "order ka jawab") { val ok = byText(Regex("^Done$")).isNotEmpty(); val bad = byText(Regex("(?i)invalid|reject|no money|not enough|market (is )?closed|off quotes|requote|disabled|timeout|error"))
+                if (bad.isNotEmpty()) { res = "ERR:" + txt(bad.first()); true } else ok } } catch (_: Stop) { res = "?" }
+            if (res.startsWith("ERR:")) { nap(500); byId("process_close_btn").firstOrNull()?.let { tap(it); nap(400) }; back()
+                // MT5 said no — still confirm on the Trade page before saying so
+                val a1 = acct(); if (a1.n <= a0.n) { Brain.rejected(this, s, "MT5 ne mana kiya: ${res.removePrefix("ERR:").take(80)} (Trade page: koi nayi position nahi)"); return } }
+            else { nap(800); byId("process_close_btn").firstOrNull()?.let { tap(it); nap(500) }; back() }
+            // V58: confirm by margin / trade rows (no ticket needed)
+            var a1 = acct(); var k = 0; while (a1.n <= a0.n && a1.margin <= a0.margin + 1000 && k++ < 3) { nap(2000); a1 = acct() }
+            if (a1.n <= a0.n && a1.margin <= a0.margin + 1000) { dump("Order: tasdeeq nahi"); Brain.doubt(this, s, "order bheja, Trade page par abhi nayi position nahi dikhi (margin ${a1.margin})"); return }
+            val p = details()
+            var fill = s.getDouble("entry"); val slD = s.getDouble("slD"); var sl = s.getDouble("slPx"); var tp = s.getDouble("tpPx"); var note = ""
+            try { // exact fill: Modify sheet in Pips mode shows the SL distance from the open price (1 pip = $0.01)
+                byText(Regex("^Modify position$")).firstOrNull()?.let { tap(it) } ?: throw Stop("Modify position nahi mila"); nap(1200)
+                byId("add_stops_btn").firstOrNull()?.let { tap(it); nap(1000) }
+                byId("stops_mode_pips").firstOrNull()?.let { tap(it); nap(700); val pips = num(txt(byId("sl_input").firstOrNull()))
+                    if (pips != null && pips > 0) fill = s.getDouble("slPx") + d * pips / 100.0 }
+                sl = fill - d * slD; tp = fill + d * s.getDouble("tpD"); setStops(sl, tp); submitModify()
+            } catch (e: Stop) { note = "fill/SL reset nahi ho saka (${e.message}) — order wala SL laga hai"; sl = s.getDouble("slPx"); tp = s.getDouble("tpPx") }
+            back(); Brain.opened(this, s, p?.ticket ?: "", fill, sl, tp, a1, note)
+        } catch (e: Stop) { dump("Order: ${e.message}")
+            if (sent) Brain.doubt(this, s, "order bhejne ke baad: ${e.message}") else Brain.notSent(this, s, e.message ?: "") }
     }
+    /** ⏳ doubt: is there a position now? (every 30 s from Brain) */
+    private fun doVerify(o: JSONObject) { try { launchMt5(); val a = acct()
+            if (a.n > 0) { val p = details(); back(); Brain.confirmed(this, p, a) } else Brain.verifyEmpty(this, a) }
+        catch (e: Stop) { Store.log(this, "⏳ Tasdeeq ka check nahi ho saka: ${e.message}") } }
+    /** idle scan (start-up / every 10 min): MT5 position without an Aries trade → adopt or watch */
+    private fun doScan(o: JSONObject) { try { launchMt5(); val a = acct(); if (a.n > 0) { val p = details(); back(); Brain.foundOpen(this, p, a, "scan") } else Brain.scanEmpty(this) }
+        catch (e: Stop) { Store.log(this, "Scan nahi ho saka: ${e.message}") } }
     private fun doModify(o: JSONObject) { val nsl = o.getDouble("newSl")
-        try { launchMt5(); openModify(o.getString("ticket")); setStops(nsl, null); submitModify(); back(); Brain.moved(this, nsl) }
-        catch (e: Stop) { if (e.message?.contains("nahi mili") == true) Brain.closed(this, "CLOSED", Double.NaN, "MT5 mein pehle hi band") else { dump("Modify: ${e.message}"); Store.log(this, "SL khiskana nakam: ${e.message}") } } }
-    private fun doClose(o: JSONObject) { val ticket = o.optString("ticket")
-        try { launchMt5(); val mine = positions().firstOrNull { it.first == ticket }
-            if (mine == null) { Brain.closed(this, "CLOSED", Double.NaN, "MT5 mein pehle hi band"); return }
-            tap(mine.third); nap(1200); byText(Regex("^Close position$")).firstOrNull()?.let { tap(it) } ?: throw Stop("Close position nahi mila"); nap(1200)
-            byId("close_btn").firstOrNull()?.let { tap(it) } ?: throw Stop("Close button nahi mila")
-            waitFor(10_000, "band ka jawab") { byId("button1").isNotEmpty() || byText(Regex("^Done$")).isNotEmpty() }
+        try { launchMt5(); val a = acct(); if (a.n == 0) { Brain.closedByMt5(this, "MT5 mein pehle hi band"); return }
+            openModify(); setStops(nsl, null); submitModify(); back(); Brain.moved(this, nsl) }
+        catch (e: Stop) { dump("Modify: ${e.message}"); Store.log(this, "SL khiskana nakam: ${e.message}") } }
+    private fun doClose(o: JSONObject) {
+        try { launchMt5(); val a = acct()
+            if (a.n == 0) { Brain.closedByMt5(this, "MT5 mein pehle hi band"); return }
+            if (details() == null) throw Stop("position ki sheet nahi khuli")
+            byText(Regex("^Close position$")).firstOrNull()?.let { tap(it); nap(1000) }
+            (byId("close_btn").firstOrNull() ?: byId("btn_header_close").firstOrNull())?.let { tap(it) } ?: throw Stop("Close button nahi mila")
+            waitFor(10_000, "band ka jawab") { byId("button1").isNotEmpty() || byText(Regex("^Done$")).isNotEmpty() || byId("process_status_text").isNotEmpty() }
             byId("button1").firstOrNull()?.let { if (txt(it) == "OK") tap(it) }
-            waitFor(10_000, "Done") { byText(Regex("^Done$")).isNotEmpty() || byId("button1").isEmpty() }; nap(800)
-            byId("process_close_btn").firstOrNull()?.let { tap(it); nap(400) }; back()
-            if (positions().any { it.first == ticket }) throw Stop("band dabaya magar position ab bhi khuli")
-            Brain.closed(this, "CLOSE", Engine.pmex(), o.optString("why", "band ki"))
+            try { waitFor(10_000, "Done") { byText(Regex("^Done$")).isNotEmpty() } } catch (_: Stop) { }
+            nap(500); val px = statusPrice(); byId("process_close_btn").firstOrNull()?.let { tap(it); nap(400) }; back()
+            var a2 = acct(); var k = 0; while (a2.n >= a.n && k++ < 3) { nap(2000); a2 = acct() }
+            if (a2.n >= a.n) throw Stop("band dabaya magar Trade page par position ab bhi khuli")
+            Brain.closed(this, "CLOSE", px ?: Engine.pmex(), o.optString("why", "band ki"), px != null)
         } catch (e: Stop) { dump("Close: ${e.message}"); Brain.failed(this, o, "Band karna", e.message ?: "") } }
-    private fun doCheck(o: JSONObject) { try { launchMt5(); if (positions().none { it.first == o.optString("ticket") }) {
-            val d = o.getInt("d"); val pm = Engine.pmex(); val res = if (!pm.isNaN() && (pm - o.optDouble("tpPx")) * d >= -0.5) "TP" else "SL"
-            Brain.closed(this, res, Double.NaN, if (res == "TP") "MT5 ne TP par band ki" else "MT5 ne SL par band ki") } }
+    private fun doCheck(o: JSONObject) { try { launchMt5(); if (acct().n == 0) Brain.closedByMt5(this, "") }
         catch (e: Stop) { Store.log(this, "Check nahi ho saka: ${e.message}") } }
-    private fun doTest(s: JSONObject) { doOpen(s); val o = Brain.open(this) ?: run { Store.log(this, "🧪 Test: order wala qadam nakam (upar log dekhein)"); return }
-        Store.log(this, "🧪 1/3 ✅ order + SL/TP + fill price"); nap(2000)
+    private fun doTest(s: JSONObject) { doOpen(s); val o = Brain.open(this)
+        if (o == null || o.optBoolean("doubt") || o.optString("model") != "TEST") { Store.log(this, "🧪 Test: order wala qadam poora nahi hua (upar log dekhein)"); Brain.testDone(this, false); return }
+        Store.log(this, "🧪 1/3 ✅ order + Trade page par tasdeeq + SL/TP"); nap(2000)
         doModify(JSONObject(o.toString()).put("newSl", o.getDouble("curSl") + 1.0)); val o2 = Brain.open(this)
-        Store.log(this, if (o2 != null && abs(o2.getDouble("curSl") - (o.getDouble("curSl") + 1.0)) < 0.05) "🧪 2/3 ✅ SL \$1 khiska" else "🧪 2/3 ⚠️ SL khiskana nakam"); nap(2000)
-        doClose(Brain.open(this) ?: o); Store.log(this, if (Brain.open(this) == null) "🧪 3/3 ✅ band — TEST KAMYAB" else "🧪 3/3 ⚠️ band nahi hui — MT5 mein khud band karein") }
+        val ok2 = o2 != null && abs(o2.getDouble("curSl") - (o.getDouble("curSl") + 1.0)) < 0.05
+        Store.log(this, if (ok2) "🧪 2/3 ✅ SL \$1 khiska" else "🧪 2/3 ⚠️ SL khiskana nakam"); nap(2000)
+        doClose((Brain.open(this) ?: o).put("why", "test")); val ok3 = Brain.open(this) == null
+        Store.log(this, if (ok3) "🧪 3/3 ✅ band — Trade page par tasdeeq" else "🧪 3/3 ⚠️ band nahi hui — MT5 mein khud band karein")
+        Brain.testDone(this, ok2 && ok3) }
     /** V57: on any failure save what MT5 showed (ids/text/bounds) — goes into 📤 Data export so the fix can be exact */
     private fun dump(why: String) { try { val sb = StringBuilder("$why\n")
         fun walk(n: AccessibilityNodeInfo?, d: Int) { if (n == null || d > 40 || sb.length > 20000) return; val r = Rect(); n.getBoundsInScreen(r)
