@@ -27,7 +27,16 @@ object Engine {
         val o = Brain.open(c) ?: return; if (o.optBoolean("doubt") || o.optString("model") == "EXTERNAL") return; lastFast = now; fastBusy = true
         Thread { try { px = Net.price(); pxAt = System.currentTimeMillis(); Brain.tick(c.applicationContext) } catch (_: Throwable) { } finally { fastBusy = false } }.start() }
     @Volatile private var offC = Double.NaN; @Volatile private var offCAt = 0L   // COMEX − Binance (robot data)
-    @Volatile var offF = Double.NaN; @Volatile var offFAt = 0L                    // learned from a real MT5 fill
+    @Volatile var offF = Double.NaN; @Volatile var offFAt = 0L                    // learned from MT5 itself (fill / sheet bid)
+    @Volatile var spread = Double.NaN
+    /** V60: MT5's own SELL (bid) / BUY (ask) from the position sheet → offset = bid − Binance (same meaning as Metal Guardian's PMEX calibration) */
+    fun mt5Quote(c: Context, bid: Double, ask: Double) { val now = System.currentTimeMillis(); if (px.isNaN() || now - pxAt > 30_000 || bid <= 0 || ask < bid || ask - bid > 5) return
+        val o = bid - px; if (abs(o) > 60) return; spread = ask - bid
+        offF = if (!offF.isNaN() && now - offFAt < 3600_000L) offF * 0.7 + o * 0.3 else o; offFAt = now
+        Store.sp(c).edit().putFloat("offF", offF.toFloat()).putLong("offFAt", now).putFloat("spread", spread.toFloat()).apply()
+        Cloud.maybePush(c, offF, spread) }
+    fun restore(c: Context) { val p = Store.sp(c); if (offF.isNaN() && System.currentTimeMillis() - p.getLong("offFAt", 0) < 12 * 3600_000L) { offF = p.getFloat("offF", Float.NaN).toDouble(); offFAt = p.getLong("offFAt", 0) }
+        if (spread.isNaN()) spread = p.getFloat("spread", Float.NaN).toDouble() }
     private var last15 = 0L; private var last5 = 0L; private var lastMk = 0L; private var lastNw = 0L; private var lastPos = 0L
     private var events: List<Pair<Long, String>> = emptyList(); private var dxy4 = Double.NaN; private var tnx4 = Double.NaN
     private var heads: List<JSONObject> = emptyList(); @Volatile var dv: Double? = null
@@ -35,14 +44,14 @@ object Engine {
 
     fun off(): Double { val now = System.currentTimeMillis()
         return if (!offF.isNaN() && now - offFAt < 12 * 3600_000L) offF else if (!offC.isNaN() && now - offCAt < 6 * 3600_000L) offC else 0.0 }
-    fun offSrc(): String { val now = System.currentTimeMillis(); return if (!offF.isNaN() && now - offFAt < 12 * 3600_000L) "MT5 fill" else if (!offC.isNaN() && now - offCAt < 6 * 3600_000L) "COMEX" else "nahi (0)" }
+    fun offSrc(): String { val now = System.currentTimeMillis(); return if (!offF.isNaN() && now - offFAt < 12 * 3600_000L) "MT5" else if (!offC.isNaN() && now - offCAt < 6 * 3600_000L) "COMEX" else "nahi (0)" }
     fun pmex(): Double = if (!px.isNaN() && System.currentTimeMillis() - pxAt < 120_000) px + off() else Double.NaN
     fun newsBlock(now: Long, before: Long, after: Long): String? { for ((t, n) in events) { val d = t - now; if (d in -after..before) return n }; return null }
 
     fun tick(c: Context) { val now = System.currentTimeMillis(); if (running || now - lastRun < 20_000) return; lastRun = now; running = true
         Thread { try { run(c.applicationContext) } catch (e: Throwable) { Store.log(c, "Engine ghalti: ${e.javaClass.simpleName} ${e.message?.take(60)}") } finally { running = false } }.start() }
 
-    private fun run(c: Context) {
+    private fun run(c: Context) { restore(c)
         val now = System.currentTimeMillis(); val open = T.goldOpen(now)
         val m1 = try { Net.klines("1m", 30) } catch (_: Exception) { emptyList() }
         if (m1.isNotEmpty()) { px = m1.last().c; pxAt = now }

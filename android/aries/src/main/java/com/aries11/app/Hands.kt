@@ -79,7 +79,8 @@ class Hands : AccessibilityService() {
         return Acct(n, m, num(txt(byId("balance").firstOrNull())) ?: Double.NaN, num(txt(byId("equity").firstOrNull())) ?: Double.NaN) }
     private fun sub(n: AccessibilityNodeInfo?, id: String, d: Int = 0): AccessibilityNodeInfo? { if (n == null || d > 12) return null; if (n.viewIdResourceName?.endsWith(":id/$id") == true) return n
         for (i in 0 until n.childCount) sub(n.getChild(i), id, d + 1)?.let { return it }; return null }
-    private fun readSheet(): Pos? { val idn = byId("position_id").firstOrNull() ?: return null
+    private fun quote() { val b = num(txt(byId("bid_price").firstOrNull())); val a = num(txt(byId("ask_price").firstOrNull())); if (b != null && a != null) Engine.mt5Quote(this, b, a) }
+    private fun readSheet(): Pos? { quote(); val idn = byId("position_id").firstOrNull() ?: return null
         val card = generateSequence(idn) { it.parent }.firstOrNull { it.viewIdResourceName?.endsWith(":id/position_card") == true } ?: idn.parent
         val tv = txt(sub(card, "position_type_volume")); val d = if (tv.startsWith("Buy")) 1 else if (tv.startsWith("Sell")) -1 else 0
         return Pos(txt(idn).trim('#', ' '), d, num(tv.substringAfter(' ', ""))?: 0.0, num(txt(sub(card, "position_profit")).replace("PKR", "")) ?: Double.NaN) }
@@ -114,7 +115,7 @@ class Hands : AccessibilityService() {
 
     /** sheet → Modify position (→ Add Stop Levels) → Price mode. Returns when the SL/TP inputs exist. */
     private fun openModify() { if (!ensureSheet()) throw Stop("position ki patti nahi khuli")
-        byText(Regex("^Modify position$")).firstOrNull()?.let { tap(it) } ?: throw Stop("Modify position nahi mila"); nap(1000)
+        byText(Regex("^Modify position$")).firstOrNull()?.let { tap(it) } ?: throw Stop("Modify position nahi mila"); nap(1000); quote()
         byId("add_stops_btn").firstOrNull()?.let { tap(it); nap(900) }
         waitFor(5000, "SL ka khana") { byId("sl_input").isNotEmpty() }
         byId("stops_mode_price").firstOrNull()?.let { if (!it.isChecked) { tap(it); nap(500) } } }
@@ -151,7 +152,7 @@ class Hands : AccessibilityService() {
             // SL/TP right away (one-click has none): price mode from MT5's own bid/ask in the expanded sheet
             var fill = s.getDouble("entry"); var sl = Double.NaN; var tp = Double.NaN; var note = ""
             for (k in 1..2) { try { openModify()
-                    val px = num(txt(byId(if (buy) "ask_price" else "bid_price").firstOrNull())); if (px != null && abs(px - fill) < 5) fill = px
+                    quote(); val px = num(txt(byId(if (buy) "ask_price" else "bid_price").firstOrNull())); if (px != null && abs(px - fill) < 5) fill = px
                     sl = fill - d * slD; tp = fill + d * tpD; setStops(sl, tp); submitModify(); break
                 } catch (e: Stop) { note = "SL lagane ki koshish $k nakam: ${e.message}"; sl = Double.NaN; nap(800) } }
             if (sl.isNaN()) { dump("Order: SL nahi laga")   // no SL in MT5 → never keep the trade
