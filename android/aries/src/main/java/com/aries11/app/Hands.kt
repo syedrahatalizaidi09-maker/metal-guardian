@@ -101,7 +101,7 @@ class Hands : AccessibilityService() {
     /** V61: reach "Modify position" / "Close position" for the open trade. 1) sheet already on screen → its tab;
      *  2) Trade page → LONG-PRESS the row (real touch) → menu (his 31 Dec video: Close position / Modify position / New order / Chart)
      *  → tap the item → wait for its screen. Every failed try saves the screen (📤 export). */
-    private fun hasScreen(action: String) = if (action.startsWith("Modify")) byId("sl_input").isNotEmpty() || byId("add_stops_btn").isNotEmpty()
+    private fun hasScreen(action: String) = if (action.startsWith("Modify")) byId("sl_input").isNotEmpty() || byId("add_stops_btn").isNotEmpty() || byText(Regex("^Modify position #")).isNotEmpty() || byText(Regex("(?i)^modify$")).isNotEmpty()
         else byId("close_btn").isNotEmpty() || byId("btn_header_close").isNotEmpty() || byText(Regex("(?i)^close (with|by)")).isNotEmpty()
     private fun openFor(action: String): Boolean {
         ensureMain()
@@ -124,18 +124,28 @@ class Hands : AccessibilityService() {
     private fun isInside(n: AccessibilityNodeInfo, box: AccessibilityNodeInfo): Boolean { val a = Rect(); val b = Rect(); n.getBoundsInScreen(a); box.getBoundsInScreen(b); return b.contains(a.centerX(), a.centerY()) }
     private fun closeOverlay() { nap(400); byId("process_close_btn").firstOrNull()?.let { tap(it); nap(500) } }
 
-    /** → Modify position (→ Add Stop Levels) → Price mode. Returns when the SL/TP inputs exist. */
+    /** V62: two Modify screens exist — the sheet (#sl_input/#tp_input/#sltp_modify_btn) and, from the long-press menu, a full page
+     *  "Modify position #…" (his 14:39 video: SL/TP boxes with −/+ and a MODIFY button at the bottom). `classic` = the full page. */
+    @Volatile private var classic = false
+    private fun editTexts() = all { it.className?.toString()?.endsWith("EditText") == true }.sortedBy { val r = Rect(); it.getBoundsInScreen(r); r.left * 10000 + r.top }
+    private fun slEdit(): AccessibilityNodeInfo? = byId("sl_input").firstOrNull() ?: byId("price_edit").firstOrNull { e -> byId("sl").any { isInside(e, it) } } ?: editTexts().getOrNull(0)
+    private fun tpEdit(): AccessibilityNodeInfo? = byId("tp_input").firstOrNull() ?: byId("price_edit").firstOrNull { e -> byId("tp").any { isInside(e, it) } } ?: editTexts().getOrNull(1)
     private fun openModify() { if (!openFor("Modify position")) throw Stop("Modify position ki screen nahi khuli"); quote()
         byId("add_stops_btn").firstOrNull()?.let { tap(it); nap(900) }
-        waitFor(5000, "SL ka khana") { byId("sl_input").isNotEmpty() }
-        byId("stops_mode_price").firstOrNull()?.let { if (!it.isChecked) { tap(it); nap(500) } } }
-    private fun submitModify() { byId("sltp_modify_btn").firstOrNull()?.let { tap(it) } ?: throw Stop("Modify button nahi")
-        var err = ""; waitFor(12_000, "modify ka jawab") { val bad = byText(Regex("(?i)invalid|reject|error|disabled|off quotes")); if (bad.isNotEmpty()) { err = txt(bad.first()); true } else byText(Regex("^Done$")).isNotEmpty() }
-        if (err.isNotEmpty()) throw Stop("MT5 ne SL/TP mana kiya: ${err.take(80)}"); closeOverlay() }
+        classic = byId("sl_input").isEmpty()
+        if (classic) { nap(800); if (slEdit() == null) { dump("Modify: SL ka khana nahi mila (full page)"); throw Stop("Modify page par SL ka khana nahi") } }
+        else { waitFor(5000, "SL ka khana") { byId("sl_input").isNotEmpty() }; byId("stops_mode_price").firstOrNull()?.let { if (!it.isChecked) { tap(it); nap(500) } } } }
+    private fun submitModify() {
+        val btn = if (!classic) byId("sltp_modify_btn").firstOrNull() else (byId("sltp_modify_btn").firstOrNull() ?: byText(Regex("(?i)^modify$")).lastOrNull())
+        (btn ?: throw Stop("Modify button nahi")).let { tap(it) }
+        var err = ""; waitFor(12_000, "modify ka jawab") { val bad = byText(Regex("(?i)invalid|reject|error|disabled|off quotes")); if (bad.isNotEmpty()) { err = txt(bad.first()); true }
+            else byText(Regex("^Done$")).isNotEmpty() || (classic && byText(Regex("^Modify position #")).isEmpty() && byText(Regex("(?i)^modify$")).isEmpty()) }
+        if (err.isNotEmpty()) { dump("Modify: MT5 ne mana kiya"); throw Stop("MT5 ne SL/TP mana kiya: ${err.take(80)}") }
+        nap(500); closeOverlay(); byText(Regex("(?i)^done$")).firstOrNull { it.isClickable || it.parent?.isClickable == true }?.let { tap(it); nap(500) } }
     private fun setStops(sl: Double, tp: Double?) {
-        val s = byId("sl_input").firstOrNull() ?: throw Stop("SL input nahi"); setText(s, fp(sl)); nap(250)
-        if (tp != null) byId("tp_input").firstOrNull()?.let { setText(it, fp(tp)); nap(250) }
-        val v = num(txt(byId("sl_input").firstOrNull())); if (v == null || abs(v - tk(sl)) > 0.06) throw Stop("SL sahi nahi bhara ($v)") }
+        val s0 = slEdit() ?: throw Stop("SL input nahi"); setText(s0, fp(sl)); nap(300)
+        if (tp != null) tpEdit()?.let { setText(it, fp(tp)); nap(300) }
+        val v = num(txt(slEdit())); if (v == null || abs(v - tk(sl)) > 0.06) { dump("Modify: SL bharne ke baad"); throw Stop("SL sahi nahi bhara ($v)") } }
     private fun statusPrice(): Double? = Regex("at ([0-9  ,]+\\.[0-9]+)").find(txt(byId("process_status_text").firstOrNull()))?.groupValues?.get(1)?.let { num(it) }
 
     /** V61 order: New Order page with SL + TP typed INTO the order (never a trade without SL) → confirm on the Trade page */
@@ -217,7 +227,7 @@ class Hands : AccessibilityService() {
         Store.log(this, if (ok2) "🧪 2/3 ✅ SL \$1 khiska" else "🧪 2/3 ⚠️ SL khiskana nakam"); nap(2000)
         doClose((Brain.open(this) ?: o).put("why", "test")); val ok3 = Brain.open(this) == null
         Store.log(this, if (ok3) "🧪 3/3 ✅ band — MT5 tasdeeq" else "🧪 3/3 ⚠️ band nahi hui — MT5 mein khud band karein")
-        Brain.testDone(this, ok2 && ok3) }
+        Brain.testDone(this, ok3, ok2) }
     /** V57: on any failure save what MT5 showed (ids/text/bounds) — goes into 📤 Data export so the fix can be exact */
     private fun dump(why: String) { try { val sb = StringBuilder("$why\n")
         fun walk(n: AccessibilityNodeInfo?, d: Int) { if (n == null || d > 40 || sb.length > 20000) return; val r = Rect(); n.getBoundsInScreen(r)

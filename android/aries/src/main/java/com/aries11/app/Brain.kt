@@ -18,12 +18,12 @@ import kotlin.math.max
  */
 object Brain {
     private fun sp(c: Context) = Store.sp(c)
-    const val VER = 61
+    const val VER = 62
     fun settings(c: Context): JSONObject { val p = sp(c); return JSONObject().put("on", p.getBoolean("on", false)).put("demo", p.getBoolean("demo", false))
         .put("lot", p.getFloat("lot", 1f).toDouble()).put("maxSL", p.getInt("maxSL", 5)).put("sym", p.getString("sym", "GO1OZ-"))
         .put("scalp", p.getBoolean("m_scalp", true)).put("burst", p.getBoolean("m_burst", true))
         .put("pkr", p.getFloat("pkr", 276f).toDouble()).put("dpOn", p.getBoolean("dpOn", false)).put("dp", p.getInt("dp", 1800)).put("eeOn", p.getBoolean("eeOn", false))
-        .put("tgt", p.getInt("tgt", 15000)).put("tgtStop", p.getBoolean("tgtStop", false)).put("test", p.getInt("testOk", 0) >= VER) }
+        .put("tgt", p.getInt("tgt", 15000)).put("tgtStop", p.getBoolean("tgtStop", false)).put("test", p.getInt("testOk", 0) >= VER).put("noMod", p.getBoolean("noMod", false)) }
     fun save(c: Context, j: JSONObject) { val e = sp(c).edit()
         if (j.has("on")) { if (j.getBoolean("on") && sp(c).getInt("testOk", 0) < VER) { Store.log(c, "⛔ ON nahi — pehle 🧪 Test 3/3 pass karein (naya build)"); return }; e.putBoolean("on", j.getBoolean("on")) }
         if (j.has("demo")) e.putBoolean("demo", j.getBoolean("demo"))
@@ -213,7 +213,7 @@ object Brain {
             news != null -> closeNow(c, o, "news aa rahi: $news", snap)
             eeHit -> closeNow(c, o, "ghalat trade: 5m close EMA21 ke ulti taraf aur nuksaan mein", snap)
             age > Rules.maxHoldMs(o.getString("model"), o.optBoolean("ext")) -> closeNow(c, o, "waqt khatam", snap)
-            (target - cur) * d >= 1.0 && now - o.optLong("modAt") >= 60_000L -> h.enqueue("modify", JSONObject(o.toString()).put("newSl", target))
+            (target - cur) * d >= 1.0 && now - o.optLong("modAt") >= 60_000L && !sp(c).getBoolean("noMod", false) -> h.enqueue("modify", JSONObject(o.toString()).put("newSl", target))
             now - o.optLong("chkAt") > 10 * 60_000L -> { o.put("chkAt", now); setOpen(c, o); h.enqueue("check", o) }
         }
     }
@@ -223,8 +223,9 @@ object Brain {
         val st = settings(c); val s = JSONObject().put("id", "TEST:${System.currentTimeMillis()}").put("model", "TEST").put("side", "BUY").put("d", 1).put("entry", pm).put("why", "Hands test")
             .put("name", "🧪 TEST BUY @ ${T.f(pm)}").put("lot", st.getDouble("lot")).put("sym", st.getString("sym")).put("slD", 10.0).put("tpD", 30.0).put("slPx", pm - 10).put("tpPx", pm + 30).put("sigAt", System.currentTimeMillis())
         Store.log(c, "🧪 Test shuru: BUY → Trade page tasdeeq → SL khiskana → band"); Hands.inst?.enqueue("test", s); return "Test shuru — MT5 khulega, haath mat lagayein" }
-    fun testDone(c: Context, ok: Boolean) { sp(c).edit().putInt("testOk", if (ok) VER else 0).apply()
-        Store.log(c, if (ok) "🧪 TEST 3/3 KAMYAB — ab ▶ ON kar sakte hain" else "🧪 Test poora nahi — ON band rahega. Log dekhein / MT5 check karein.")
+    /** V62: order + close passing is enough to trade (MT5 holds the SL/TP); if only "SL khiskana" failed, trailing stays off (noMod) */
+    fun testDone(c: Context, ok: Boolean, modOk: Boolean = true) { sp(c).edit().putInt("testOk", if (ok) VER else 0).putBoolean("noMod", ok && !modOk).apply()
+        Store.log(c, if (ok && modOk) "🧪 TEST 3/3 KAMYAB — ab ▶ ON kar sakte hain" else if (ok) "🧪 Test 2/3: order ✅ band ✅, SL khiskana ❌ — ON ho sakta hai, magar SL trailing band rahegi (MT5 ka SL/TP aur waqt/news exit chalenge). Export bhejein." else "🧪 Test poora nahi — ON band rahega. Log dekhein / MT5 check karein.")
         Notif.post(c, !ok, if (ok) "🧪 Aries11 test kamyab" else "🧪 Aries11 test nakam", if (ok) "3/3 — ab ON kar sakte hain." else "Log dekhein; MT5 mein koi trade khuli ho to khud band karein.") }
     fun stopAll(c: Context) { sp(c).edit().putBoolean("on", false).apply(); Store.log(c, "⏹ Aries11 OFF (🛑)"); open(c)?.let { if (it.optString("model") != "EXTERNAL" && !it.optBoolean("doubt")) closeNow(c, it, "🛑 aap ne band kiya", "") } }
 
