@@ -18,7 +18,7 @@ import kotlin.math.max
  */
 object Brain {
     private fun sp(c: Context) = Store.sp(c)
-    const val VER = 59
+    const val VER = 60
     fun settings(c: Context): JSONObject { val p = sp(c); return JSONObject().put("on", p.getBoolean("on", false)).put("demo", p.getBoolean("demo", false))
         .put("lot", p.getFloat("lot", 1f).toDouble()).put("maxSL", p.getInt("maxSL", 5)).put("sym", p.getString("sym", "GO1OZ-"))
         .put("scalp", p.getBoolean("m_scalp", true)).put("burst", p.getBoolean("m_burst", true))
@@ -81,7 +81,8 @@ object Brain {
     fun sending(c: Context, s: JSONObject) { sp(c).edit().putString("sent", JSONObject(s.toString()).put("sentAt", System.currentTimeMillis()).toString()).apply() }
     private fun sent(c: Context): JSONObject? = sp(c).getString("sent", null)?.let { try { JSONObject(it) } catch (_: Exception) { null } }
     fun opened(c: Context, s: JSONObject, ticket: String, fill: Double, slPx: Double, tpPx: Double, a: Hands.Acct, note: String) {
-        val now = System.currentTimeMillis(); if (!Engine.px.isNaN() && s.optString("model") != "EXTERNAL") { Engine.offF = fill - Engine.px; Engine.offFAt = now }
+        val now = System.currentTimeMillis(); if (!Engine.px.isNaN() && now - Engine.pxAt < 30_000 && s.optString("model") != "EXTERNAL") { val sp0 = if (Engine.spread.isNaN()) 0.5 else Engine.spread
+            Engine.offF = fill - Engine.px - (if (s.optInt("d") > 0) sp0 else 0.0); Engine.offFAt = now; Cloud.maybePush(c, Engine.offF, Engine.spread) }   // BUY fills at the ask
         s.put("ticket", ticket).put("fill", fill).put("curSl", slPx).put("tpPx", tpPx).put("openAt", now).put("best", 0.0).put("worst", 0.0).put("ext", false).put("be", false)
             .put("modAt", now).put("chkAt", now).put("doubt", false).put("margin", a.margin).put("note", note)
         if (!a.bal.isNaN() && a.bal > 0) { s.put("bal", a.bal); sp(c).edit().putFloat("bal", a.bal.toFloat()).apply() }
@@ -106,7 +107,18 @@ object Brain {
         val n = o.optInt("vFail") + 1; o.put("vFail", n).put("vChk", System.currentTimeMillis())
         if (n < 3) { setOpen(c, o); Store.log(c, "⏳ Check $n/3: MT5 Trade page par position nahi (margin line nahi)"); return }
         setOpen(c, null); Store.log(c, "✔ MT5 ne 3 baar tasdeeq ki: koi position nahi — ${o.optString("name")} nahi laga. Naye order phir chalu.")
-        Notif.post(c, false, "✔ Aries11: order nahi laga (MT5 tasdeeq)", "${o.optString("name")} — Trade page 3 baar khaali.") }
+        Notif.post(c, false, "✔ Aries11: order nahi laga (MT5 tasdeeq)", "${o.optString("name")} — Trade page 3 baar khaali.")
+        retry(c, o, "MT5 ne tasdeeq ki ke pehla order nahi laga") }
+    /** V60: one more try for the same signal — only after MT5 confirmed nothing is open, signal ≤ 5 min old, price still within $2 */
+    private fun retry(c: Context, s0: JSONObject, why: String) { val s = JSONObject(s0.toString()); val now = System.currentTimeMillis()
+        if (s.optString("model") == "TEST" || s.optInt("retry") >= 1) return
+        val age = now - s.optLong("sigAt", 0); val pm = Engine.pmex()
+        if (age > 5 * 60_000L) { Store.log(c, "↩ Dobara nahi: signal ${age / 60000} min purana"); return }
+        if (pm.isNaN() || abs(pm - s.optDouble("entry")) > 2) { Store.log(c, "↩ Dobara nahi: price \$2 se zyada hil gayi"); return }
+        if (!settings(c).getBoolean("on") || open(c) != null) return
+        for (k in listOf("doubt", "ticket", "fill", "curSl", "openAt", "best", "worst", "modAt", "chkAt", "vChk", "vFail", "doubtWhy")) s.remove(k)
+        s.put("retry", 1).put("id", s.optString("id") + ":r"); Store.log(c, "🔁 Dobara order: ${s.optString("name")} ($why)")
+        Hands.inst?.enqueue("open", s) }
     /** an MT5 position exists that Aries is not managing yet */
     fun foundOpen(c: Context, p: Hands.Pos?, a: Hands.Acct, where: String) { val o = open(c); val now = System.currentTimeMillis()
         if (o != null && o.optBoolean("doubt")) return confirmed(c, p, a)
@@ -126,7 +138,8 @@ object Brain {
         Notif.post(c, true, "✋ Aries11: MT5 mein pehle se position", "Jab tak ye band nahi hoti, bot nayi trade nahi lagayega.") }
     fun scanEmpty(c: Context) { val o = open(c) ?: return; if (o.optString("model") == "EXTERNAL") { setOpen(c, null); Store.log(c, "✋ MT5 wali apni trade band ho gayi — bot phir tayyar") } }
     fun notSent(c: Context, s: JSONObject, why: String) { Store.log(c, "⚠️ Order NAHI bheja (BUY/SELL dabane se pehle ruka): ${s.optString("name")} — $why")
-        Notif.post(c, true, "⚠️ Aries11: order nahi bheja", "${s.optString("name")}\n$why") }
+        Notif.post(c, true, "⚠️ Aries11: order nahi bheja", "${s.optString("name")}\n$why")
+        if (!why.contains("hil gayi") && !why.contains("lot")) retry(c, s, "pehli koshish button dabane se pehle ruki") }
     fun rejected(c: Context, s: JSONObject, why: String) { sp(c).edit().remove("sent").apply(); Store.log(c, "❌ ${s.optString("name")} — $why")
         Notif.post(c, true, "❌ Aries11: MT5 ne order mana kiya", "${s.optString("name")}\n$why") }
     fun moved(c: Context, newSl: Double) { val o = open(c) ?: return; o.put("curSl", newSl).put("modAt", System.currentTimeMillis()); setOpen(c, o); Store.log(c, "↗ SL khiska: ${T.f(newSl)} (${o.optString("name")})") }
